@@ -26,7 +26,7 @@ window.addEventListener('unhandledrejection',function(e){show('promise: '+(e.rea
 .slotstrip span.thr{border-color:#e8583f;color:#ffb09a;margin-left:8px}
 .slotstrip span.mine{border-color:#e8a33a;color:#f2c880}
 </style></head><body>
-<title>Extract Zero v124</title>
+<title>Extract Zero v128</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>[hidden]{display:none!important}
 .zoomrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px;border:1px solid var(--line);background:var(--panel2)}
@@ -615,12 +615,18 @@ function init(cb){
 }
 /* v124: 내 총합 자산 순위 — 저장할 때 ranks/{uid} 에 {name,total,ts} 만 남기고, 계정 창에서 ranks 를 읽어 '내 등수'만 계산해 보여 준다.
    총합 = 현금 + 보관함 물품 가치 (관리자 순위와 같은 계산). test·admin 은 집계에서 제외. 규칙에 ranks 가 없으면 조용히 실패 */
-var RK_SKIP={test:1,admin:1},RK={st:'idle',rank:0,n:0,total:0};
+var RK_SKIP={test:1,admin:1},RK={st:'idle',rank:0,n:0,total:0,best:0,drank:0,dn:0};
 function rkTotal(j){try{var o=JSON.parse(j),st=Array.isArray(o.stash)?o.stash:[],t=0;st.forEach(function(it){try{t+=(it.v||0)*(it.n||1)}catch(e){}});return (o.cash!=null?o.cash:30000)+t}catch(e){return null}}
+/* v128: 오늘의 순위 — 한국 시간 오늘(0시 초기화) 탈출 성공한 출격 중 최고 이익(출격 후 - 출격 전). 같은 ranks 문서에 day·best 로 함께 저장 (쓰기 횟수 그대로) */
+function rkToday(){return new Date(Date.now()+9*36e5).toISOString().slice(0,10)}
+function rkBest(j){try{var o=JSON.parse(j),rl=Array.isArray(o.runlog)?o.runlog:[],d=rkToday(),b=0;
+  rl.forEach(function(r){if(r&&r.res==='extract'&&new Date((r.ts||0)+9*36e5).toISOString().slice(0,10)===d)b=Math.max(b,(r.v1||0)-(r.v0||0))});return Math.round(b)}catch(e){return 0}}
 function rkPush(j){
   if(!S.user||!S.db)return;var id=myId();if(RK_SKIP[id.toLowerCase()])return;
   var t=rkTotal(j);if(t==null||!isFinite(t))return;
-  try{S.db.collection('ranks').doc(S.user.uid).set({name:id,total:Math.round(t),ts:Date.now()}).catch(function(){})}catch(e){}
+  /* v127: ranks 쓰기도 2시간 주기마다 한 번만 (주기 안 첫 클라우드 저장 때) */
+  var uid=S.user.uid,p=rkDay(),c=rd('xz.rkp')||{};if(c[uid]===p)return;
+  try{S.db.collection('ranks').doc(uid).set({name:id,total:Math.round(t),ts:Date.now(),day:rkToday(),best:rkBest(j)}).then(function(){var c2=rd('xz.rkp')||{};c2[uid]=p;wr('xz.rkp',c2)}).catch(function(){})}catch(e){}
 }
 function rkCalc(rows,myUid,myTotal){
   var higher=0,n=0,self=false;
@@ -631,18 +637,39 @@ function rkCalc(rows,myUid,myTotal){
   if(!self)n++;
   return {rank:higher+1,n:n};
 }
+/* v128: 오늘의 순위 — day 가 오늘이고 best>0 인 사람만 집계. 나는 기록이 있을 때만 포함 */
+function rkCalcDay(rows,myUid,myBest){
+  var d=rkToday(),higher=0,n=0;
+  rows.forEach(function(r){
+    if(RK_SKIP[String(r.name).toLowerCase()]||r.uid===myUid||r.day!==d||typeof r.best!=='number'||r.best<=0)return;
+    n++;if(r.best>myBest)higher++});
+  if(myBest>0)n++;
+  return {rank:myBest>0?higher+1:0,n:n};
+}
+/* v127: 순위 갱신 주기 = 하루 12번, 한국 시간 2시간 단위 (0~2시, 2~4시 …). 주기 안에서 읽기·쓰기 각 1번 */
+function rkDay(){var d=new Date(Date.now()+9*36e5);return d.toISOString().slice(0,10)+'#'+Math.floor(d.getUTCHours()/2)}
 function rkLoad(cb){
   var id=myId();
   if(RK_SKIP[id.toLowerCase()]){RK={st:'skip',rank:0,n:0,total:0};cb();return}
-  var mine=rkTotal(ls().getItem(KEY));
+  var mine=rkTotal(ls().getItem(KEY)),best=rkBest(ls().getItem(KEY));
   if(mine==null){RK={st:'err',rank:0,n:0,total:0};cb();return}
+  /* v125: ranks 전체 읽기는 하루 한 번(한국 시간 날짜 기준)만. 받은 목록을 xz.rk 에 캐시하고,
+     같은 날 다시 열면 캐시 목록 + 지금 내 총합으로 등수만 다시 계산한다 (Firestore 읽기 절약) */
+  var uid=S.user.uid,today=rkDay(),c=rd('xz.rk');
+  function done(rows){var r=rkCalc(rows,uid,mine),dr=rkCalcDay(rows,uid,best);RK={st:'ok',rank:r.rank,n:r.n,total:mine,best:best,drank:dr.rank,dn:dr.n};cb()}
+  if(c&&c.d===today&&c.uid===uid&&Array.isArray(c.rows)){done(c.rows);return}
   S.db.collection('ranks').get().then(function(q){
-    var rows=[];q.forEach(function(d){var x=d.data()||{};rows.push({uid:d.id,name:x.name,total:x.total})});
-    var r=rkCalc(rows,S.user.uid,mine);RK={st:'ok',rank:r.rank,n:r.n,total:mine};cb()
-  }).catch(function(){RK={st:'err',rank:0,n:0,total:mine};cb()});
+    var rows=[];q.forEach(function(d){var x=d.data()||{};rows.push({uid:d.id,name:x.name,total:x.total,day:x.day,best:x.best})});
+    wr('xz.rk',{d:today,uid:uid,rows:rows});done(rows)
+  }).catch(function(){
+    if(c&&c.uid===uid&&Array.isArray(c.rows)){done(c.rows);return}
+    RK={st:'err',rank:0,n:0,total:mine};cb()});
 }
 function rkHtml(){
-  if(RK.st==='ok')return '총합 자산 <b>₩'+fmt(RK.total)+'</b> · 순위 <b style="color:#e8a33a">'+RK.rank+'등</b> / 총 '+RK.n+'명 <span style="color:#8d9685;font-size:11px">(현금 + 보관함 물품 가치 · 저장할 때 갱신)</span>';
+  if(RK.st==='ok')return '총합 자산 <b>₩'+fmt(RK.total)+'</b> · 순위 <b style="color:#e8a33a">'+RK.rank+'등</b> / 총 '+RK.n+'명 <span style="color:#8d9685;font-size:11px">(현금 + 보관함 물품 가치)</span>'+
+    '<br>오늘의 순위 · '+(RK.best>0?'최고 출격 이익 <b style="color:#79b665">+₩'+fmt(RK.best)+'</b> · <b style="color:#e8a33a">'+RK.drank+'등</b> / '+RK.dn+'명':'<span style="color:#8d9685">오늘 탈출 이익 기록이 없습니다 ('+RK.dn+'명 참여 중)</span>')+
+    ' <span style="color:#8d9685;font-size:11px">(한 번 출격해서 번 최고 이익 · 매일 0시 초기화)</span>'+
+    '<br><span style="color:#8d9685;font-size:11px">다른 사람 순위는 2시간마다 갱신 · 하루 12번</span>';
   if(RK.st==='skip')return '<span style="color:#8d9685">순위 집계 대상이 아닌 계정입니다.</span>';
   if(RK.st==='err')return '<span style="color:#8d9685">순위를 아직 불러올 수 없습니다.</span>';
   return '<span style="color:#8d9685">순위 집계 중…</span>';
@@ -662,9 +689,8 @@ function push(){
   return S.cur
 }
 function queue(){
-  var c=cl();c.dirty=true;if(S.user)c.uid=c.uid||S.user.uid;setCl(c);
-  if(!S.user||!S.ready)return;
-  clearTimeout(S.timer);S.timer=setTimeout(push,4000)
+  /* v126: 로컬 저장 때는 '저장 필요' 표시만. 클라우드 자동 업로드는 출격 직전·출격 종료 때만 (XZC.flush) */
+  var c=cl();c.dirty=true;if(S.user)c.uid=c.uid||S.user.uid;setCl(c)
 }
 function useCloud(d){window.__noPersist=true;wr(KEY,d.data);setCl({uid:S.user.uid,ts:d.ts,dirty:false});location.reload()}
 function useLocal(){setCl({uid:S.user.uid,ts:0,dirty:true});return push().then(function(){S.choosing=false;closeMod()})}
@@ -704,6 +730,7 @@ function startUser(){
   var uid=S.user.uid,id=myId();
   F={m:{},loaded:false};MB=[];
   S.db.collection('names').doc(id).get().then(function(d){if(!d.exists)return S.db.collection('names').doc(id).set({uid:uid})}).catch(function(){});
+  logClean();
   S.db.collection('friends').doc(uid).get().then(function(d){F.m=(d.exists&&d.data().m)||{};F.loaded=true;procInbox();resumePend();rerender()}).catch(function(){F.loaded=true});
   if(unsubS)unsubS();
   unsubS=S.db.collection('saves').doc(uid).onSnapshot(function(d){
@@ -756,6 +783,16 @@ function unfriend(uid){
   S.db.collection('friends').doc(S.user.uid).set({m:o},{merge:true}).catch(function(e){msg(errTxt(e))})
 }
 var LG={rows:null,all:false,busy:false};
+/* v126: 거래 로그는 7일만 보관. 로그인 때 하루 한 번 7일 지난 내 로그를 지우고, 관리자는 모든 사람의 오래된 로그를 최대 300개씩 정리 */
+function logClean(){
+  if(!S.user||!S.db)return;
+  var uid=S.user.uid,day=new Date(Date.now()+9*36e5).toISOString().slice(0,10),c=rd('xz.lgc')||{};
+  if(c[uid]===day)return;
+  var cut=Date.now()-7*864e5-36e5,col=S.db.collection('logs');
+  var q=isAdm()?col.where('ts','<',cut).limit(300):col.where('uid','==',uid);
+  q.get().then(function(r){var ps=[];r.forEach(function(d){if((d.data().ts||0)<cut)ps.push(d.ref.delete())});return Promise.all(ps)})
+   .then(function(){var c2=rd('xz.lgc')||{};c2[uid]=day;wr('xz.lgc',c2);LG.rows=null}).catch(function(){});
+}
 function LOG(type,peer,text){
   if(!S.user||!S.db)return;
   try{S.db.collection('logs').add({uid:S.user.uid,name:myId(),type:type,peer:String(peer||'').slice(0,20),text:String(text||'').slice(0,300),ts:Date.now()}).then(function(){LG.rows=null}).catch(function(){})}catch(e){}
@@ -1156,8 +1193,6 @@ function mount(){
 }
 setInterval(function(){if(S.pendAdm&&S.user&&!(window.XZG&&XZG.inRaid())){var x=S.pendAdm;S.pendAdm=null;useCloud(x)}},4000);
 window.XZC={queue:queue,flush:function(){if(S.user&&cl().dirty)push()}};
-document.addEventListener('visibilitychange',function(){if(document.hidden)window.XZC.flush()});
-window.addEventListener('pagehide',function(){window.XZC.flush()});
 function boot(){mount();if(S.cfg)init(function(){})}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
@@ -5144,7 +5179,7 @@ function startRaid(){
   R.startVal=carriedValue();
   buildMiniStatic();
   cam.x=P.x;cam.y=P.y;
-  state='raid';paused=false;if(TI.on)tuiEnter();
+  state='raid';paused=false;if(TI.on)tuiEnter();try{if(window.XZC)XZC.flush()}catch(e){}
   ['menu','result','pause'].forEach(function(id){$(id).hidden=true});
   $('hud').hidden=false;$('loot').hidden=true;$('inv').hidden=true;
   $('toasts').innerHTML='';
@@ -5242,7 +5277,7 @@ function endRaid(kind){if(R&&R.tut&&state==='raid'){tutFinish(kind);return}
   if(!SAVE.runlog)SAVE.runlog=[];
   SAVE.runlog.push({ts:Date.now(),map:R.map.name,mode:m.name,res:kind,sec:secs,kills:P.kills|0,v0:Math.round(R.startVal),v1:Math.round(val),loot:lootL,lootN:lootA.length});
   if(SAVE.runlog.length>30)SAVE.runlog=SAVE.runlog.slice(-30);
-  box.innerHTML=h;persist();
+  box.innerHTML=h;persist();try{if(window.XZC)XZC.flush()}catch(e){}
   $('result').hidden=false;
 }
 
