@@ -26,7 +26,7 @@ window.addEventListener('unhandledrejection',function(e){show('promise: '+(e.rea
 .slotstrip span.thr{border-color:#e8583f;color:#ffb09a;margin-left:8px}
 .slotstrip span.mine{border-color:#e8a33a;color:#f2c880}
 </style></head><body>
-<title>Extract Zero v110</title>
+<title>Extract Zero v111</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>[hidden]{display:none!important}
 .zoomrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px;border:1px solid var(--line);background:var(--panel2)}
@@ -1392,7 +1392,7 @@ var PICK_RECIPE={mat:'cuff',n:2,val:4000,rar:4};
 /* 특수 지뢰: 대인지뢰 + 투척류 → 터질 때 투척 효과가 함께 발동 (폭발 피해는 MTY_DMG 배). 지뢰 종류 키 = 위력 + 100×종류번호 (0 = 일반) */
 var MTY=[null,'tGas','tRad','tFrost','tFlash','tSmoke','tScout'],MTY_NAME=['대인지뢰','독가스 지뢰','방사 지뢰','빙결 지뢰','섬광 지뢰','연막 지뢰','지뢰 살포 드론'],MTY_DMG=.6,C4_TY=6,C4_VIS=300,C4_HOVER=34;
 /* v105: 접이식 바리케이드 = 지뢰 종류 7번. 위력(pw) 자리에 내구(1~10)를 넣어 지뢰 보관·장비·선택(X)·설치(G) 시스템을 그대로 쓴다. 내구 1 이하 = 파손(수리 필요) */
-var BARR_TY=7,BARR_HP=50,BARR_LEN=130,BARR_TH=22,BARR_ARM=1,BARR_VAL=9000,BARR_FIX_PER=1200,BARR_MATERIAL='rebar',BARR_CRAFT_N=2;
+var BARR_TY=7,BARR_HP=50,BARR_LEN=130,BARR_TH=12,BARR_ARM=1,BARR_VAL=9000,BARR_FIX_PER=1200,BARR_MATERIAL='rebar',BARR_CRAFT_N=2;
 function isBarr(k){return Math.floor((+k||0)/100)===BARR_TY}
 function mkPw(k){return (+k||MINE_PW_BASE)%100||MINE_PW_BASE}
 function mkTy(k){return Math.floor((+k||0)/100)}
@@ -3168,9 +3168,24 @@ function barrPips(cx,cy,u,cur,al,now,b){
   ctx.fillText(Math.ceil(cur)+'/10',x0+w+5,y0+4.5);ctx.textBaseline='alphabetic';
   ctx.restore();
 }
+/* v111: 바리케이드는 그 자체가 시야를 막아서 중심점 기준 canSee 가 항상 실패하고 안개에 덮였다 → 플레이어 쪽 면의 점들로 판정하고, 안개 위에 다시 그린다 */
+function barrSeen(b){
+  var rc=b.rect,vert=rc.h>rc.w,pts=[];
+  for(var t=0;t<=4;t++){var a=t/4;pts.push(vert?[rc.x+rc.w/2,rc.y+rc.h*a]:[rc.x+rc.w*a,rc.y+rc.h/2])}
+  for(var i=0;i<pts.length;i++){var px=pts[i][0],py=pts[i][1];
+    if(vert)px=P.x<px?rc.x-2:rc.x+rc.w+2;else py=P.y<py?rc.y-2:rc.y+rc.h+2;
+    if(canSee(px,py))return true}
+  return false;
+}
 function drawBarrUp(now){
   if(!R.barr)return;
-  for(var i=0;i<R.barr.length;i++){var b=R.barr[i],rc=b.rect;if(b.dead||!b.up||b.wreck||!canSee(b.x,b.y))continue;
+  for(var i=0;i<R.barr.length;i++){var b=R.barr[i],rc=b.rect;if(b.dead||!b.up||b.wreck||!barrSeen(b))continue;
+    /* 안개 위에 본체를 또렷하게 다시 그림: 밝은 황동색 + 경고 줄무늬 */
+    ctx.fillStyle='#d79a38';ctx.fillRect(rc.x,rc.y,rc.w,rc.h);
+    ctx.save();ctx.beginPath();ctx.rect(rc.x,rc.y,rc.w,rc.h);ctx.clip();ctx.strokeStyle='rgba(30,22,10,.55)';ctx.lineWidth=4;ctx.beginPath();
+    for(var sx=rc.x-rc.h;sx<rc.x+rc.w+rc.h;sx+=14){ctx.moveTo(sx,rc.y+rc.h);ctx.lineTo(sx+rc.h,rc.y)}
+    ctx.stroke();ctx.restore();
+    ctx.strokeStyle='#1a1408';ctx.lineWidth=1.5;ctx.strokeRect(rc.x+.75,rc.y+.75,rc.w-1.5,rc.h-1.5);
     var f=clamp(b.hp/b.max,0,1),cu=b.hp/BARR_HP,u=Math.ceil(cu),vert=rc.h>rc.w;
     if(b.lastU==null)b.lastU=u;
     if(u<b.lastU){b.lossFrom=b.lastU;b.lossT=.6;b.lastU=u}
@@ -5407,7 +5422,6 @@ function render(){
     if(r.kind==='lock'){var lp=.5+.5*Math.sin(now*3);ctx.strokeStyle='rgba(224,83,63,'+(.6+.4*lp)+')';ctx.lineWidth=2;ctx.beginPath();
       if(r.w>r.h){ctx.moveTo(r.x+4,r.y+r.h/2);ctx.lineTo(r.x+r.w-4,r.y+r.h/2)}else{ctx.moveTo(r.x+r.w/2,r.y+4);ctx.lineTo(r.x+r.w/2,r.y+r.h-4)}
       ctx.stroke();ctx.fillStyle='#e0533f';ctx.beginPath();ctx.arc(r.x+r.w/2,r.y+r.h/2,4,0,TAU);ctx.fill();if(r.cell&&r.cell.pris){ctx.fillStyle=r.cell.boss?'#ff3b2e':'#f0a050';ctx.beginPath();ctx.arc(r.x+r.w/2,r.y+r.h/2,r.cell.boss?10:7,0,TAU);ctx.fill();if(r.cell.boss){ctx.fillStyle='#fff';ctx.font='900 11px sans-serif';ctx.textAlign='center';ctx.fillText('두목',r.x+r.w/2,r.y+r.h/2-14)}}if(r.vid==='격리'){ctx.font='900 16px "Big Shoulders Display","Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.fillText('격리실 · 전력 '+R.lab.n+'/3',r.x+r.w/2,r.y+r.h+22)}}}
-  if(R.barr&&R.barr.length)drawBarrUp(now);
   if(R.sh&&R.sh.ed){
     var ed=R.sh.ed;ctx.strokeStyle='#6a7262';ctx.lineWidth=3;ctx.beginPath();
     for(var qq=0;qq<ed.length;qq+=4){
@@ -5452,6 +5466,7 @@ function render(){
   ctx.restore();
   }
   if(R.map.lab)drawLabDark(z,vx,vy,now);if(R.map.port)drawPortDark(z,vx,vy,now);
+  if(R.barr&&R.barr.length)drawBarrUp(now);
   drawSeenConts(now,vx,vy,vw,vh);drawScoutDet(now,vx,vy,vw,vh);
   drawRanges(vx,vy,vw,vh);
   /* 소리 잔상: 보이지 않는 곳에서 난 스캐브 소리는 노란 잔상으로 남는다 */
