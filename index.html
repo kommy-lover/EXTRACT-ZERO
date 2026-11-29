@@ -26,7 +26,7 @@ window.addEventListener('unhandledrejection',function(e){show('promise: '+(e.rea
 .slotstrip span.thr{border-color:#e8583f;color:#ffb09a;margin-left:8px}
 .slotstrip span.mine{border-color:#e8a33a;color:#f2c880}
 </style></head><body>
-<title>Extract Zero v115</title>
+<title>Extract Zero v116</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>[hidden]{display:none!important}
 .zoomrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px;border:1px solid var(--line);background:var(--panel2)}
@@ -250,6 +250,8 @@ body.tm #tutHud h4{font-size:14px;margin:4px 0 2px}
 @media (max-width:1000px){.split{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:820px){.ctrl,.load{grid-column:1/2;grid-row:auto}}
 .quick-start{display:block;width:100%;min-height:60px;margin:12px 0;font-size:22px;letter-spacing:.12em}
+.quick-start.blocked{background:#3a1d18!important;border-color:#e0533f!important;color:#ffb3a6!important;font-size:15px!important;letter-spacing:.02em!important}
+#qsFloat{position:fixed;left:10px;right:10px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:102;padding:10px 12px;background:rgba(10,12,10,.95);border:1px solid #e0533f;color:#ffb3a6;font:700 14px var(--f-body);text-align:center;box-shadow:0 4px 18px #000;pointer-events:none}
 #rstBtn{display:block;width:100%;min-height:52px;margin:8px 0;padding:12px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 @media (max-width:820px){
   #go{display:none!important}
@@ -6258,9 +6260,28 @@ function renderHub(sig){
   $('hubBody').innerHTML=HUB.tab==='shop'?renderShop():HUB.tab==='sell'?renderSell():HUB.tab==='craft'?renderCraft():renderStash();
   var nl=$('hubBody').querySelector('.list');if(nl&&old)nl.scrollTop=st;
   $('stats').innerHTML='<span>출격 <b>'+SAVE.raids+'</b></span><span>탈출 <b>'+SAVE.ext+'</b></span><span>사망·실종 <b>'+SAVE.dead+'</b></span><span>최고 수익 <b>₩'+fmt(SAVE.best)+'</b></span>';
+  qsSync();
   if(sig){var els=$('hub').querySelectorAll('[data-act]');for(var i=0;i<els.length;i++){var el=els[i];if(el.dataset.act+'|'+(el.dataset.k||'')+'|'+(el.dataset.v||'')===sig){try{el.focus({preventScroll:true})}catch(e){}break}}}
 }
 
+/* v116: 폰의 '바로 출격' 버튼 — PC 출격 버튼과 달리 출격 불가 상태가 안 보였고, 거절 메시지는 화면 위쪽 hubMsg 에만 떠서 아무 반응이 없는 것처럼 보였다.
+   버튼 글자로 지금 상태(출격 가능 / 장비 가치 부족 / 가방 초과)를 보여주고, 눌렀을 때 거절되면 버튼 바로 위에 이유를 띄운다 */
+function qsSync(){
+  var b=$('quickStart');if(!b)return;
+  var m=MODES[SAVE.mode]||MODES.n,mp=MAPS[SAVE.map]||MAPS.o,t,bad='';
+  try{var v=ldValue(),u=ldUsed(),c=ldCap();
+    if(v<m.minVal)bad='장비 가치 부족 ₩'+fmt(v)+' / ₩'+fmt(m.minVal);
+    else if(u>c)bad='가방 초과 '+u+' / '+c;}catch(e){}
+  t=bad?'출격 불가 · '+bad:'바로 출격<small style="display:block;font-size:12px;letter-spacing:.04em;opacity:.8">'+(mp.name||'')+' · '+m.name+'</small>';
+  if(b.innerHTML!==t)b.innerHTML=t;
+  b.classList.toggle('blocked',!!bad);
+}
+var qsFloatT=0;
+function qsFloat(t,col){
+  var e=$('qsFloat');if(!e){e=document.createElement('div');e.id='qsFloat';e.setAttribute('aria-live','polite');document.body.appendChild(e)}
+  e.textContent=t;e.style.borderColor=col||'';e.style.color=col||'';e.hidden=false;
+  clearTimeout(qsFloatT);qsFloatT=setTimeout(function(){e.hidden=true},3500);
+}
 /* ============ 설정 화면 ============ */
 function setRow(g,k,name,desc){var on=SET[g][k];return '<div class="setrow"><span class="sn">'+name+(desc?'<small>'+desc+'</small>':'')+'</span><button type="button" class="btn sm'+(on?' primary':'')+'" data-sg="'+g+'" data-sk="'+k+'">'+(on?'켜짐':'꺼짐')+'</button></div>'}
 function volRow(k,vk,name,desc){var on=SET.snd[k];return '<div class="setrow"><span class="sn">'+name+(desc?'<small>'+desc+'</small>':'')+'</span><input type="range" min="0" max="100" step="5" value="'+SET.snd[vk]+'" data-sv="'+vk+'" aria-label="'+name+' 음량"><span class="sv" id="sv_'+vk+'">'+SET.snd[vk]+'%</span><button type="button" class="btn sm'+(on?' primary':'')+'" data-sg="snd" data-sk="'+k+'">'+(on?'켜짐':'꺼짐')+'</button></div>'}
@@ -6297,7 +6318,11 @@ $('settings').addEventListener('change',function(e){
   var t=e.target;if(!t.dataset||!t.dataset.sv)return;
   if(t.dataset.sv==='gv')sfxShot(1500,.14,.12);else sfxTick(620,.12,.1,'square');
 });
-$('quickStart').addEventListener('click',function(){if(state==='menu')startRaid()});
+$('quickStart').addEventListener('click',function(){
+  if(state!=='menu'){qsFloat('지금은 출격할 수 없습니다 · 메인 화면으로 돌아온 뒤 다시 눌러주세요','#e8a33a');return}
+  startRaid();
+  if(state==='menu'){var hm=$('hubMsg');qsFloat(hm&&hm.textContent?hm.textContent:'출격 조건을 확인하세요','#e0533f');qsSync()}
+});
 $('setBtn').addEventListener('click',openSettings);
 $('pSet').addEventListener('click',openSettings);
 
