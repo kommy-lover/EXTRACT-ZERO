@@ -26,7 +26,7 @@ window.addEventListener('unhandledrejection',function(e){show('promise: '+(e.rea
 .slotstrip span.thr{border-color:#e8583f;color:#ffb09a;margin-left:8px}
 .slotstrip span.mine{border-color:#e8a33a;color:#f2c880}
 </style></head><body>
-<title>Extract Zero v122</title>
+<title>Extract Zero v123</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>[hidden]{display:none!important}
 .zoomrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px;border:1px solid var(--line);background:var(--panel2)}
@@ -943,11 +943,32 @@ function adDetail(r){
       (q.loot&&q.loot.length?'<br>얻은 물품: '+esc(q.loot.join(', '))+(q.lootN>q.loot.length?' 외 '+(q.lootN-q.loot.length)+'개':''):'')+'</span></div>'}).join(''):'<div class="note">출격 기록이 없습니다.</div>';
   return h+'</div>'
 }
+/* v123: 관리자 — 플레이어별 총합 자산 순위. 총합 = 현금 + 보관함 물품 가치(플레이어 상세의 '합계'와 같은 계산). test·admin 계정과 저장이 없는 계정은 제외 */
+var AD_RANK_SKIP={test:1,admin:1};
+function adRankRows(){
+  var rows=[];
+  (AD.pl||[]).forEach(function(r){
+    if(!r.has||!r.o||AD_RANK_SKIP[String(r.name).toLowerCase()])return;
+    var st=Array.isArray(r.o.stash)?r.o.stash:[],tot=0;
+    st.forEach(function(it){try{tot+=(it.v||0)*(it.n||1)}catch(e){}});
+    var cash=r.o.cash!=null?r.o.cash:30000;
+    rows.push({name:r.name,cash:cash,items:tot,total:cash+tot})});
+  rows.sort(function(a,b){return b.total-a.total||(a.name<b.name?-1:1)});
+  return rows;
+}
+function adRankText(rows){return rows.map(function(x,i){return (i+1)+'위 '+x.name+' ₩'+fmt(x.total)+' (현금 ₩'+fmt(x.cash)+' + 물품 ₩'+fmt(x.items)+')'}).join('\n')}
+function adRankHtml(){
+  var rows=adRankRows();
+  var h='<div class="li" style="display:block;background:#161a14"><b>총합 자산 순위</b> <small style="color:#8d9685">현금 + 보관함 물품 가치 · test·admin 제외 · '+rows.length+'명</small>';
+  h+=rows.length?'<div style="margin-top:6px;font-size:13px;line-height:1.6">'+rows.map(function(x,i){return '<div><b style="color:'+(i<3?'#e8a33a':'#e4e1d3')+'">'+(i+1)+'위</b> '+esc(x.name)+' <b>₩'+fmt(x.total)+'</b> <span style="color:#8d9685;font-size:11px">현금 ₩'+fmt(x.cash)+' · 물품 ₩'+fmt(x.items)+'</span></div>'}).join('')+'</div><div class="row" style="margin-top:8px"><button id="adRankCopy">순위 복사</button></div>':'<div class="note">집계할 플레이어가 없습니다.</div>';
+  return h+'</div>';
+}
 function adPlDraw(){
   var box=$('adPl');if(!box||!AD.pl)return;
-  box.innerHTML=AD.pl.map(function(r,i){return '<div class="li"><span><b>'+esc(r.name)+'</b><br><span style="color:#aab3a2;font-size:12px">'+(r.has?('₩'+fmt(r.cash)+' · 출격 '+r.raids+'회 · 탈출 '+r.ext+'회<br>'+when(r.ts)):'저장 없음')+(r.bk?'<br>백업 '+when(r.bk.at):'')+'</span></span>'+(r.has?'<button data-dt="'+i+'">'+(AD.dt===r.uid?'닫기':'상세')+'</button>':'')+(r.uid===S.user.uid?'':'<button class="dng" data-rs="'+i+'">초기화</button>'+(r.bk?'<button data-rt="'+i+'">되돌리기</button>':''))+'</div>'+(AD.dt===r.uid?adDetail(r):'')}).join('')||'<div class="note">플레이어가 없습니다.</div>';
+  box.innerHTML=adRankHtml()+AD.pl.map(function(r,i){return '<div class="li"><span><b>'+esc(r.name)+'</b><br><span style="color:#aab3a2;font-size:12px">'+(r.has?('₩'+fmt(r.cash)+' · 출격 '+r.raids+'회 · 탈출 '+r.ext+'회<br>'+when(r.ts)):'저장 없음')+(r.bk?'<br>백업 '+when(r.bk.at):'')+'</span></span>'+(r.has?'<button data-dt="'+i+'">'+(AD.dt===r.uid?'닫기':'상세')+'</button>':'')+(r.uid===S.user.uid?'':'<button class="dng" data-rs="'+i+'">초기화</button>'+(r.bk?'<button data-rt="'+i+'">되돌리기</button>':''))+'</div>'+(AD.dt===r.uid?adDetail(r):'')}).join('')||'<div class="note">플레이어가 없습니다.</div>';
   Array.prototype.forEach.call(box.querySelectorAll('[data-rs]'),function(e){e.onclick=function(){if(this.getAttribute('data-c')){adReset(AD.pl[+this.getAttribute('data-rs')])}else{this.setAttribute('data-c','1');this.textContent='정말 초기화?'}}});
   Array.prototype.forEach.call(box.querySelectorAll('[data-dt]'),function(e){e.onclick=function(){var r=AD.pl[+this.getAttribute('data-dt')];AD.dt=AD.dt===r.uid?null:r.uid;adPlDraw()}});
+  var cp=$('adRankCopy');if(cp)cp.onclick=function(){var t=adRankText(adRankRows()),b=this;try{navigator.clipboard.writeText(t).then(function(){b.textContent='복사됨'},function(){b.textContent='복사 실패'})}catch(e){b.textContent='복사 실패'}};
   Array.prototype.forEach.call(box.querySelectorAll('[data-rt]'),function(e){e.onclick=function(){if(this.getAttribute('data-c')){adRestore(AD.pl[+this.getAttribute('data-rt')])}else{this.setAttribute('data-c','1');this.textContent='정말 되돌리기?'}}})
 }
 function adReset(r){
