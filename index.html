@@ -26,7 +26,7 @@ window.addEventListener('unhandledrejection',function(e){show('promise: '+(e.rea
 .slotstrip span.thr{border-color:#e8583f;color:#ffb09a;margin-left:8px}
 .slotstrip span.mine{border-color:#e8a33a;color:#f2c880}
 </style></head><body>
-<title>Extract Zero v106</title>
+<title>Extract Zero v107</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>[hidden]{display:none!important}
 .zoomrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px;border:1px solid var(--line);background:var(--panel2)}
@@ -466,7 +466,7 @@ body.tm .eq{padding:10px}
         <button type="button" class="btn" id="setBtn">⚙ 설정</button>
         <button type="button" class="btn" id="tutMapBtn">🎯 연습 맵</button>
         <button type="button" class="btn" id="tutBtn">📖 튜토리얼</button>
-        <button type="button" class="btn rstb" id="rstBtn">&#x26A0; &#xAC8C;&#xC784; &#xCD08;&#xAE30;&#xD654; &#xB370;&#xC774;&#xD130; &#xC804;&#xCCB4; &#xC0AD;&#xC81C;</button>
+        
       </header>
       <section class="ctrl">
         <h2>조작</h2>
@@ -616,6 +616,11 @@ function queue(){
 }
 function useCloud(d){window.__noPersist=true;wr(KEY,d.data);setCl({uid:S.user.uid,ts:d.ts,dirty:false});location.reload()}
 function useLocal(){setCl({uid:S.user.uid,ts:0,dirty:true});return push().then(function(){S.choosing=false;closeMod()})}
+/* v107: 한 번도 플레이하지 않은 기본 저장(출격 0회·기록 없음·시작 현금)은 묻지 않고 계정 저장을 바로 사용 */
+function isFreshSave(j){
+  if(!j)return true;
+  try{var o=JSON.parse(j);return !(o.raids|0)&&!(o.ext|0)&&!(o.runlog&&o.runlog.length)&&(o.cash==null||o.cash===30000)}catch(e){return false}
+}
 function sync(){
   if(!S.user)return;
   var ask=S.askNext;S.askNext=false;
@@ -624,10 +629,10 @@ function sync(){
     if(!snap.exists){if(local)push();return}
     var d=snap.data();
     if(local===d.data){if(c.uid!==S.user.uid||c.ts!==d.ts||c.dirty)setCl({uid:S.user.uid,ts:d.ts,dirty:false});return}
-    if(ask&&local&&local!==d.data)return choose(d,local,c.uid===S.user.uid?c.ts:0);
+    if(ask&&local&&local!==d.data){if(isFreshSave(local))return useCloud(d);return choose(d,local,c.uid===S.user.uid?c.ts:0)}
     if(d.adm&&d.ts>(c.uid===S.user.uid?c.ts:0))return useCloud(d);
-    if(c.uid!==S.user.uid){if(local&&local!==d.data)return choose(d,local,c.ts);return useCloud(d)}
-    if(d.ts>c.ts){if(c.dirty&&local&&local!==d.data)return choose(d,local,c.ts);return useCloud(d)}
+    if(c.uid!==S.user.uid){if(local&&local!==d.data&&!isFreshSave(local))return choose(d,local,c.ts);return useCloud(d)}
+    if(d.ts>c.ts){if(c.dirty&&local&&local!==d.data&&!isFreshSave(local))return choose(d,local,c.ts);return useCloud(d)}
     if(c.dirty)push()
   }).catch(function(e){var b=$('cloudBtn');if(b)b.className='err'})
 }
@@ -6603,7 +6608,7 @@ function frame(ts){
     try{sessionStorage.clear()}catch(e){}
     window.__noPersist=true;
     location.reload()}
-  $('rstBtn').addEventListener('click',function(){open(1)});
+  var rstB=$('rstBtn');if(rstB)rstB.addEventListener('click',function(){open(1)});
   $('rstNo').addEventListener('click',function(){step=0;dlg.hidden=true});
   $('rstYes').addEventListener('click',function(){if(step===1)open(2);else if(step===2)wipe()});
 })();
