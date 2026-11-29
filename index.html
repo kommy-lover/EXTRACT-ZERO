@@ -26,7 +26,7 @@ window.addEventListener('unhandledrejection',function(e){show('promise: '+(e.rea
 .slotstrip span.thr{border-color:#e8583f;color:#ffb09a;margin-left:8px}
 .slotstrip span.mine{border-color:#e8a33a;color:#f2c880}
 </style></head><body>
-<title>Extract Zero v107</title>
+<title>Extract Zero v108</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>[hidden]{display:none!important}
 .zoomrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px;border:1px solid var(--line);background:var(--panel2)}
@@ -870,7 +870,7 @@ function adSel(){
   var x=AD.cat0[AD.sel],t=x.t;
   b.innerHTML='<div>선택: <b>'+esc(x.name)+'</b></div><label for="adQty">수량'+(t==='weapon'||t==='gear'||t==='val'?' (한 번에 최대 60개)':'')+'</label><input id="adQty" type="number" inputmode="numeric" min="1" value="1">'+
    (t==='weapon'||t==='gear'||t==='ammo'?'<label for="adCls">등급 (1~6)</label><input id="adCls" type="number" inputmode="numeric" min="1" max="6" value="6">':'')+
-   (t==='mine'?'<label for="adPw">지뢰 위력</label><input id="adPw" type="number" inputmode="numeric" min="1" max="12" value="12">':'')
+   (t==='mine'?(x.id==='7'?'<label for="adPw">바리케이드 내구 (1~10, 1은 파손)</label><input id="adPw" type="number" inputmode="numeric" min="1" max="10" value="10">':'<label for="adPw">지뢰 위력</label><input id="adPw" type="number" inputmode="numeric" min="1" max="12" value="12">'):'')
 }
 function adHtml(){
   var h='<div class="note" style="margin:0 0 6px">관리자 도구 · 서버 규칙으로 보호됩니다</div>'+
@@ -6116,6 +6116,7 @@ window.XZG={
     Object.keys(MEDS).forEach(function(i){var m=MEDS[i];o.push({cat:'med',t:'med',id:i,name:m.name,r:m.rar||1,sub:'의약품'})});
     Object.keys(THR).forEach(function(i){o.push({cat:'thrmine',t:'thr',id:i,name:THR[i].name,r:THR[i].rar,sub:'투척류'})});
     for(var ty=0;ty<MTY_NAME.length;ty++)o.push({cat:'thrmine',t:'mine',id:String(ty),name:MTY_NAME[ty],r:ty?5:3,sub:'지뢰 · 위력 선택'});
+    o.push({cat:'thrmine',t:'mine',id:String(BARR_TY),name:'접이식 바리케이드',r:3,sub:'엄폐물 · 내구 선택 (1~10)'});
     Object.keys(MATS).forEach(function(i){o.push({cat:'matpart',t:'mat',id:i,name:MATS[i].name,r:MATS[i].rar,sub:'재료 · '+(MATS[i].src||'')})});
     o.push({cat:'matpart',t:'part',id:'part',name:'지뢰 부품',r:2,sub:'재료'});
     o.push({cat:'matpart',t:'pick',id:'pick',name:'락픽',r:PICK_RECIPE.rar,sub:'락픽 전용 방 입장'});
@@ -6130,7 +6131,7 @@ window.XZG={
       case 'ammo':{var mx2=(QTY[sp.id]||[0,0]).length-1;return {k:'ammo',cal:sp.id,c:clamp(c,1,Math.max(1,mx2)),n:n}}
       case 'med':return {k:'med',id:sp.id,n:n};
       case 'thr':return thrItem(sp.id,n);
-      case 'mine':return mineItem(n,clamp(Math.round(+pw)||MINE_PW_BASE,1,MINE_PW_MAX)+100*(+sp.id));
+      case 'mine':return mineItem(n,clamp(Math.round(+pw)||MINE_PW_BASE,1,+sp.id===BARR_TY?10:MINE_PW_MAX)+100*(+sp.id));
       case 'mat':return matItem(sp.id,n);
       case 'part':return partItem(n);
       case 'pick':return {k:'pick',n:n,r:PICK_RECIPE.rar,v:PICK_RECIPE.val};
