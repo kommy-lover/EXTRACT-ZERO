@@ -26,7 +26,7 @@ window.addEventListener('unhandledrejection',function(e){show('promise: '+(e.rea
 .slotstrip span.thr{border-color:#e8583f;color:#ffb09a;margin-left:8px}
 .slotstrip span.mine{border-color:#e8a33a;color:#f2c880}
 </style></head><body>
-<title>Extract Zero v104</title>
+<title>Extract Zero v105</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>[hidden]{display:none!important}
 .zoomrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px;border:1px solid var(--line);background:var(--panel2)}
@@ -1369,12 +1369,15 @@ var CRAFT_THR=['tScout','tCombat','tCover','tGas','tRad','tFrost','tFlash','tSmo
 var PICK_RECIPE={mat:'cuff',n:2,val:4000,rar:4};
 /* 특수 지뢰: 대인지뢰 + 투척류 → 터질 때 투척 효과가 함께 발동 (폭발 피해는 MTY_DMG 배). 지뢰 종류 키 = 위력 + 100×종류번호 (0 = 일반) */
 var MTY=[null,'tGas','tRad','tFrost','tFlash','tSmoke','tScout'],MTY_NAME=['대인지뢰','독가스 지뢰','방사 지뢰','빙결 지뢰','섬광 지뢰','연막 지뢰','지뢰 살포 드론'],MTY_DMG=.6,C4_TY=6,C4_VIS=300,C4_HOVER=34;
+/* v105: 접이식 바리케이드 = 지뢰 종류 7번. 위력(pw) 자리에 내구(1~10)를 넣어 지뢰 보관·장비·선택(X)·설치(G) 시스템을 그대로 쓴다. 내구 1 이하 = 파손(수리 필요) */
+var BARR_TY=7,BARR_HP=50,BARR_LEN=130,BARR_TH=22,BARR_ARM=2,BARR_MAX=2,BARR_VAL=9000,BARR_FIX_PER=1200,BARR_MATERIAL='rebar',BARR_CRAFT_N=2;
+function isBarr(k){return Math.floor((+k||0)/100)===BARR_TY}
 function mkPw(k){return (+k||MINE_PW_BASE)%100||MINE_PW_BASE}
 function mkTy(k){return Math.floor((+k||0)/100)}
 function mkey(o){return (o.pw||MINE_PW_BASE)+100*(o.ty||0)}
-function mineLabel(k){return MTY_NAME[mkTy(k)]+' 위력 '+mkPw(k)}
-function mineVal(k){var t=mkTy(k);return Math.round(MINE_VAL*mkPw(k)/MINE_PW_BASE)+(t?THR[MTY[t]].val:0)}
-function mineItem(n,k){k=k||MINE_PW_BASE;var pw=mkPw(k),ty=mkTy(k);return {k:'mine',name:MTY_NAME[ty],r:clamp(Math.ceil(pw/2)+(ty?1:0),1,6),v:mineVal(k),n:n,pw:pw,ty:ty}}
+function mineLabel(k){if(isBarr(k))return mkPw(k)<=1?'파손된 바리케이드':'접이식 바리케이드 내구 '+mkPw(k)+'/10';return MTY_NAME[mkTy(k)]+' 위력 '+mkPw(k)}
+function mineVal(k){if(isBarr(k))return Math.round(BARR_VAL*mkPw(k)/10);var t=mkTy(k);return Math.round(MINE_VAL*mkPw(k)/MINE_PW_BASE)+(t?THR[MTY[t]].val:0)}
+function mineItem(n,k){k=k||MINE_PW_BASE;var pw=mkPw(k),ty=mkTy(k);return {k:'mine',name:ty===BARR_TY?'접이식 바리케이드':MTY_NAME[ty],r:clamp(Math.ceil(pw/2)+(ty?1:0),1,6),v:mineVal(k),n:n,pw:pw,ty:ty}}
 function partItem(n){return {k:'part',name:'지뢰 부품',r:2,v:PART_VAL,n:n}}
 function mineBlast(k){return 115+7*mkPw(k)}
 function mineDmg(k){return Math.round((50+14*mkPw(k))*(mkTy(k)&&mkTy(k)!==C4_TY?MTY_DMG:1))}
@@ -1632,7 +1635,7 @@ function itemInfo(it){
     case 'gear':{var g=GEAR[it.t];return {name:g.name+' '+ROMAN[it.c]+'급',sub:it.max?('내구 '+Math.ceil(it.dur)+'/'+it.max):(g.slots[it.c]+'칸'),ico:g.ico}}
     case 'ammo':return {name:isGL(it.cal)?'40mm '+GL_GR[glC(it.c)]+' 유탄':CAL[it.cal].name+' '+ROMAN[it.c]+'급',sub:'피해 '+Math.round(calDmg(it.cal,it.c))+(CAL[it.cal].note?' · '+CAL[it.cal].note:''),ico:'탄약'};
     case 'med':{var md=MEDS[it.id];return {name:md.name,sub:medDesc(md),ico:'의료'}}
-    case 'mine':{var mk0=mkey(it),mt0=mkTy(mk0),mx0=mt0?THR[MTY[mt0]].name:'';if(mt0===C4_TY)return {name:mineLabel(mk0),sub:'살포 드론 · 소형 지뢰 '+DROP_N+'개 · B 로 투하',ico:'C4',det:'지뢰 살포 드론 · G 로 전개하면 마우스를 따라다니며 주변 시야 확보 · B 를 누를 때마다 드론 아래에 소형 지뢰(위력 '+dropPw(mk0)+', 반경 '+mineBlast(dropPw(mk0))+', 중심 '+mineDmg(dropPw(mk0))+' 피해)를 투하 · '+DROP_N+'개 · 스캐브가 밟아야 터짐 · 60초 · ₩'+fmt(it.v)};return {name:mineLabel(mk0),sub:mt0?'설치형 · '+mx0+' 효과 동반':'설치형 · G 즉시 설치',ico:'지뢰',det:'설치형 무기 · 스캐브가 밟으면 폭발(반경 '+mineBlast(mk0)+', 중심 '+mineDmg(mk0)+' 피해)'+(mt0?' + '+mx0+' 효과 발동':'')+' · G 즉시 설치 · E 회수 · ₩'+fmt(it.v)}}
+    case 'mine':{var mk0=mkey(it),mt0=mkTy(mk0),mx0=mt0&&MTY[mt0]?THR[MTY[mt0]].name:'';if(mt0===BARR_TY)return {name:mineLabel(mk0),sub:'설치형 엄폐물 · G 설치 · E 회수',ico:'엄폐',det:'접이식 바리케이드 · G 로 설치하면 '+BARR_ARM+'초 뒤 펴져 총알(내 것 포함)을 막음 · 내구 '+mkPw(mk0)+'/10 (총알·폭발로 깎임, 폭발은 2배) · E 로 회수 · 파손/손상은 제작소에서 수리 · 동시 '+BARR_MAX+'개 · ₩'+fmt(it.v)};if(mt0===C4_TY)return {name:mineLabel(mk0),sub:'살포 드론 · 소형 지뢰 '+DROP_N+'개 · B 로 투하',ico:'C4',det:'지뢰 살포 드론 · G 로 전개하면 마우스를 따라다니며 주변 시야 확보 · B 를 누를 때마다 드론 아래에 소형 지뢰(위력 '+dropPw(mk0)+', 반경 '+mineBlast(dropPw(mk0))+', 중심 '+mineDmg(dropPw(mk0))+' 피해)를 투하 · '+DROP_N+'개 · 스캐브가 밟아야 터짐 · 60초 · ₩'+fmt(it.v)};return {name:mineLabel(mk0),sub:mt0?'설치형 · '+mx0+' 효과 동반':'설치형 · G 즉시 설치',ico:'지뢰',det:'설치형 무기 · 스캐브가 밟으면 폭발(반경 '+mineBlast(mk0)+', 중심 '+mineDmg(mk0)+' 피해)'+(mt0?' + '+mx0+' 효과 발동':'')+' · G 즉시 설치 · E 회수 · ₩'+fmt(it.v)}}
     case 'thr':{var tt=THR[it.id];return {name:tt.name,sub:tt.desc,ico:'투척',det:tt.desc+' · Q 누르고 조준, 떼면 투척 · Z 종류 변경 · ₩'+fmt(it.v)}}
     case 'mat':{var mt=MATS[it.id];return {name:mt.name,sub:mt.src+' 전용 · ₩'+fmt(it.v),ico:'재료',det:mt.src+'에서만 얻는 제작 재료 · 메인 메뉴 제작소에서 소모품으로 제작'}}
     case 'part':return {name:'지뢰 부품',sub:'제작소 재료 · ₩'+fmt(it.v),ico:'부품',det:'지뢰 해체로 얻는 부품 · 메인 메뉴 제작소에서 부품 n개로 위력 n 지뢰 제작'};
@@ -2874,7 +2877,7 @@ function makeBuilding(bx,by,bw,bh,t,vid){
 var MINE_PARTS=['지뢰 뇌관','신관 모듈','폭약 뭉치','압력 센서 기판'],DEFUSE_T=.5,MINE_BLAST=120,blasts=[];
 /* 지대 4곳: 가장 가까운 탈출구 2곳으로 가는 직선 경로 위에 2곳 + 임의 2곳. 스폰·탈출구와는 떨어뜨리고 reserved 로 건물·엄폐물·스캐브 스폰도 비킨다 */
 function setupMines(){
-  R.mineZ=[];R.mines=[];R.mdef=0;R.dc=0;R.dcM=null;R.dm=null;R.mw=0;blasts=[];
+  R.mineZ=[];R.barr=[];R.mines=[];R.mdef=0;R.dc=0;R.dcM=null;R.dm=null;R.mw=0;blasts=[];
   var sp=spawns[R.spIdx],ex=extracts.slice().sort(function(a,b){return dist(a.x,a.y,sp.x,sp.y)-dist(b.x,b.y,sp.x,sp.y)}),i,tr;
   function okZone(x,y,r){
     if(dist(x,y,sp.x,sp.y)<r+290)return false;
@@ -2930,6 +2933,7 @@ function glBlast(x,y,dmg){
     s.hp-=sd;s.hpShow=2.5;addFloater(s.x,s.y-18,'유탄 -'+sd,'#ffb347');
     if(s.state!=='combat'){s.lastKnown={x:P.x,y:P.y}}
     if(s.hp<=0)killScav(s)}
+  barrBlast(x,y,GL_R+12,dmg);
   for(i=0;i<R.mines.length;i++){var o=R.mines[i];if(o.dead||o.fuse>=0)continue;if(dist(o.x,o.y,x,y)<GL_R*.7)o.fuse=.2+Math.random()*.2}
   alertScavs(x,y,1500);
   if(dp<GL_R&&(dp<30||los(x,y,P.x,P.y))){
@@ -2952,6 +2956,7 @@ function explodeMine(m,by){
     var sd=Math.round(mineDmg(pw)*(1-clamp((ds-20)/(BR-20),0,1)*.75));
     s.hp-=sd;s.hpShow=2.5;addFloater(s.x,s.y-18,'폭발 -'+sd,'#ffb347');
     if(s.hp<=0)killScav(s)}
+  barrBlast(m.x,m.y,BR,mineDmg(pw));
   for(i=0;i<R.mines.length;i++){var o=R.mines[i];if(o.dead||o.fuse>=0)continue;if(dist(o.x,o.y,m.x,m.y)<Math.max(75,BR*.62))o.fuse=.2+Math.random()*.2}
   if(m.ty&&m.ty!==C4_TY)landThr({id:MTY[m.ty],tx:m.x,ty:m.y,ang:0});
   alertScavs(m.x,m.y,1700);
@@ -2966,6 +2971,12 @@ function explodeMine(m,by){
 function defT(m){return DEFUSE_T}
 /* 해체하면 지뢰를 통째로 인벤토리에 받는다(가득 차면 바닥에). 설치한 내 지뢰를 회수할 때도 같음 */
 function defuseMine(m){
+  if(m.barr){
+    m.dead=true;R.dc=0;R.dcM=null;solids=solids.filter(function(q){return q!==m.rect});
+    var key=(m.wreck?1:clamp(Math.ceil(m.hp/BARR_HP),1,10))+100*BARR_TY,bi=mineItem(1,key);
+    if(!addToInv(bi))dropItem(bi);
+    toast('바리케이드 회수 ('+mineLabel(key)+')'+(mkPw(key)<=1?' · 귀환 후 수리 필요':''),'#79b665');sfxTick(900,.1,.08,'triangle');
+    if(!$('inv').hidden)renderInv();return}
   m.dead=true;R.dc=0;R.dcM=null;
   if(m.drop){toast('살포한 소형 지뢰 제거 (회수 불가)','#79b665');sfxTick(700,.08,.08,'triangle');return}
   var own=!!m.own,it=own?mineItem(1,mkey(m)):partItem(ri(DEFUSE_PARTS[0],DEFUSE_PARTS[1])),cn=it.n;
@@ -3066,10 +3077,65 @@ function takeMine(){
   return 0;
 }
 /* G 를 누르면 즉시 설치(설치 시간 없음, 이동 중에도 가능). 설치한 지뢰는 MINE_ARM_T 초 뒤 작동하고 스캐브만 밟으며(나는 안 터짐), 폭발 범위에는 나도 휘말린다. 선택한 위력(X 로 변경)의 지뢰를 설치 */
+function barrRect(x,y,ang){
+  var vert=Math.abs(Math.cos(ang))>=Math.abs(Math.sin(ang)),rc=vert?{x:x-BARR_TH/2,y:y-BARR_LEN/2,w:BARR_TH,h:BARR_LEN}:{x:x-BARR_LEN/2,y:y-BARR_TH/2,w:BARR_LEN,h:BARR_TH};
+  rc.x=clamp(rc.x,8,W-8-rc.w);rc.y=clamp(rc.y,8,H-8-rc.h);rc.kind='barr';rc.tmp=1;return rc;
+}
+function plantBarr(){
+  R.barr=R.barr||[];
+  var k=selMine(),pw=mkPw(k);
+  if(pw<=1){toast('파손된 바리케이드입니다 · 귀환 후 제작소에서 수리하세요','#e0533f');return}
+  if(R.barr.filter(function(b){return !b.wreck}).length>=BARR_MAX){toast('바리케이드는 동시에 '+BARR_MAX+'개까지 설치할 수 있습니다','#e0533f');return}
+  var ang=P.ang||0,x=P.x+Math.cos(ang)*56,y=P.y+Math.sin(ang)*56,rc=barrRect(x,y,ang);
+  if(solids.some(function(q){return rectsOverlap(rc,q,0)})){toast('설치할 공간이 없습니다 (벽·장애물과 겹침)','#e0533f');return}
+  takeMine();
+  R.barr.push({x:x,y:y,ang:ang,rect:rc,hp:pw*BARR_HP,max:10*BARR_HP,arm:BARR_ARM,up:false,wreck:false,own:true,barr:true,dead:false});
+  toast('바리케이드 설치 · '+BARR_ARM+'초 뒤 펴짐 · 남은 '+mineCount()+'개 · E 로 회수','#e8a33a');sfxTick(500,.1,.08,'square');
+  if(!$('inv').hidden)renderInv();
+}
+function barrHit(rc,dmg){
+  for(var i=0;i<R.barr.length;i++){var b=R.barr[i];if(b.rect!==rc||!b.up||b.wreck)continue;
+    b.hp-=dmg;b.hit=.25;spark(rc.x+rc.w/2,rc.y+rc.h/2,'#d9a64a',3);
+    if(b.hp<=0)barrBreak(b);return}
+}
+function barrBreak(b){
+  b.wreck=true;b.hp=0;solids=solids.filter(function(q){return q!==b.rect});
+  spark(b.x,b.y,'#b98a3a',14);sfxTick(160,.25,.12,'square');toast('바리케이드 파손 · E 로 잔해를 회수하면 귀환 후 수리할 수 있습니다','#e8a33a');
+}
+function barrBlast(x,y,r,dmg){
+  if(!R||!R.barr)return;
+  for(var i=0;i<R.barr.length;i++){var b=R.barr[i];if(!b.up||b.wreck)continue;var rc=b.rect,d=dist(x,y,clamp(x,rc.x,rc.x+rc.w),clamp(y,rc.y,rc.y+rc.h));
+    if(d<r){b.hp-=Math.round(dmg*2*(1-clamp(d/r,0,1)*.6));b.hit=.3;if(b.hp<=0)barrBreak(b)}}
+}
+function updBarr(dt){
+  if(!R||!R.barr)return;
+  for(var i=R.barr.length-1;i>=0;i--){var b=R.barr[i];
+    if(b.dead){R.barr.splice(i,1);continue}
+    if(b.hit>0)b.hit-=dt;
+    if(!b.up&&!b.wreck){b.arm-=dt;
+      if(b.arm<=0){var rc=b.rect;
+        if(dist(clamp(P.x,rc.x,rc.x+rc.w),clamp(P.y,rc.y,rc.y+rc.h),P.x,P.y)<P.r+3||scavs.some(function(s){return !s.dead&&dist(clamp(s.x,rc.x,rc.x+rc.w),clamp(s.y,rc.y,rc.y+rc.h),s.x,s.y)<s.r+2})){b.arm=0;continue}
+        solids.push(rc);b.up=true;spark(b.x,b.y,'#d9a64a',10);sfxTick(300,.15,.1,'square');alertScavs(b.x,b.y,260)}}
+  }
+}
+function nearBarr(rad){var b=null,bd=rad;for(var i=0;i<R.barr.length;i++){var o=R.barr[i];if(o.dead)continue;var rc=o.rect,d=dist(P.x,P.y,clamp(P.x,rc.x,rc.x+rc.w),clamp(P.y,rc.y,rc.y+rc.h));if(d<bd){bd=d;b=o}}return b}
+function drawBarr(now){
+  for(var i=0;i<R.barr.length;i++){var b=R.barr[i],rc=b.rect;if(b.dead||!canSee(b.x,b.y))continue;
+    if(!b.up&&!b.wreck){var k=1-clamp(b.arm/BARR_ARM,0,1);ctx.strokeStyle='rgba(232,170,70,'+(.5+.4*Math.sin(now*12))+')';ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.strokeRect(rc.x,rc.y,rc.w,rc.h);ctx.setLineDash([]);ctx.fillStyle='rgba(232,170,70,.28)';
+      if(rc.h>rc.w)ctx.fillRect(rc.x,rc.y+rc.h*(1-k),rc.w,rc.h*k);else ctx.fillRect(rc.x,rc.y,rc.w*k,rc.h);continue}
+    if(b.wreck){ctx.strokeStyle='rgba(185,138,58,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(b.x-14,b.y-6);ctx.lineTo(b.x+4,b.y+8);ctx.moveTo(b.x-4,b.y+10);ctx.lineTo(b.x+14,b.y-4);ctx.stroke();
+      if(R.dcM===b&&R.dc>0){ctx.strokeStyle='#79b665';ctx.lineWidth=3;ctx.beginPath();ctx.arc(b.x,b.y,19,-Math.PI/2,-Math.PI/2+TAU*R.dc/DEFUSE_T);ctx.stroke()}continue}
+    var f=clamp(b.hp/b.max,0,1),vert=rc.h>rc.w,bx=vert?rc.x+rc.w/2-14:rc.x+rc.w/2-20,by=vert?rc.y-8:rc.y-8;
+    if(b.hit>0){ctx.fillStyle='rgba(255,220,140,'+b.hit*1.6+')';ctx.fillRect(rc.x,rc.y,rc.w,rc.h)}
+    if(f<1||b.hit>0){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(bx,by,40,4);ctx.fillStyle=f>.5?'#8fd36a':f>.25?'#e8a33a':'#e0533f';ctx.fillRect(bx,by,40*f,4)}
+    if(R.dcM===b&&R.dc>0){ctx.strokeStyle='#79b665';ctx.lineWidth=3;ctx.beginPath();ctx.arc(b.x,b.y,19,-Math.PI/2,-Math.PI/2+TAU*R.dc/DEFUSE_T);ctx.stroke()}
+  }
+}
 function updPlant(dt){
   if(!keys.KeyG)R.pl=false;
   if(!keys.KeyG||R.pl||lootC||paused||P.heal||P.downed||mineCount()<=0){R.pt=0;return}
   R.pl=true;
+  if(isBarr(selMine())){plantBarr();return}
   if(R.mines.some(function(m){return !m.dead&&dist(P.x,P.y,m.x,m.y)<46})){toast('다른 지뢰와 너무 가깝습니다','#e0533f');return}
   var pw=takeMine();
   if(mkTy(pw)===C4_TY){
@@ -3757,6 +3823,7 @@ function clusBoom(x,y,gen,T){
     s.hp-=dm;s.hpShow=2.5;addFloater(s.x,s.y-18,'-'+dm,'#ffb347');
     if(s.state==='patrol'){s.state='search';s.target={x:x+rnd(-60,60),y:y+rnd(-60,60)};s.searchT=0}
     if(s.hp<=0)killScav(s)}
+  barrBlast(x,y,R0,D0);
   var dp=dist(x,y,P.x,P.y);
   if(dp<R0&&(dp<26||los(x,y,P.x,P.y))){
     var pd=BLAST_SELF;
@@ -3890,7 +3957,7 @@ function updEnv(dt){
   for(i=0;i<alarms.length;i++){var a=alarms[i];if(a.used)continue;
     if(dist(P.x,P.y,a.x,a.y)<a.r){a.used=true;triggerAlarm(a.x,a.y,'경보기를 건드렸습니다')}}
   if(R.lab)for(i=0;i<R.lab.gens.length;i++){var lg=R.lab.gens[i];if(lg.on&&lg.noiseT>0){lg.noiseT-=dt;lg.nt-=dt;if(lg.nt<=0){lg.nt=3;alertScavs(lg.x,lg.y,1200)}}}
-  updMines(dt);if(R.map.port)updPort(dt);
+  updMines(dt);updBarr(dt);if(R.map.port)updPort(dt);
   updGas(dt);
   updRad(dt);
   updBank(dt);if(R.hosp)updHosp(dt);
@@ -5051,6 +5118,7 @@ function update(dt){
   }else{R.gc=0;R.gcN=0}
   R.dm=null;
   if(R.mines.length&&!lootC&&!paused&&!P.downed){var dmn=nearMine(52);if(dmn&&(!best||dist(P.x,P.y,dmn.x,dmn.y)<bd)){R.dm=dmn;R.near=null}}
+  if(R.barr&&R.barr.length&&!lootC&&!paused&&!P.downed&&!R.dm){var dbn=nearBarr(46);if(dbn&&(!best||dist(P.x,P.y,dbn.x,dbn.y)<bd)){R.dm=dbn;R.near=null}}
   if(keys.KeyE&&R.dm){
     if(R.dcM!==R.dm){R.dcM=R.dm;R.dc=0;R.dcN=0}
     R.dc+=dt;R.dcN-=dt;
@@ -5074,10 +5142,10 @@ function update(dt){
 function updBullets(dt){
   for(var i=bullets.length-1;i>=0;i--){
     var b=bullets[i],sx=b.x,sy=b.y,nx=sx+b.vx*dt,ny=sy+b.vy*dt,dx=nx-sx,dy=ny-sy,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len;
-    var tHit=len,hitRect=false,minx=Math.min(sx,nx),maxx=Math.max(sx,nx),miny=Math.min(sy,ny),maxy=Math.max(sy,ny),j;
+    var tHit=len,hitRect=false,hr=null,minx=Math.min(sx,nx),maxx=Math.max(sx,nx),miny=Math.min(sy,ny),maxy=Math.max(sy,ny),j;
     for(j=0;j<solids.length;j++){var r=solids[j];
       if(r.riv||r.x>maxx||r.x+r.w<minx||r.y>maxy||r.y+r.h<miny)continue;
-      var t=rayRect(sx,sy,ux,uy,r,tHit);if(t<tHit){tHit=t;hitRect=true}}
+      var t=rayRect(sx,sy,ux,uy,r,tHit);if(t<tHit){tHit=t;hitRect=true;hr=r}}
     if(R.mines.length&&b.src==='p'&&!b.gl){var bm=bulletMine(sx,sy,ux,uy,tHit);if(bm){bullets.splice(i,1);explodeMine(bm,'b');continue}}
     var target=null;
     if(b.src==='p'||b.src==='a'){
@@ -5102,7 +5170,7 @@ function updBullets(dt){
       else hitScav(target,dmg,b.cls,hz,b.src==='a'?'ally':'bullet',hx,hy,angDiff(Math.atan2(b.vy,b.vx),target.ang)<Math.PI/2,b.fx,b.suppressed);
       bullets.splice(i,1);continue;
     }
-    if(hitRect){spark(sx+ux*tHit,sy+uy*tHit,'#d9c27a',4);bullets.splice(i,1);continue}
+    if(hitRect){spark(sx+ux*tHit,sy+uy*tHit,'#d9c27a',4);if(hr&&hr.kind==='barr')barrHit(hr,b.dmg);bullets.splice(i,1);continue}
     b.x=nx;b.y=ny;b.dist+=len;
     if(b.dist>b.maxD)bullets.splice(i,1);
   }
@@ -5225,6 +5293,7 @@ function render(){
     ctx.strokeStyle='rgba(185,217,74,.55)';ctx.lineWidth=2;ctx.setLineDash([12,10]);ctx.lineDashOffset=-now*14;ctx.beginPath();ctx.arc(gz.x,gz.y,gz.r*.92,0,TAU);ctx.stroke();ctx.setLineDash([]);
     ctx.fillStyle='rgba(205,235,110,.8)';ctx.font='700 12px "Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.fillText('독가스',gz.x,gz.y-gz.r*.92-6)}
   if(R.mines.length||blasts.length)drawMines(now,vx,vy,vw,vh);
+  if(R.barr&&R.barr.length)drawBarr(now);
   if(R.radZ&&R.radZ.length)drawRadSigns(now,vx,vy,vw,vh);
   /* containers, corpses */
   for(i=0;i<conts.length;i++){var c=conts[i];if(c.x<vx-40||c.x>vx+vw+40||c.y<vy-40||c.y>vy+vh+40)continue;if(!canSee(c.x,c.y))continue;c.seen=1;
@@ -5242,7 +5311,7 @@ function render(){
     if(r.kind==='water'){ctx.fillStyle='#0e2433';ctx.fillRect(r.x,r.y,r.w,r.h);ctx.strokeStyle='rgba(120,180,220,.18)';ctx.lineWidth=2;ctx.beginPath();
       for(var wvx=Math.max(r.x,Math.floor((vx-60)/90)*90);wvx<Math.min(r.x+r.w,vx+vw+60);wvx+=90){var wvy=r.y+28+((wvx/90|0)%3)*26+Math.sin(now*1.2+wvx*.02)*4;ctx.moveTo(wvx,wvy);ctx.lineTo(wvx+46,wvy)}
       ctx.stroke();ctx.fillStyle='#3a4046';ctx.fillRect(r.x,r.y+r.h-8,r.w,8);continue}
-    if(r.kind==='crate')ctx.fillStyle='#6c5a38';else if(r.kind==='barrier')ctx.fillStyle='#6b6e68';else if(r.kind==='car')ctx.fillStyle='#4b5560';else if(r.kind==='tank')ctx.fillStyle='#4f5d55';else if(r.kind==='cover')ctx.fillStyle='#8a3a2a';else if(r.kind==='lock')ctx.fillStyle='#5a1f18';else if(r.kind==='cont')ctx.fillStyle=r.col||'#3d5a6e';else if(r.kind==='bed')ctx.fillStyle='#9fb0b3';else if(r.kind==='desk')ctx.fillStyle='#6a5d48';else ctx.fillStyle='#10130f';
+    if(r.kind==='crate')ctx.fillStyle='#6c5a38';else if(r.kind==='barrier')ctx.fillStyle='#6b6e68';else if(r.kind==='car')ctx.fillStyle='#4b5560';else if(r.kind==='tank')ctx.fillStyle='#4f5d55';else if(r.kind==='cover')ctx.fillStyle='#8a3a2a';else if(r.kind==='barr')ctx.fillStyle='#8a6a2e';else if(r.kind==='lock')ctx.fillStyle='#5a1f18';else if(r.kind==='cont')ctx.fillStyle=r.col||'#3d5a6e';else if(r.kind==='bed')ctx.fillStyle='#9fb0b3';else if(r.kind==='desk')ctx.fillStyle='#6a5d48';else ctx.fillStyle='#10130f';
     ctx.fillRect(r.x,r.y,r.w,r.h);
     ctx.strokeStyle=r.kind?'rgba(0,0,0,.6)':'#5b6358';ctx.lineWidth=r.kind?2:2;ctx.strokeRect(r.x+1,r.y+1,r.w-2,r.h-2);
     if(r.kind==='crate'){ctx.beginPath();ctx.moveTo(r.x+3,r.y+3);ctx.lineTo(r.x+r.w-3,r.y+r.h-3);ctx.moveTo(r.x+r.w-3,r.y+3);ctx.lineTo(r.x+3,r.y+r.h-3);ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1.5;ctx.stroke()}
@@ -5416,7 +5485,7 @@ function updateHUD(){
   }else{setTxt('wName','군용 칼');if(txtCache.ammo!=='k'){txtCache.ammo='k';$('wAmmo').innerHTML='<small>근접</small>'}setTxt('wCls','');}
   var pr=$('prompt');
   if(R.near&&!lootC){var c=R.near;var ph='<kbd>E</kbd>'+(c.gen?(c.vlt?'은행 금고 개방 · E 12초 유지 (큰 소음 · 개방 시 경보·셔터·증원)':c.ctl?(c.on?c.name+' 해킹 완료 · 감방 문 개방됨':c.name+' 해킹 · E '+CTL_HOLD+'초 유지 (감방 문 개방 · 죄수 석방 · 소음)'):c.brk?(c.on?c.name+' 해킹 완료':c.name+' 해킹 · E '+BRK_HOLD+'초 유지 (소음 발생)'):(c.on?c.name+' 가동 중':c.name+' 가동 · E 8초 유지 (소음 발생)')):c.lock?lockPrompt(c):c.corpse?'시체 수색':c.ground?'바닥 물건 줍기':c.name+' 수색');if(txtCache.pr!==ph){txtCache.pr=ph;pr.innerHTML=ph}pr.hidden=false}
-  else if(R.dm&&!lootC){var ph2='<kbd>E</kbd>'+(R.dm.own?'설치한 지뢰 회수 · '+defT(R.dm)+'초 유지':'지뢰 해체 · '+defT(R.dm)+'초 유지 (소음 발생)');if(txtCache.pr!==ph2){txtCache.pr=ph2;pr.innerHTML=ph2}pr.hidden=false}
+  else if(R.dm&&!lootC){var ph2='<kbd>E</kbd>'+(R.dm.barr?(R.dm.wreck?'바리케이드 잔해 회수':'바리케이드 회수')+' · '+defT(R.dm)+'초 유지':R.dm.own?'설치한 지뢰 회수 · '+defT(R.dm)+'초 유지':'지뢰 해체 · '+defT(R.dm)+'초 유지 (소음 발생)');if(txtCache.pr!==ph2){txtCache.pr=ph2;pr.innerHTML=ph2}pr.hidden=false}
   else if(R.da&&!lootC){var ph3='<kbd>E</kbd>동료 소생 · 5초 유지 · <kbd>H</kbd> 치료 아이템 사용';if(txtCache.pr!==ph3){txtCache.pr=ph3;pr.innerHTML=ph3}pr.hidden=false}
   else pr.hidden=true;
   var ew=$('exWrap');
@@ -5828,6 +5897,7 @@ function doCraftSpecial(ty,q){
 }
 function doUnmake(uid,mode){
   var it=stashFind(uid);if(!it||it.k!=='mine')return;
+  if(it.ty===BARR_TY){hubMsg('바리케이드는 분해할 수 없습니다 (수리하거나 판매하세요)','#e8a33a');return}
   if(it.ty){
     var c0=mode==='all'?it.n:1,t0=it.ty,pw0=it.pw||MINE_PW_BASE;
     it.n-=c0;if(it.n<=0)stashDel(uid);
@@ -5852,7 +5922,7 @@ function craftMedHtml(){
     var mxm=Math.floor(have/c.n);h+='<button type="button" class="btn sm primary" data-act="craftM" data-k="'+c.id+'" data-v="'+mxm+'"'+(mxm<1?' disabled':'')+'>최대 ×'+mxm+'</button>';
     h+='</span></div>';
   });
-  h+='</div><div class="sub" style="margin:14px 0 6px">투척류 제작 · Q 로 던져 쓰는 범용 투척 장비</div><div class="rows">';
+  h+='</div>'+barrHubHtml()+'<div class="sub" style="margin:14px 0 6px">투척류 제작 · Q 로 던져 쓰는 범용 투척 장비</div><div class="rows">';
   CRAFT_THR.slice().sort(function(a,b){return (stashMatCount(THR[b].mat)>=THR[b].n?1:0)-(stashMatCount(THR[a].mat)>=THR[a].n?1:0)}).forEach(function(id){
     var t=THR[id],mt=MATS[t.mat],have=stashMatCount(t.mat);
     h+='<div class="sr" style="--rc:'+RC[t.rar]+'"><span class="t">투척</span><span class="n">'+t.name+'<small>'+t.desc+'</small><small>'+mt.name+' ×'+t.n+' (보유 '+have+' · '+mt.src+' 전용)</small></span><span class="btns">';
@@ -5882,6 +5952,44 @@ function doCraftPick(q){
     hubMsg('보관함이 가득 찼습니다. 판매처에서 물품을 판매하세요','#e0533f');return;
   }
   persist();hubMsg('락픽 ×'+q+' 제작 완료 · 출격 준비에서 원하는 만큼 담을 수 있습니다','#79b665');
+}
+function doCraftBarr(q){
+  if(!(q>0))return;
+  var need=BARR_CRAFT_N*q,have=stashMatCount(BARR_MATERIAL);
+  if(have<need){hubMsg('재료가 부족합니다 ('+MATS[BARR_MATERIAL].name+' '+need+'개 필요 · 보유 '+have+')','#e0533f');return}
+  stashTakeMat(BARR_MATERIAL,need);
+  if(!stashAdd(mineItem(q,10+100*BARR_TY))){
+    var back=matItem(BARR_MATERIAL,need);if(!stashAdd(back)){back.uid=nid();SAVE.stash.push(back)}
+    hubMsg('보관함이 가득 찼습니다. 판매처에서 물품을 판매하세요','#e0533f');return;
+  }
+  persist();hubMsg('접이식 바리케이드 ×'+q+' 제작 ('+MATS[BARR_MATERIAL].name+' −'+need+')','#79b665');
+}
+function doRepairBarr(uid,how){
+  var it=stashFind(uid);if(!it||it.k!=='mine'||it.ty!==BARR_TY)return;
+  var pw=it.pw||1;if(pw>=10)return;
+  var cost=(10-pw)*BARR_FIX_PER;
+  if(how==='mat'){
+    if(stashMatCount(BARR_MATERIAL)<1){hubMsg('수리 재료가 부족합니다 ('+MATS[BARR_MATERIAL].name+' 1개 필요)','#e0533f');return}
+    stashTakeMat(BARR_MATERIAL,1);
+  }else{
+    if(SAVE.cash<cost){hubMsg('현금이 부족합니다 (₩'+fmt(cost)+' 필요)','#e0533f');return}
+    SAVE.cash-=cost;
+  }
+  it.n--;if(it.n<=0)stashDel(uid);
+  var nw=mineItem(1,10+100*BARR_TY);
+  if(!stashAdd(nw)){nw.uid=nid();SAVE.stash.push(nw)}
+  persist();hubMsg('바리케이드 수리 완료 → 내구 10/10 ('+(how==='mat'?MATS[BARR_MATERIAL].name+' −1':'₩'+fmt(cost))+')','#79b665');
+}
+function barrHubHtml(){
+  var have=stashMatCount(BARR_MATERIAL),h='<div class="sub" style="margin:14px 0 6px">접이식 바리케이드 · G 로 설치(지뢰와 같은 슬롯, X 로 선택) · 총알(내 것 포함)을 막는 철판 · E 로 회수</div><div class="rows">';
+  h+='<div class="sr" style="--rc:'+RC[3]+'"><span class="t">엄폐</span><span class="n">접이식 바리케이드<small>설치 '+BARR_ARM+'초 뒤 펴짐 · 내구 10 · 폭발에 2배 피해 · 동시 '+BARR_MAX+'개</small><small>'+MATS[BARR_MATERIAL].name+' ×'+BARR_CRAFT_N+' (보유 '+have+' · '+MATS[BARR_MATERIAL].src+')</small></span><span class="btns">';
+  [1,3].forEach(function(q){h+='<button type="button" class="btn sm primary" data-act="craftB" data-k="b" data-v="'+q+'"'+(have<BARR_CRAFT_N*q?' disabled':'')+'>×'+q+'</button>'});
+  var mxb=Math.floor(have/BARR_CRAFT_N);h+='<button type="button" class="btn sm primary" data-act="craftB" data-k="b" data-v="'+mxb+'"'+(mxb<1?' disabled':'')+'>최대 ×'+mxb+'</button></span></div>';
+  SAVE.stash.filter(function(it){return it.k==='mine'&&it.ty===BARR_TY&&(it.pw||1)<10}).forEach(function(it){
+    var cost=((10-(it.pw||1)))*BARR_FIX_PER;
+    h+='<div class="sr" style="--rc:'+RC[2]+'"><span class="t">수리</span><span class="n">'+mineLabel(mkey(it))+' ×'+it.n+'<small>1개 수리 → 내구 10/10 · ₩'+fmt(cost)+' 또는 '+MATS[BARR_MATERIAL].name+' ×1</small></span><span class="btns"><button type="button" class="btn sm primary" data-act="repB" data-k="'+it.uid+'" data-v="cash"'+(SAVE.cash<cost?' disabled':'')+'>₩'+fmt(cost)+'</button><button type="button" class="btn sm" data-act="repB" data-k="'+it.uid+'" data-v="mat"'+(have<1?' disabled':'')+'>'+MATS[BARR_MATERIAL].name+' ×1</button></span></div>';
+  });
+  return h+'</div>';
 }
 function doCraftThr(id,q){
   var t=THR[id];if(!t||!(q>0))return;
@@ -6215,6 +6323,8 @@ $('hub').addEventListener('click',function(e){
   else if(a==='unmakeM'){doUnmakeMed(+k,v)}
   else if(a==='craftM'){doCraftMed(k,+v)}
   else if(a==='craftT'){doCraftThr(k,+v)}
+  else if(a==='craftB'){doCraftBarr(+v)}
+  else if(a==='repB'){doRepairBarr(+k,v)}
   else if(a==='unmakeT'){doUnmakeThr(+k,v)}
   else if(a==='sell'){doSell(+k,v)}
   else if(a==='sellval'){sellAllVal()}
@@ -6721,7 +6831,7 @@ function isDefaultSetup(){return !SAVE.tut&&!(SAVE.raids>0)&&!(SAVE.ext>0)&&!(SA
 tuiBuild();applyTouchUI();if(freshLD)defaultLD();resize();renderHub();
 if(isDefaultSetup())$('tutAsk').hidden=false;
 requestAnimationFrame(frame);if(window.__lsFallback)hubMsg("이 뷰어에서는 저장이 막혀 있어 닫으면 진행이 사라집니다 (Chrome으로 열면 저장됩니다)","#e8a33a");
-window.__xz={get cam(){return cam},get SC(){return SC},get CW(){return CW},get CH(){return CH},startTutorialRaid:startTutorialRaid,get TP(){return TP},TPS:TPS,startRaid:startRaid,update:update,render:render,updateHUD:updateHUD,drawMini:drawMini,get P(){return P},get scavs(){return scavs},get conts(){return conts},get R(){return R},get state(){return state},keys:keys,mouse:mouse,openLoot:openLoot,autoLoot:autoLoot,invClick:invClick,endRaid:endRaid,takeLoot:takeLoot,renderInv:renderInv,renderLoot:renderLoot,quickHeal:quickHeal,WEAP:WEAP,shopList:shopList,itemInfo:itemInfo,startReload:startReload,fire:fire,cycleAmmo:cycleAmmo,extracts:function(){return extracts},prints:function(){return prints},alarms:function(){return alarms},solids:function(){return solids},tryUnlock:tryUnlock,triggerAlarm:triggerAlarm,killScav:killScav,getVis:function(){return VIS_R},gasZ:function(){return gasZ},startHeal:startHeal,allies:function(){return R&&R.allies},reviveAlly:reviveAlly,tryAllyRescue:tryAllyRescue,hitAlly:hitAlly,allyMed:allyMed};
+window.__xz={get SAVE(){return SAVE},renderHub:renderHub,stashAdd:stashAdd,mineItem:mineItem,matItem:matItem,barrHit:barrHit,barrBlast:barrBlast,get bullets(){return bullets},defuseMine:defuseMine,doRepairBarr:doRepairBarr,doCraftBarr:doCraftBarr,barrHubHtml:barrHubHtml,get cam(){return cam},get SC(){return SC},get CW(){return CW},get CH(){return CH},startTutorialRaid:startTutorialRaid,get TP(){return TP},TPS:TPS,startRaid:startRaid,update:update,render:render,updateHUD:updateHUD,drawMini:drawMini,get P(){return P},get scavs(){return scavs},get conts(){return conts},get R(){return R},get state(){return state},keys:keys,mouse:mouse,openLoot:openLoot,autoLoot:autoLoot,invClick:invClick,endRaid:endRaid,takeLoot:takeLoot,renderInv:renderInv,renderLoot:renderLoot,quickHeal:quickHeal,WEAP:WEAP,shopList:shopList,itemInfo:itemInfo,startReload:startReload,fire:fire,cycleAmmo:cycleAmmo,extracts:function(){return extracts},prints:function(){return prints},alarms:function(){return alarms},solids:function(){return solids},tryUnlock:tryUnlock,triggerAlarm:triggerAlarm,killScav:killScav,getVis:function(){return VIS_R},gasZ:function(){return gasZ},startHeal:startHeal,allies:function(){return R&&R.allies},reviveAlly:reviveAlly,tryAllyRescue:tryAllyRescue,hitAlly:hitAlly,allyMed:allyMed};
 })();
 </script>
 
