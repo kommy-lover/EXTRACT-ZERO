@@ -26,7 +26,7 @@ window.addEventListener('unhandledrejection',function(e){show('promise: '+(e.rea
 .slotstrip span.thr{border-color:#e8583f;color:#ffb09a;margin-left:8px}
 .slotstrip span.mine{border-color:#e8a33a;color:#f2c880}
 </style></head><body>
-<title>Extract Zero v116</title>
+<title>Extract Zero v117</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>[hidden]{display:none!important}
 .zoomrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px;border:1px solid var(--line);background:var(--panel2)}
@@ -1724,7 +1724,7 @@ function genItem(r,inCrate){
 var AC=null,noiseBuf=null;
 /* ===== 설정(소리 3종 분리 · 사거리 표시 5종) — SAVE.set 에 저장 ===== */
 var SET=(function(){
-  var o={snd:{all:1,gun:1,fx:1,gv:100,fv:100},rng:{me:0,foe:0,knife:0,foeM:0,noise:0}},sv=SAVE.set;
+  var o={snd:{all:1,gun:1,fx:1,gv:100,fv:100},rng:{me:0,foe:0,knife:0,foeM:0,noise:0,snd:0}},sv=SAVE.set;
   if(sv&&typeof sv==='object')['snd','rng'].forEach(function(g){if(sv[g]&&typeof sv[g]==='object')Object.keys(o[g]).forEach(function(k){if(typeof sv[g][k]==='number')o[g][k]=sv[g][k]})});
   return o;
 })();
@@ -4412,7 +4412,9 @@ function resolveHit(dmg,cls,zone,helmet,armor,fx,bonus){
 }
 function addFloater(x,y,txt,col){floaters.push({x:x,y:y,t:0,txt:txt,col:col})}
 function spark(x,y,col,n){for(var i=0;i<n;i++){var a=rnd(0,TAU),s=rnd(60,240);parts.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:0,life:rnd(.12,.3),col:col})}}
-function alertScavs(x,y,rad){
+var SND_FX_T=.3;function sndFx(x,y,rad,ang,kind){if(!SET.rng.snd||!R||!P||!(rad>0))return;var own=dist(x,y,P.x,P.y)<1;if(ang==null)ang=own?P.ang:Math.atan2(P.y-y,P.x-x);var L=R.snd||(R.snd=[]);L.push({x:x,y:y,rad:rad,ang:ang,t:0,k:kind,p:own});if(L.length>120)L.shift()}
+function alertScavs(x,y,rad,ang){
+  sndFx(x,y,rad,ang,'a');
   for(var i=0;i<scavs.length;i++){var s=scavs[i];if(s.dead||s.dummy||s.state==='combat')continue;
     if(sameFl(s.x,x)&&dist(s.x,s.y,x,y)<rad){s.state='search';s.target={x:x+rnd(-80,80),y:y+rnd(-80,80)};s.searchT=0;s.alertT=0}}
 }
@@ -4605,7 +4607,7 @@ function scavMove(s,tx,ty,speed,dt){
 /* 플레이어 화면 안(가장자리 여유 포함)에 있는가 */
 function onScreen(x,y,m){return Math.abs(x-cam.x)<CW/BASE/2-m&&Math.abs(y-cam.y)<CH/BASE/2-m}
 var GHOST_LIFE=1.6;
-function scavSound(s,x,y,rad,vol){if(sameFl(x,P.x)&&dist(x,y,P.x,P.y)<rad){s.sndT=1.6;s.sndX=x;s.sndY=y;s.sndV=vol;ghosts.push({x:x,y:y,a:s.ang,t:0,len:WEAP[s.w.id].len,v:vol});if(ghosts.length>60)ghosts.shift()}}
+function scavSound(s,x,y,rad,vol){sndFx(x,y,rad,s.ang,'s');if(sameFl(x,P.x)&&dist(x,y,P.x,P.y)<rad){s.sndT=1.6;s.sndX=x;s.sndY=y;s.sndV=vol;ghosts.push({x:x,y:y,a:s.ang,t:0,len:WEAP[s.w.id].len,v:vol});if(ghosts.length>60)ghosts.shift()}}
 function scavShoot(s,d,dist2){
   if(s.relT>0)return;
   if(s.w.mag.n<=0){if(s.ammo>0)s.relT=d.reload*(d.shell?7:1)+.5;else s.melee=true;return}
@@ -4624,7 +4626,7 @@ function scavShoot(s,d,dist2){
   }
   s.flash=.05;
   var dp=dist(s.x,s.y,P.x,P.y);var q=cal.q||1;sfxWeapon(s.w.id,clamp(.26*(1-dp/1300),0,.26)*q);
-  alertScavs(s.x,s.y,420*q);scavSound(s,s.x,s.y,1500*q,1);
+  alertScavs(s.x,s.y,420*q,s.ang);scavSound(s,s.x,s.y,1500*q,1);
 }
 /* v109: 바리케이드가 플레이어와의 사이를 막고 있으면 경계 중인 스캐브가 바리케이드를 총으로 부순다 */
 function barrTarget(s,pt,wd){
@@ -5156,6 +5158,7 @@ function update(dt){
   if(moving)moveEnt(P,mx*speed*dt,my*speed*dt);
   if(R.map.snow)stampPrints(dt);
   P.noise=(!moving?40:P.sprint?380:P.sneak?70:170)*R.bz;
+  if(SET.rng.snd&&moving&&!P.downed){R.pst=(R.pst||0)-dt;if(R.pst<=0){R.pst=P.sprint?.3:P.sneak?.6:.4;sndFx(P.x,P.y,P.noise,P.ang,'a')}}
   var camLd=.12+.23*clamp(((P.scopeM||1)-1)/.9,0,1);
   cam.x+=((P.x+(mouse.wx-P.x)*camLd)-cam.x)*Math.min(1,dt*9);
   cam.y+=((P.y+(mouse.wy-P.y)*camLd)-cam.y)*Math.min(1,dt*9);
@@ -5261,6 +5264,7 @@ function update(dt){
   for(i=parts.length-1;i>=0;i--){var p=parts[i];p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.t>p.life)parts.splice(i,1)}
   for(i=ghosts.length-1;i>=0;i--){ghosts[i].t+=dt;if(ghosts[i].t>GHOST_LIFE)ghosts.splice(i,1)}
   for(i=floaters.length-1;i>=0;i--){var f=floaters[i];f.t+=dt;f.y-=26*dt;if(f.t>1.1)floaters.splice(i,1)}
+  if(R.snd)for(i=R.snd.length-1;i>=0;i--){R.snd[i].t+=dt;if(R.snd[i].t>SND_FX_T)R.snd.splice(i,1)}
   shake=Math.max(0,shake-dt*14);
   if(mouse.hitm>0)mouse.hitm-=dt;
 }
@@ -6297,6 +6301,7 @@ function renderSettings(){
   h+=setRow('rng','knife','내 근접 공격 범위','칼 공격이 닿는 부채꼴(반경 64)을 표시');
   h+=setRow('rng','foeM','적 근접 공격 범위','근접 전용·탄이 떨어진 적의 타격 반경(36)을 표시');
   h+=setRow('rng','noise','내 소음 반경','지금 내 행동(걷기·달리기·살금걸음)이 적에게 들리는 거리를 표시');
+  h+=setRow('rng','snd','소리 인식 거리 (반원)','소리가 날 때마다 그 소리가 들리는 거리를 0.3초간 반원으로 표시 (청록=내 소리 · 주황=스캐브가 듣는 거리 · 노랑=내가 듣는 스캐브 소리)');
   h+='<div class="setsec">도움말</div><div class="btns"><button class="btn" id="setTut" type="button">튜토리얼 다시 보기</button><button class="btn" id="setTutMap" type="button">🎯 연습 맵 열기</button></div>';
   h+='<div class="btns" style="margin-top:14px"><button class="btn primary" id="setClose" type="button">닫기</button></div>';
   $('setBox').innerHTML=h;
@@ -6342,7 +6347,7 @@ function drawFogMulti(z,vx,vy){
 }
 function rvHoles(c){if(!R.rv)return;R.rv.forEach(function(r){var g=c.createRadialGradient(r.x,r.y,r.r*.3,r.x,r.y,r.r);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.beginPath();c.arc(r.x,r.y,r.r,0,TAU);c.fill()})}
 function drawRanges(vx,vy,vw,vh){
-  var G=SET.rng;if(!P||!(G.me||G.foe||G.knife||G.foeM||G.noise))return;
+  var G=SET.rng;if(!P||!(G.me||G.foe||G.knife||G.foeM||G.noise||G.snd))return;
   var i,s,r;
   ctx.save();ctx.lineWidth=2;
   if(G.noise&&P.noise>0){ctx.setLineDash([4,8]);ctx.strokeStyle='rgba(232,163,58,.55)';ctx.beginPath();ctx.arc(P.x,P.y,P.noise,0,TAU);ctx.stroke();rngLabel(P.x,P.y-P.noise-6,'소음 '+Math.round(P.noise/12)+'m','rgba(240,190,100,.95)')}
@@ -6358,6 +6363,9 @@ function drawRanges(vx,vy,vw,vh){
       else if(G.foe&&s.w&&WEAP[s.w.id]){r=WEAP[s.w.id].range;ctx.setLineDash([12,10]);ctx.strokeStyle='rgba(224,83,63,.4)';ctx.beginPath();ctx.arc(s.x,s.y,r,0,TAU);ctx.stroke();
         rngLabel(s.x,s.y-r-6<vy-40?s.y+18:s.y-r-6,WEAP[s.w.id].short+' '+Math.round(r/12)+'m','rgba(255,140,120,.9)')}}
   }
+  if(G.snd&&R.snd){ctx.setLineDash([]);for(i=0;i<R.snd.length;i++){var q=R.snd[i],k=1-q.t/SND_FX_T,c=q.p?'120,230,240':q.k==='s'?'245,197,66':'232,163,58';
+    ctx.fillStyle='rgba('+c+','+(.10*k)+')';ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.arc(q.x,q.y,q.rad,q.ang-Math.PI/2,q.ang+Math.PI/2);ctx.closePath();ctx.fill();
+    ctx.lineWidth=3;ctx.strokeStyle='rgba('+c+','+(.85*k)+')';ctx.beginPath();ctx.arc(q.x,q.y,q.rad,q.ang-Math.PI/2,q.ang+Math.PI/2);ctx.stroke()}}
   ctx.restore();
 }
 /* ============ INPUT ============ */
