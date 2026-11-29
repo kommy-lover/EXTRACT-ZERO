@@ -750,7 +750,7 @@ function claim(x){
   if(x.item){try{it=JSON.parse(x.item)}catch(e){it=null}
     if(!it||!window.XZG||!XZG.valid(it)){msg('받을 수 없는 선물입니다');return}
     if(!XZG.fits(it)){msg('보관함 칸이 부족합니다. 창고를 정리하거나 확장한 뒤 받으세요');return}}
-  var cash=x.cash>0?Math.min(+x.cash,50000000):0;
+  var cash=(x.cash>0&&isFinite(+x.cash))?Math.round(+x.cash):0;
   S.claiming=true;
   var pd=pend();pd[x.id]={item:it,cash:cash};setPend(pd);
   takeMail(x.id).then(function(got){
