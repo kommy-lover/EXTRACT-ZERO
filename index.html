@@ -4412,7 +4412,7 @@ function resolveHit(dmg,cls,zone,helmet,armor,fx,bonus){
 }
 function addFloater(x,y,txt,col){floaters.push({x:x,y:y,t:0,txt:txt,col:col})}
 function spark(x,y,col,n){for(var i=0;i<n;i++){var a=rnd(0,TAU),s=rnd(60,240);parts.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:0,life:rnd(.12,.3),col:col})}}
-var SND_FX_T=.3;function sndFx(x,y,rad,ang,kind){if(!SET.rng.snd||!R||!P||!(rad>0))return;var own=dist(x,y,P.x,P.y)<1;if(ang==null)ang=own?P.ang:Math.atan2(P.y-y,P.x-x);var L=R.snd||(R.snd=[]);L.push({x:x,y:y,rad:rad,ang:ang,t:0,k:kind,p:own});if(L.length>120)L.shift()}
+var SND_FX_T=.3;function sndFx(x,y,rad,ang,kind){if(!SET.rng.snd||!R||!P||!(rad>0))return;var own=dist(x,y,P.x,P.y)<1;if(!own&&(!sameFl(x,P.x)||dist(x,y,P.x,P.y)>=rad))return;if(ang==null)ang=own?P.ang:Math.atan2(P.y-y,P.x-x);var L=R.snd||(R.snd=[]);L.push({x:x,y:y,rad:rad,ang:ang,t:0,k:kind,p:own});if(L.length>120)L.shift()}
 function alertScavs(x,y,rad,ang){
   sndFx(x,y,rad,ang,'a');
   for(var i=0;i<scavs.length;i++){var s=scavs[i];if(s.dead||s.dummy||s.state==='combat')continue;
