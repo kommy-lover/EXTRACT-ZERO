@@ -4412,7 +4412,7 @@ function resolveHit(dmg,cls,zone,helmet,armor,fx,bonus){
 }
 function addFloater(x,y,txt,col){floaters.push({x:x,y:y,t:0,txt:txt,col:col})}
 function spark(x,y,col,n){for(var i=0;i<n;i++){var a=rnd(0,TAU),s=rnd(60,240);parts.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:0,life:rnd(.12,.3),col:col})}}
-var SND_FX_T=.3;function sndFx(x,y,rad,ang,kind){if(!SET.rng.snd||!R||!P||!(rad>0))return;var own=dist(x,y,P.x,P.y)<1;if(!own&&(!sameFl(x,P.x)||dist(x,y,P.x,P.y)>=rad))return;if(ang==null)ang=own?P.ang:Math.atan2(P.y-y,P.x-x);var L=R.snd||(R.snd=[]);L.push({x:x,y:y,rad:rad,ang:ang,t:0,k:kind,p:own});if(L.length>120)L.shift()}
+var SND_FX_T=.3;function sndFx(x,y,rad,ang,kind){if(!SET.rng.snd||!R||!P||!(rad>0))return;var own=dist(x,y,P.x,P.y)<1;if(!own&&(!sameFl(x,P.x)||dist(x,y,P.x,P.y)>=rad))return;if(ang==null)ang=own?P.ang:Math.atan2(P.y-y,P.x-x);var L=R.snd||(R.snd=[]);for(var j=0;j<L.length;j++){var e=L[j];if(e.k===kind&&e.p===own&&(own||(Math.abs(e.x-x)<2&&Math.abs(e.y-y)<2))){e.x=x;e.y=y;e.rad=rad;e.ang=ang;e.t=0;return}}L.push({x:x,y:y,rad:rad,ang:ang,t:0,k:kind,p:own});if(L.length>120)L.shift()}
 function alertScavs(x,y,rad,ang){
   sndFx(x,y,rad,ang,'a');
   for(var i=0;i<scavs.length;i++){var s=scavs[i];if(s.dead||s.dummy||s.state==='combat')continue;
@@ -5158,7 +5158,7 @@ function update(dt){
   if(moving)moveEnt(P,mx*speed*dt,my*speed*dt);
   if(R.map.snow)stampPrints(dt);
   P.noise=(!moving?40:P.sprint?380:P.sneak?70:170)*R.bz;
-  if(SET.rng.snd&&moving&&!P.downed){R.pst=(R.pst||0)-dt;if(R.pst<=0){R.pst=P.sprint?.3:P.sneak?.6:.4;sndFx(P.x,P.y,P.noise,P.ang,'a')}}
+  if(SET.rng.snd&&moving&&!P.downed){sndFx(P.x,P.y,P.noise,P.ang,'a')}
   var camLd=.12+.23*clamp(((P.scopeM||1)-1)/.9,0,1);
   cam.x+=((P.x+(mouse.wx-P.x)*camLd)-cam.x)*Math.min(1,dt*9);
   cam.y+=((P.y+(mouse.wy-P.y)*camLd)-cam.y)*Math.min(1,dt*9);
@@ -5742,6 +5742,19 @@ function doBuy(i){
   if(!stashAdd(c)){hubMsg('보관함이 가득 찼습니다. 판매처에서 물품을 판매하세요','#e0533f');return}
   SAVE.cash-=p;persist();hubMsg(itemInfo(it).name+' 구매 −₩'+fmt(p),'#79b665');
 }
+function ammoBundle(cal){return CAL[cal].gl?2:CAL[cal].sh?16:CAL[cal].hv?10:30}
+function ammoBuyItem(cal,mult){return {k:'ammo',cal:cal,c:CAL[cal].gl?glC(HUB.ammoGrade):HUB.ammoGrade,n:ammoBundle(cal)*mult}}
+function buyAmmo(cal,mult){
+  if(!CAL[cal]||!(mult>0))return;
+  var it=ammoBuyItem(cal,mult),p=shopPrice(it);
+  if(SAVE.cash<p){hubMsg('잔액이 부족합니다','#e0533f');return}
+  if(!stashAdd(JSON.parse(JSON.stringify(it)))){hubMsg('보관함이 가득 찼습니다. 판매처에서 물품을 판매하세요','#e0533f');return}
+  SAVE.cash-=p;
+  var a=LD.ammo[cal],av=stashCount(cal,it.c);
+  if(a.c!==it.c){a.c=it.c;a.n=0}
+  var tgt=a.n+it.n,best=a.n;QTY[cal].forEach(function(q){if(q<=tgt&&q<=av&&q>best)best=q});a.n=best;
+  persist();hubMsg(itemInfo(it).name+' 구매 −₩'+fmt(p)+' · 출격 탄약 '+a.n+'발','#79b665');
+}
 function equipItem(uid){
   var it=stashFind(uid);if(!it)return;
   if(it.k==='gear'){LD[it.t]=uid;return}
@@ -5838,11 +5851,15 @@ function renderStash(){
     if(!need[c])return;
     var a=LD.ammo[c],cl='',qt='',any=false,k;
     for(k=1;k<=6;k++){var st=stashCount(c,k);if(st>0){any=true;cl+=chipHtml('ammoC',c,k,(isGL(c)?GL_GR[glC(k)]:ROMAN[k])+' ×'+st,a.c===k,RC[k])}}
-    if(!any){h+='<div class="ammorow"><span class="lb">'+CAL[c].name+' 총 탄약</span><div class="chips"><span style="color:var(--mute);font-size:12px;align-self:center">창고에 탄약 없음 · 상점에서 구매</span></div></div>';return}
+    var buyH='<div class="ammorow"><span class="lb">'+CAL[c].name+' 탄 구매</span><div class="chips">';
+    for(k=1;k<=6;k++)buyH+=chipHtml('ammoGrade','g',k,RN[k]+'급',HUB.ammoGrade===k);
+    [1,3,10].forEach(function(m){var bp=shopPrice(ammoBuyItem(c,m));buyH+='<button type="button" class="btn sm primary" data-act="buyAmmo" data-k="'+c+'" data-v="'+m+'"'+(SAVE.cash<bp?' disabled':'')+'>+'+(ammoBundle(c)*m)+'발 ₩'+fmt(bp)+'</button>'});
+    buyH+='</div></div>';
+    if(!any){h+='<div class="ammorow"><span class="lb">'+CAL[c].name+' 총 탄약</span><div class="chips"><span style="color:var(--mute);font-size:12px;align-self:center">창고에 탄약 없음 · 아래에서 바로 구매</span></div></div>'+buyH;return}
     var av=stashCount(c,a.c);
     QTY[c].forEach(function(q){if(q<=av)qt+=chipHtml('ammoN',c,q,q+'발',a.n===q)});
     qt+='<input class="numin" type="number" inputmode="numeric" min="0" max="'+av+'" step="1" value="'+a.n+'" data-num="ammoN" data-k="'+c+'" title="직접 입력 (최대 '+av+')" aria-label="'+CAL[c].name+' 탄 수량 직접 입력"><span style="align-self:center;color:var(--mute);font-size:12px">발 직접 입력</span>';
-    h+='<div class="ammorow"><span class="lb">'+CAL[c].name+' 총 탄약</span><div class="chips">'+cl+'</div><div class="chips">'+qt+'</div></div>';
+    h+='<div class="ammorow"><span class="lb">'+CAL[c].name+' 총 탄약</span><div class="chips">'+cl+'</div><div class="chips">'+qt+'</div></div>'+buyH;
   });
   /* 소모품·투척·지뢰: 분류별로 묶고, 보유 없는 항목은 숨기고, 맨 위에 선택 요약 */
   function ldRow(name,desc,have,cur,inner,col){return '<div class="lr2'+(cur>0?' sel':'')+'" style="--gc:'+col+'"><div class="top"><span class="nm">'+name+(cur>0?' <b style="color:'+col+'">×'+cur+'</b>':'')+'</span><span class="ds">'+desc+' · 보유 '+have+'</span></div><div class="chips">'+inner+'</div></div>'}
@@ -6301,7 +6318,7 @@ function renderSettings(){
   h+=setRow('rng','knife','내 근접 공격 범위','칼 공격이 닿는 부채꼴(반경 64)을 표시');
   h+=setRow('rng','foeM','적 근접 공격 범위','근접 전용·탄이 떨어진 적의 타격 반경(36)을 표시');
   h+=setRow('rng','noise','내 소음 반경','지금 내 행동(걷기·달리기·살금걸음)이 적에게 들리는 거리를 표시');
-  h+=setRow('rng','snd','소리 인식 거리 (반원)','소리가 날 때마다 그 소리가 들리는 거리를 0.3초간 반원으로 표시 (청록=내 소리 · 주황=스캐브가 듣는 거리 · 노랑=내가 듣는 스캐브 소리)');
+  h+=setRow('rng','snd','소리 인식 거리 (원)','소리가 날 때마다 그 소리가 들리는 거리를 0.3초간 원으로 표시 (걷기 등 지속되는 소리는 깜빡이지 않고 계속 표시) (청록=내 소리 · 주황=스캐브가 듣는 거리 · 노랑=내가 듣는 스캐브 소리)');
   h+='<div class="setsec">도움말</div><div class="btns"><button class="btn" id="setTut" type="button">튜토리얼 다시 보기</button><button class="btn" id="setTutMap" type="button">🎯 연습 맵 열기</button></div>';
   h+='<div class="btns" style="margin-top:14px"><button class="btn primary" id="setClose" type="button">닫기</button></div>';
   $('setBox').innerHTML=h;
@@ -6364,8 +6381,8 @@ function drawRanges(vx,vy,vw,vh){
         rngLabel(s.x,s.y-r-6<vy-40?s.y+18:s.y-r-6,WEAP[s.w.id].short+' '+Math.round(r/12)+'m','rgba(255,140,120,.9)')}}
   }
   if(G.snd&&R.snd){ctx.setLineDash([]);for(i=0;i<R.snd.length;i++){var q=R.snd[i],k=1-q.t/SND_FX_T,c=q.p?'120,230,240':q.k==='s'?'245,197,66':'232,163,58';
-    ctx.fillStyle='rgba('+c+','+(.10*k)+')';ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.arc(q.x,q.y,q.rad,q.ang-Math.PI/2,q.ang+Math.PI/2);ctx.closePath();ctx.fill();
-    ctx.lineWidth=3;ctx.strokeStyle='rgba('+c+','+(.85*k)+')';ctx.beginPath();ctx.arc(q.x,q.y,q.rad,q.ang-Math.PI/2,q.ang+Math.PI/2);ctx.stroke()}}
+    ctx.fillStyle='rgba('+c+','+(.10*k)+')';ctx.beginPath();ctx.arc(q.x,q.y,q.rad,0,TAU);ctx.fill();
+    ctx.lineWidth=3;ctx.strokeStyle='rgba('+c+','+(.85*k)+')';ctx.beginPath();ctx.arc(q.x,q.y,q.rad,0,TAU);ctx.stroke()}}
   ctx.restore();
 }
 /* ============ INPUT ============ */
@@ -6492,6 +6509,7 @@ $('hub').addEventListener('click',function(e){
   else if(a==='sellSel'){sellSelected()}
   else if(a==='expand'){var ep=expandPrice();if(SAVE.cash<ep)hubMsg('잔액이 부족합니다','#e0533f');else{SAVE.cash-=ep;SAVE.cap=stashCap()+STASH_STEP;persist();hubMsg('보관함 +'+STASH_STEP+'칸 확장 (현재 '+stashCap()+'칸) −₩'+fmt(ep),'#79b665')}}
   else if(a==='buy'){doBuy(+k)}
+  else if(a==='buyAmmo'){buyAmmo(k,+v)}
   else if(a==='equip'){equipItem(+k)}
   else if(a==='unequip'){SLOTS.forEach(function(s){if(LD[s[0]]===+k)LD[s[0]]=0})}
   else if(a==='pack'){packItem(+k)}
