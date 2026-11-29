@@ -76,14 +76,14 @@ button{font:inherit;color:inherit}
 .bar{height:12px;background:#0d100c;border:1px solid var(--line);position:relative;overflow:hidden}
 .bar>i{position:absolute;inset:0 auto 0 0;width:100%;background:var(--ok)}
 .bar.sta{height:5px}.bar.sta>i{background:var(--info)}
-/* v122: 방사능 피폭 표시 + 카르마(KR) — 이대로 피폭이 줄어들 때까지 받게 될 피해를 체력 바 오른쪽 끝에 자홍색으로 표시 */
-#hpKr{inset:0 auto 0 auto;width:0;left:0;background:repeating-linear-gradient(135deg,#d6246e 0 5px,#9a1456 5px 10px);animation:krf .7s ease-in-out infinite alternate}
-@keyframes krf{from{opacity:.78}to{opacity:1}}
+/* v122: 방사능 피폭 표시 + 예정 피해 — 이대로 피폭이 줄어들 때까지 받게 될 피해를 체력 바 오른쪽 끝에 자홍색으로 표시 */
+#hpPend{inset:0 auto 0 auto;width:0;left:0;background:repeating-linear-gradient(135deg,#d6246e 0 5px,#9a1456 5px 10px);animation:pendf .7s ease-in-out infinite alternate}
+@keyframes pendf{from{opacity:.78}to{opacity:1}}
 .radrow{display:grid;gap:3px}
 .radhd{display:flex;justify-content:space-between;align-items:baseline;font:700 11px var(--f-mono);color:#5fe0c0}
 .radhd b{font-weight:900}
-.radhd .krtxt{color:#ff4fa0}
-.radhd .krtxt.lethal{color:#ff2a2a;animation:krf .35s ease-in-out infinite alternate}
+.radhd .pendtxt{color:#ff4fa0}
+.radhd .pendtxt.lethal{color:#ff2a2a;animation:pendf .35s ease-in-out infinite alternate}
 .bar.rad{height:6px}.bar.rad>i{background:#5fe0c0;width:0}
 body.tm .radhd{font-size:13px}body.tm .bar.rad{height:8px}
 .hpline{display:flex;justify-content:space-between;align-items:baseline;font:700 12px var(--f-mono)}
@@ -422,8 +422,8 @@ body.tm .eq{padding:10px}
     <canvas id="mm" width="200" height="156" aria-label="미니맵"></canvas>
     <div class="vitals">
       <div class="hpline"><span>체력</span><b id="hpTxt">100</b></div>
-      <div class="bar"><i id="hpFill"></i><i id="hpKr"></i></div>
-      <div class="radrow" id="radRow" hidden><div class="radhd"><span>피폭 <b id="radTxt">0%</b></span><span id="radKrTxt" class="krtxt"></span></div><div class="bar rad"><i id="radFill"></i></div></div>
+      <div class="bar"><i id="hpFill"></i><i id="hpPend"></i></div>
+      <div class="radrow" id="radRow" hidden><div class="radhd"><span>피폭 <b id="radTxt">0%</b></span><span id="radPendTxt" class="pendtxt"></span></div><div class="bar rad"><i id="radFill"></i></div></div>
       <div class="bar sta"><i id="staFill"></i></div>
       <div class="gearline"><span id="gHelm">헬멧 -</span><span id="gArmor">방탄복 -</span><span id="gCap">0/4</span></div>
     </div>
@@ -5649,18 +5649,18 @@ function updateHUD(){
   setTxt('obj',R.tut?'연습 맵 · 탈출 지점 '+Math.round(nd/12)+'m':otx);
   var hpf=$('hpFill');hpf.style.width=(P.hp/P.maxhp*100)+'%';hpf.style.background=P.hp>60?'#79b665':P.hp>30?'#e8a33a':'#e0533f';
   setTxt('hpTxt',String(Math.ceil(P.hp)));
-  /* v122: 피폭 수치 + 카르마. 구역을 벗어난 뒤 피폭이 감쇠(RAD_DECAY/초)하며 입을 총 피해 = RAD_DPS×rad²/(2×RAD_DECAY) (방어구 무시 지속 피해) */
+  /* v122: 피폭 수치 + 예정 피해. 구역을 벗어난 뒤 피폭이 감쇠(RAD_DECAY/초)하며 입을 총 피해 = RAD_DPS×rad²/(2×RAD_DECAY) (방어구 무시 지속 피해) */
   var rr=P.rad||0,kr=rr>0?RAD_DPS*rr*rr/(2*RAD_DECAY):0,showRad=!!(R.map.rad||rr>.5),rrow=$('radRow');
   if(rrow.hidden===showRad)rrow.hidden=!showRad;
   if(showRad){
     setTxt('radTxt',Math.round(rr)+'%');
     $('radFill').style.width=rr+'%';
     var lethal=kr>=P.hp&&kr>0.5;
-    var kt=$('radKrTxt');
-    setTxt('radKrTxt',kr>=.5?(P.inRad&&P.filtT<=0?'계속 누적 중 · ':'')+'KR −'+Math.round(kr)+(lethal?' 치명':''):(P.inRad&&P.filtT<=0?'오염 구역':''));
+    var kt=$('radPendTxt');
+    setTxt('radPendTxt',kr>=.5?(P.inRad&&P.filtT<=0?'계속 누적 중 · ':'')+'예정 피해 −'+Math.round(kr)+(lethal?' 치명':''):(P.inRad&&P.filtT<=0?'오염 구역':''));
     if(kt.classList.contains('lethal')!==lethal)kt.classList.toggle('lethal',lethal);
   }
-  var krEl=$('hpKr'),krLoss=P.downed?0:Math.min(P.hp,kr),krL=(P.hp-krLoss)/P.maxhp*100,krW=krLoss/P.maxhp*100;
+  var krEl=$('hpPend'),krLoss=P.downed?0:Math.min(P.hp,kr),krL=(P.hp-krLoss)/P.maxhp*100,krW=krLoss/P.maxhp*100;
   krEl.style.left=krL+'%';krEl.style.width=krW+'%';
   $('staFill').style.width=P.sta+'%';
   var he=P.eq.helmet,ar=P.eq.armor;
