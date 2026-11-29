@@ -26,7 +26,7 @@ window.addEventListener('unhandledrejection',function(e){show('promise: '+(e.rea
 .slotstrip span.thr{border-color:#e8583f;color:#ffb09a;margin-left:8px}
 .slotstrip span.mine{border-color:#e8a33a;color:#f2c880}
 </style></head><body>
-<title>Extract Zero v117</title>
+<title>Extract Zero v120</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>[hidden]{display:none!important}
 .zoomrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px;border:1px solid var(--line);background:var(--panel2)}
@@ -1453,7 +1453,7 @@ try{
   else{var o1=JSON.parse(LS.getItem('xz.save.v1')||'null');if(o1&&typeof o1==='object')['raids','ext','dead','best','total'].forEach(function(k){if(typeof o1[k]==='number')SAVE[k]=o1[k]})}
 }catch(e){}
 function normSave(){try{(SAVE.stash||[]).forEach(normAmmo);if(typeof LD!=='undefined'&&LD&&LD.ammo)Object.keys(LD.ammo).forEach(function(c){if(isGL(c)&&LD.ammo[c])LD.ammo[c].c=glC(LD.ammo[c].c||2)})}catch(e){}}
-function persist(){if(window.__noPersist)return;try{LS.setItem('xz.save.v2',JSON.stringify(SAVE));if(window.XZC)XZC.queue()}catch(e){}}
+function persist(){if(window.__noPersist)return;try{capCash()}catch(e){}try{LS.setItem('xz.save.v2',JSON.stringify(SAVE));if(window.XZC)XZC.queue()}catch(e){}}
 function nid(){return SAVE.uid++}
 
 /* 작전 모드: 스캐브 등급/무장, 전리품 희귀도, 입장 장비가치 */
@@ -1618,6 +1618,7 @@ if(Array.isArray(SAVE.stash)){
   });
 }
 if(!SAVE.kitRem||typeof SAVE.kitRem!=='object')SAVE.kitRem={};
+function capCash(){if(!(SAVE.cash<=9e15))SAVE.cash=(SAVE.cash===SAVE.cash)?9e15:30000}capCash();
 if(!Array.isArray(SAVE.stash)){
   SAVE.stash=[];SAVE.cash=30000;
   [['helmet',2],['armor',3],['pack',3],['rig',2]].forEach(function(a){stashAdd(gearItem(a[0],mkGear(a[0],a[1])))});
@@ -6273,7 +6274,7 @@ window.XZG={
   cash:function(){return SAVE.cash|0},
   addCash:function(n){n=Math.round(+n)||0;SAVE.cash=Math.max(0,SAVE.cash+n);persist();try{renderHub()}catch(e){}}
 };
-function renderHub(sig){
+function renderHub(sig){try{capCash()}catch(e){}
   normSave();relief();
   var tabs=[['stash','보관함 · 출격 준비'],['shop','상점'],['sell','판매처'],['craft','제작소']];
   $('tabs').innerHTML=tabs.map(function(t){return '<button type="button" class="tab" role="tab" data-act="tab" data-v="'+t[0]+'" aria-selected="'+(HUB.tab===t[0])+'">'+t[1]+'</button>'}).join('')+'<span class="cash">₩'+fmt(SAVE.cash)+'</span>';
