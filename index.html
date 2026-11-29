@@ -26,7 +26,7 @@ window.addEventListener('unhandledrejection',function(e){show('promise: '+(e.rea
 .slotstrip span.thr{border-color:#e8583f;color:#ffb09a;margin-left:8px}
 .slotstrip span.mine{border-color:#e8a33a;color:#f2c880}
 </style></head><body>
-<title>Extract Zero v105</title>
+<title>Extract Zero v106</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>[hidden]{display:none!important}
 .zoomrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px;border:1px solid var(--line);background:var(--panel2)}
@@ -841,7 +841,7 @@ function giftForm(){
 }
 
 /* ===== v73: 관리자 도구 (서버 규칙이 admin 계정만 허용) ===== */
-var AD={tg:'me',mode:'item',cat:'all',q:'',sel:null,who:'',names:null,cat0:null,pl:null};
+var AD={dt:null,tg:'me',mode:'item',cat:'all',q:'',sel:null,who:'',names:null,cat0:null,pl:null};
 function isAdm(){return !!S.user&&idFrom(S.user)==='admin'}
 function adNames(cb){
   S.db.collection('names').get().then(function(q){var a=[];q.forEach(function(d){a.push({name:d.id,uid:d.data().uid})});a.sort(function(x,y){return x.name<y.name?-1:1});AD.names=a;cb&&cb()}).catch(function(e){msg(errTxt(e))})
@@ -904,14 +904,31 @@ function adLoad(){
   Promise.all([S.db.collection('names').get(),S.db.collection('saves').get(),S.db.collection('backups').get()]).then(function(r){
     var sv={},bk={},rows=[];
     r[1].forEach(function(d){sv[d.id]=d.data()});r[2].forEach(function(d){bk[d.id]=d.data()});
-    r[0].forEach(function(d){var u=d.data().uid,x=sv[u],o=null;if(x){try{o=JSON.parse(x.data)}catch(e){}}rows.push({name:d.id,uid:u,cash:o?(o.cash!=null?o.cash:30000):null,raids:o?(o.raids|0):0,ext:o?(o.ext|0):0,ts:x?x.ts:0,has:!!x,bk:bk[u]||null})});
+    r[0].forEach(function(d){var u=d.data().uid,x=sv[u],o=null;if(x){try{o=JSON.parse(x.data)}catch(e){}}rows.push({o:o,name:d.id,uid:u,cash:o?(o.cash!=null?o.cash:30000):null,raids:o?(o.raids|0):0,ext:o?(o.ext|0):0,ts:x?x.ts:0,has:!!x,bk:bk[u]||null})});
     rows.sort(function(a,b){return a.name<b.name?-1:1});AD.pl=rows;adPlDraw()
   }).catch(function(e){msg(errTxt(e))})
 }
+/* v106: 관리자 — 플레이어 상세(자산·출격 기록). 저장 문서는 이미 admin 규칙으로 읽고 있으므로 읽기 전용 표시만 추가 */
+function adDetail(r){
+  var o=r.o;if(!o)return '<div class="note">저장을 읽을 수 없습니다.</div>';
+  var st=Array.isArray(o.stash)?o.stash:[],tot=0,rows=[];
+  st.forEach(function(it){var v=0;try{v=(it.v||0)*(it.n||1)}catch(e){}tot+=v;var nm='';try{nm=XZG.describe(it)}catch(e){nm=it.name||it.k}rows.push({nm:nm,v:v})});
+  rows.sort(function(a,b){return b.v-a.v});
+  var cash=o.cash!=null?o.cash:30000,rl=Array.isArray(o.runlog)?o.runlog:[];
+  var h='<div class="li" style="display:block;background:#161a14"><b>자산</b><br><span style="color:#aab3a2;font-size:12px">현금 ₩'+fmt(cash)+' · 보관함 '+st.length+'칸 (물품 가치 ₩'+fmt(tot)+') · 합계 ₩'+fmt(cash+tot)+' · 출격 '+(o.raids|0)+'회 · 탈출 '+(o.ext|0)+'회</span>';
+  h+='<div style="max-height:240px;overflow:auto;margin-top:6px;font-size:12px;line-height:1.5">'+(rows.length?rows.slice(0,150).map(function(x){return esc(x.nm)+' <span style="color:#8d9685">₩'+fmt(x.v)+'</span>'}).join('<br>')+(rows.length>150?'<br>…외 '+(rows.length-150)+'칸':''):'보관함이 비어 있습니다')+'</div>';
+  h+='<br><b>출격 기록</b> <small style="color:#8d9685">최근 '+rl.length+'회</small>';
+  h+=rl.length?rl.slice().reverse().map(function(q){
+    var ok=q.res==='extract',col=ok?'#79b665':'#e0533f',lab=ok?'탈출':q.res==='mia'?'실종':q.res==='quit'?'포기':'사망',df=q.v1-q.v0;
+    return '<div style="margin-top:6px"><b style="color:'+col+'">'+lab+'</b> · '+esc(q.map)+' · '+esc(q.mode)+' · '+Math.floor(q.sec/60)+'분 '+(q.sec%60)+'초<br><span style="color:#aab3a2;font-size:12px">'+when(q.ts)+' · 처치 '+q.kills+' · 출격 전 ₩'+fmt(q.v0)+(ok?' → ₩'+fmt(q.v1)+' ('+(df>=0?'+':'−')+'₩'+fmt(Math.abs(df))+')':' → 잃음 −₩'+fmt(q.v1))+
+      (q.loot&&q.loot.length?'<br>얻은 물품: '+esc(q.loot.join(', '))+(q.lootN>q.loot.length?' 외 '+(q.lootN-q.loot.length)+'개':''):'')+'</span></div>'}).join(''):'<div class="note">출격 기록이 없습니다.</div>';
+  return h+'</div>'
+}
 function adPlDraw(){
   var box=$('adPl');if(!box||!AD.pl)return;
-  box.innerHTML=AD.pl.map(function(r,i){return '<div class="li"><span><b>'+esc(r.name)+'</b><br><span style="color:#aab3a2;font-size:12px">'+(r.has?('₩'+fmt(r.cash)+' · 출격 '+r.raids+'회 · 탈출 '+r.ext+'회<br>'+when(r.ts)):'저장 없음')+(r.bk?'<br>백업 '+when(r.bk.at):'')+'</span></span>'+(r.uid===S.user.uid?'':'<button class="dng" data-rs="'+i+'">초기화</button>'+(r.bk?'<button data-rt="'+i+'">되돌리기</button>':''))+'</div>'}).join('')||'<div class="note">플레이어가 없습니다.</div>';
+  box.innerHTML=AD.pl.map(function(r,i){return '<div class="li"><span><b>'+esc(r.name)+'</b><br><span style="color:#aab3a2;font-size:12px">'+(r.has?('₩'+fmt(r.cash)+' · 출격 '+r.raids+'회 · 탈출 '+r.ext+'회<br>'+when(r.ts)):'저장 없음')+(r.bk?'<br>백업 '+when(r.bk.at):'')+'</span></span>'+(r.has?'<button data-dt="'+i+'">'+(AD.dt===r.uid?'닫기':'상세')+'</button>':'')+(r.uid===S.user.uid?'':'<button class="dng" data-rs="'+i+'">초기화</button>'+(r.bk?'<button data-rt="'+i+'">되돌리기</button>':''))+'</div>'+(AD.dt===r.uid?adDetail(r):'')}).join('')||'<div class="note">플레이어가 없습니다.</div>';
   Array.prototype.forEach.call(box.querySelectorAll('[data-rs]'),function(e){e.onclick=function(){if(this.getAttribute('data-c')){adReset(AD.pl[+this.getAttribute('data-rs')])}else{this.setAttribute('data-c','1');this.textContent='정말 초기화?'}}});
+  Array.prototype.forEach.call(box.querySelectorAll('[data-dt]'),function(e){e.onclick=function(){var r=AD.pl[+this.getAttribute('data-dt')];AD.dt=AD.dt===r.uid?null:r.uid;adPlDraw()}});
   Array.prototype.forEach.call(box.querySelectorAll('[data-rt]'),function(e){e.onclick=function(){if(this.getAttribute('data-c')){adRestore(AD.pl[+this.getAttribute('data-rt')])}else{this.setAttribute('data-c','1');this.textContent='정말 되돌리기?'}}})
 }
 function adReset(r){
