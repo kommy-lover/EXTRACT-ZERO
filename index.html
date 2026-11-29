@@ -26,7 +26,7 @@ window.addEventListener('unhandledrejection',function(e){show('promise: '+(e.rea
 .slotstrip span.thr{border-color:#e8583f;color:#ffb09a;margin-left:8px}
 .slotstrip span.mine{border-color:#e8a33a;color:#f2c880}
 </style></head><body>
-<title>Extract Zero v112</title>
+<title>Extract Zero v113</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>[hidden]{display:none!important}
 .zoomrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px;border:1px solid var(--line);background:var(--panel2)}
@@ -3823,18 +3823,18 @@ function beginThrow(){
   var id=selThr();if(!id){toast('투척류가 없습니다 · 맵 고유 재료로 제작소에서 만드세요');return}
   throwCharging=true;
 }
-/* v112: 투척물 벽 튕김 — 날아가다 벽·장애물에 닿으면 반사되어 남은 거리의 THR_BOUNCE_K 만큼 더 굴러간다 (최대 THR_BOUNCE_N 번). 조준선도 튕기는 경로를 그대로 보여준다 */
-var THR_BOUNCE_N=2,THR_BOUNCE_K=.55,THR_BOUNCE_MIN=18;
+/* v112: 투척물 벽 튕김 — 날아가다 벽·장애물에 닿으면 반사. 조준선도 튕기는 경로를 그대로 보여준다
+   v113: 튕길 때마다 남은 거리 + THR_BOUNCE_ADD (사거리가 늘어남), 횟수 제한 없음, 맵 가장자리도 벽 판정. 무한 반사로 멈추지 않도록 총 경로만 THR_PATH_MAX 로 안전 제한 */
+var THR_BOUNCE_ADD=70,THR_PATH_MAX=2400;
 function throwAimPoint(){
   var ang=Math.atan2(mouse.wy-P.y,mouse.wx-P.x),want=Math.min(dist(P.x,P.y,mouse.wx,mouse.wy),560);
   var dx=Math.cos(ang),dy=Math.sin(ang),x=P.x,y=P.y,rem=want,st=6,nb=0,pts=[P.x,P.y],L=0;
-  function ok(ax,ay,bx,by){return pointFree(bx,by,6)&&los(ax,ay,bx,by)}
-  while(rem>0){var sl=Math.min(st,rem),nx=x+dx*sl,ny=y+dy*sl;
+  function ok(ax,ay,bx,by){return bx>8&&by>8&&bx<W-8&&by<H-8&&pointFree(bx,by,6)&&los(ax,ay,bx,by)}
+  while(rem>0&&L<THR_PATH_MAX){var sl=Math.min(st,rem),nx=x+dx*sl,ny=y+dy*sl;
     if(ok(x,y,nx,ny)){x=nx;y=ny;rem-=sl;L+=sl;continue}
-    if(nb>=THR_BOUNCE_N)break;
     var fx=ok(x,y,x+dx*sl,y),fy=ok(x,y,x,y+dy*sl);
     if(!fx&&fy)dx=-dx;else if(fx&&!fy)dy=-dy;else{dx=-dx;dy=-dy}
-    pts.push(x,y);nb++;rem*=THR_BOUNCE_K;if(rem<THR_BOUNCE_MIN)break;
+    pts.push(x,y);nb++;rem+=THR_BOUNCE_ADD;
   }
   pts.push(x,y);
   return {ang:ang,x:x,y:y,pts:pts,len:L,nb:nb};
@@ -3858,7 +3858,7 @@ function throwThr(){
   var id=selThr();if(!id){toast('투척류가 없습니다 · 맵 고유 재료로 제작소에서 만드세요');return}
   for(var i=0;i<P.inv.length;i++){var x=P.inv[i];if(x.k==='thr'&&x.id===id){x.n--;if(x.n<=0)P.inv.splice(i,1);break}}
   var aim=throwAimPoint(),tx=aim.x,ty=aim.y,ang=aim.ang;
-  thrown.push({id:id,ang:ang,x:P.x,y:P.y,sx:P.x,sy:P.y,tx:tx,ty:ty,t:0,pts:aim.pts,len:aim.len,seg:0,dur:clamp(aim.len/700,.25,.8)+aim.nb*.08});
+  thrown.push({id:id,ang:ang,x:P.x,y:P.y,sx:P.x,sy:P.y,tx:tx,ty:ty,t:0,pts:aim.pts,len:aim.len,seg:0,dur:clamp(aim.len/700,.25,3.2)});
   thrCdT=.7;sfxTick(300,.08,.06,'triangle');
   if(!thrIds().length)toast(THR[id].name+' 투척 · 남은 투척류 없음');
   else{selThr();toast(THR[id].name+' 투척 · 남은 '+(thrInv()[id]||0)+'개','#4fd1c5')}
