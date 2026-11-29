@@ -26,7 +26,7 @@ window.addEventListener('unhandledrejection',function(e){show('promise: '+(e.rea
 .slotstrip span.thr{border-color:#e8583f;color:#ffb09a;margin-left:8px}
 .slotstrip span.mine{border-color:#e8a33a;color:#f2c880}
 </style></head><body>
-<title>Extract Zero v109</title>
+<title>Extract Zero v110</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>[hidden]{display:none!important}
 .zoomrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px;border:1px solid var(--line);background:var(--panel2)}
@@ -3133,6 +3133,7 @@ function updBarr(dt){
   for(var i=R.barr.length-1;i>=0;i--){var b=R.barr[i];
     if(b.dead){R.barr.splice(i,1);continue}
     if(b.hit>0)b.hit-=dt;
+    if(b.lossT>0)b.lossT-=dt;
     if(!b.up&&!b.wreck){b.arm-=dt;
       if(b.arm<=0){var rc=b.rect;
         if(dist(clamp(P.x,rc.x,rc.x+rc.w),clamp(P.y,rc.y,rc.y+rc.h),P.x,P.y)<P.r+3||scavs.some(function(s){return !s.dead&&dist(clamp(s.x,rc.x,rc.x+rc.w),clamp(s.y,rc.y,rc.y+rc.h),s.x,s.y)<s.r+2})){b.arm=0;continue}
@@ -3142,17 +3143,52 @@ function updBarr(dt){
 function nearBarr(rad){var b=null,bd=rad;for(var i=0;i<R.barr.length;i++){var o=R.barr[i];if(o.dead)continue;var rc=o.rect,d=dist(P.x,P.y,clamp(P.x,rc.x,rc.x+rc.w),clamp(P.y,rc.y,rc.y+rc.h));if(d<bd){bd=d;b=o}}return b}
 function drawBarr(now){
   if(R.gb){var pa=P.ang||0,pr=barrRect(P.x+Math.cos(pa)*56,P.y+Math.sin(pa)*56,pa),bad=solids.some(function(q){return rectsOverlap(pr,q,0)});
-    ctx.fillStyle=bad?'rgba(224,83,63,.25)':'rgba(232,170,70,.25)';ctx.fillRect(pr.x,pr.y,pr.w,pr.h);ctx.strokeStyle=bad?'#e0533f':'#e8aa46';ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.strokeRect(pr.x,pr.y,pr.w,pr.h);ctx.setLineDash([])}
+    ctx.fillStyle=bad?'rgba(224,83,63,.25)':'rgba(232,170,70,.25)';ctx.fillRect(pr.x,pr.y,pr.w,pr.h);ctx.strokeStyle=bad?'#e0533f':'#e8aa46';ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.strokeRect(pr.x,pr.y,pr.w,pr.h);ctx.setLineDash([]);
+    var pu=mkPw(selMine());barrPips(pr.x+pr.w/2,pr.y-12,pu,pu,1,now,null)}
   if(!R.barr)return;
   for(var i=0;i<R.barr.length;i++){var b=R.barr[i],rc=b.rect;if(b.dead||!canSee(b.x,b.y))continue;
     if(!b.up&&!b.wreck){var k=1-clamp(b.arm/BARR_ARM,0,1);ctx.strokeStyle='rgba(232,170,70,'+(.5+.4*Math.sin(now*12))+')';ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.strokeRect(rc.x,rc.y,rc.w,rc.h);ctx.setLineDash([]);ctx.fillStyle='rgba(232,170,70,.28)';
       if(rc.h>rc.w)ctx.fillRect(rc.x,rc.y+rc.h*(1-k),rc.w,rc.h*k);else ctx.fillRect(rc.x,rc.y,rc.w*k,rc.h);continue}
     if(b.wreck){ctx.strokeStyle='rgba(185,138,58,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(b.x-14,b.y-6);ctx.lineTo(b.x+4,b.y+8);ctx.moveTo(b.x-4,b.y+10);ctx.lineTo(b.x+14,b.y-4);ctx.stroke();
       if(R.dcM===b&&R.dc>0){ctx.strokeStyle='#79b665';ctx.lineWidth=3;ctx.beginPath();ctx.arc(b.x,b.y,19,-Math.PI/2,-Math.PI/2+TAU*R.dc/DEFUSE_T);ctx.stroke()}continue}
-    var f=clamp(b.hp/b.max,0,1),vert=rc.h>rc.w,bx=vert?rc.x+rc.w/2-14:rc.x+rc.w/2-20,by=vert?rc.y-8:rc.y-8;
-    if(b.hit>0){ctx.fillStyle='rgba(255,220,140,'+b.hit*1.6+')';ctx.fillRect(rc.x,rc.y,rc.w,rc.h)}
-    if(f<1||b.hit>0){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(bx,by,40,4);ctx.fillStyle=f>.5?'#8fd36a':f>.25?'#e8a33a':'#e0533f';ctx.fillRect(bx,by,40*f,4)}
     if(R.dcM===b&&R.dc>0){ctx.strokeStyle='#79b665';ctx.lineWidth=3;ctx.beginPath();ctx.arc(b.x,b.y,19,-Math.PI/2,-Math.PI/2+TAU*R.dc/DEFUSE_T);ctx.stroke()}
+  }
+}
+/* v110: 바리케이드 내구 가시화 — 10칸 눈금(1칸 = 내구 1 = BARR_HP) + 숫자, 본체 색·균열이 내구에 따라 변함, 칸이 깨질 때 깜빡임, 위험 구간(3 이하) 붉은 맥동 */
+function barrCol(u){return u>6?'#8fd36a':u>3?'#e8c23a':'#e0533f'}
+function barrPips(cx,cy,u,cur,al,now,b){
+  var n=10,pw=6,gap=2,w=n*pw+(n-1)*gap,x0=cx-w/2-13,y0=cy-4,col=barrCol(Math.ceil(cur));
+  ctx.save();ctx.globalAlpha=al;
+  ctx.fillStyle='rgba(0,0,0,.72)';ctx.fillRect(x0-3,y0-3,w+34,14);
+  for(var i=0;i<n;i++){var px=x0+i*(pw+gap),fill=clamp(cur-i,0,1);
+    ctx.fillStyle=i<u?'rgba(255,255,255,.14)':'rgba(255,255,255,.05)';ctx.fillRect(px,y0,pw,8);
+    if(fill>0){ctx.fillStyle=col;ctx.fillRect(px,y0+8*(1-fill),pw,8*fill)}
+    if(b&&b.lossT>0&&i>=Math.ceil(cur)&&i<b.lossFrom){ctx.fillStyle='rgba(255,255,255,'+clamp(b.lossT/.6,0,1)+')';ctx.fillRect(px-1,y0-1,pw+2,10)}}
+  ctx.fillStyle=col;ctx.font='800 11px "Big Shoulders Display","Noto Sans KR",sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';
+  ctx.fillText(Math.ceil(cur)+'/10',x0+w+5,y0+4.5);ctx.textBaseline='alphabetic';
+  ctx.restore();
+}
+function drawBarrUp(now){
+  if(!R.barr)return;
+  for(var i=0;i<R.barr.length;i++){var b=R.barr[i],rc=b.rect;if(b.dead||!b.up||b.wreck||!canSee(b.x,b.y))continue;
+    var f=clamp(b.hp/b.max,0,1),cu=b.hp/BARR_HP,u=Math.ceil(cu),vert=rc.h>rc.w;
+    if(b.lastU==null)b.lastU=u;
+    if(u<b.lastU){b.lossFrom=b.lastU;b.lossT=.6;b.lastU=u}
+    /* 본체: 내구가 깎일수록 어둡고 붉게 */
+    ctx.fillStyle='rgba(60,14,6,'+(.55*(1-f))+')';ctx.fillRect(rc.x,rc.y,rc.w,rc.h);
+    /* 균열: 잃은 칸 수만큼 (고정 시드라 흔들리지 않음) */
+    var lost=10-u;if(lost>0){ctx.strokeStyle='rgba(20,10,4,.85)';ctx.lineWidth=1.6;ctx.beginPath();
+      for(var c=0;c<lost;c++){var sd=Math.sin(b.x*12.9898+b.y*78.233+c*37.7)*43758.5453,r1=sd-Math.floor(sd),r2=(r1*7.31)%1,L=vert?rc.h:rc.w,T=vert?rc.w:rc.h,a=(c+.5)/10*L+(r1-.5)*8;
+        var p=[[a,0],[a+(r2-.5)*10,T*.45],[a+(r1-.5)*12,T]];
+        for(var q=0;q<3;q++){var X=vert?rc.x+p[q][1]:rc.x+p[q][0],Y=vert?rc.y+p[q][0]:rc.y+p[q][1];if(q)ctx.lineTo(X,Y);else ctx.moveTo(X,Y)}}
+      ctx.stroke()}
+    /* 피격 섬광 */
+    if(b.hit>0){ctx.fillStyle='rgba(255,220,140,'+Math.min(.8,b.hit*1.6)+')';ctx.fillRect(rc.x,rc.y,rc.w,rc.h)}
+    /* 위험 구간: 붉은 테두리 맥동 */
+    if(u<=3){ctx.strokeStyle='rgba(224,83,63,'+(.45+.45*Math.sin(now*9))+')';ctx.lineWidth=2.5;ctx.strokeRect(rc.x-1,rc.y-1,rc.w+2,rc.h+2)}
+    /* 눈금 막대: 가까이 있거나, 맞았거나, 위험할 때 또렷하게 */
+    var near=dist(P.x,P.y,b.x,b.y)<240,al=(near||b.hit>0||b.lossT>0||u<=3)?1:.45;
+    barrPips(rc.x+rc.w/2,rc.y-12,10,cu,al,now,b);
   }
 }
 function updPlant(dt){
@@ -5371,6 +5407,7 @@ function render(){
     if(r.kind==='lock'){var lp=.5+.5*Math.sin(now*3);ctx.strokeStyle='rgba(224,83,63,'+(.6+.4*lp)+')';ctx.lineWidth=2;ctx.beginPath();
       if(r.w>r.h){ctx.moveTo(r.x+4,r.y+r.h/2);ctx.lineTo(r.x+r.w-4,r.y+r.h/2)}else{ctx.moveTo(r.x+r.w/2,r.y+4);ctx.lineTo(r.x+r.w/2,r.y+r.h-4)}
       ctx.stroke();ctx.fillStyle='#e0533f';ctx.beginPath();ctx.arc(r.x+r.w/2,r.y+r.h/2,4,0,TAU);ctx.fill();if(r.cell&&r.cell.pris){ctx.fillStyle=r.cell.boss?'#ff3b2e':'#f0a050';ctx.beginPath();ctx.arc(r.x+r.w/2,r.y+r.h/2,r.cell.boss?10:7,0,TAU);ctx.fill();if(r.cell.boss){ctx.fillStyle='#fff';ctx.font='900 11px sans-serif';ctx.textAlign='center';ctx.fillText('두목',r.x+r.w/2,r.y+r.h/2-14)}}if(r.vid==='격리'){ctx.font='900 16px "Big Shoulders Display","Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.fillText('격리실 · 전력 '+R.lab.n+'/3',r.x+r.w/2,r.y+r.h+22)}}}
+  if(R.barr&&R.barr.length)drawBarrUp(now);
   if(R.sh&&R.sh.ed){
     var ed=R.sh.ed;ctx.strokeStyle='#6a7262';ctx.lineWidth=3;ctx.beginPath();
     for(var qq=0;qq<ed.length;qq+=4){
