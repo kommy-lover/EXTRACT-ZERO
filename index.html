@@ -26,7 +26,7 @@ window.addEventListener('unhandledrejection',function(e){show('promise: '+(e.rea
 .slotstrip span.thr{border-color:#e8583f;color:#ffb09a;margin-left:8px}
 .slotstrip span.mine{border-color:#e8a33a;color:#f2c880}
 </style></head><body>
-<title>Extract Zero v123</title>
+<title>Extract Zero v124</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>[hidden]{display:none!important}
 .zoomrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px;border:1px solid var(--line);background:var(--panel2)}
@@ -613,6 +613,44 @@ function init(cb){
     try{firebase.initializeApp(FB_CONFIG);S.auth=firebase.auth();S.db=firebase.firestore();S.ready=true;
       S.auth.onAuthStateChanged(function(u){S.user=u;btn();if(u){startUser();sync()}else stopUser()});cb()}catch(x){cb(x)}})})})
 }
+/* v124: 내 총합 자산 순위 — 저장할 때 ranks/{uid} 에 {name,total,ts} 만 남기고, 계정 창에서 ranks 를 읽어 '내 등수'만 계산해 보여 준다.
+   총합 = 현금 + 보관함 물품 가치 (관리자 순위와 같은 계산). test·admin 은 집계에서 제외. 규칙에 ranks 가 없으면 조용히 실패 */
+var RK_SKIP={test:1,admin:1},RK={st:'idle',rank:0,n:0,total:0};
+function rkTotal(j){try{var o=JSON.parse(j),st=Array.isArray(o.stash)?o.stash:[],t=0;st.forEach(function(it){try{t+=(it.v||0)*(it.n||1)}catch(e){}});return (o.cash!=null?o.cash:30000)+t}catch(e){return null}}
+function rkPush(j){
+  if(!S.user||!S.db)return;var id=myId();if(RK_SKIP[id.toLowerCase()])return;
+  var t=rkTotal(j);if(t==null||!isFinite(t))return;
+  try{S.db.collection('ranks').doc(S.user.uid).set({name:id,total:Math.round(t),ts:Date.now()}).catch(function(){})}catch(e){}
+}
+function rkCalc(rows,myUid,myTotal){
+  var higher=0,n=0,self=false;
+  rows.forEach(function(r){
+    if(RK_SKIP[String(r.name).toLowerCase()]||typeof r.total!=='number')return;
+    n++;if(r.uid===myUid){self=true;return}
+    if(r.total>myTotal)higher++});
+  if(!self)n++;
+  return {rank:higher+1,n:n};
+}
+function rkLoad(cb){
+  var id=myId();
+  if(RK_SKIP[id.toLowerCase()]){RK={st:'skip',rank:0,n:0,total:0};cb();return}
+  var mine=rkTotal(ls().getItem(KEY));
+  if(mine==null){RK={st:'err',rank:0,n:0,total:0};cb();return}
+  S.db.collection('ranks').get().then(function(q){
+    var rows=[];q.forEach(function(d){var x=d.data()||{};rows.push({uid:d.id,name:x.name,total:x.total})});
+    var r=rkCalc(rows,S.user.uid,mine);RK={st:'ok',rank:r.rank,n:r.n,total:mine};cb()
+  }).catch(function(){RK={st:'err',rank:0,n:0,total:mine};cb()});
+}
+function rkHtml(){
+  if(RK.st==='ok')return '총합 자산 <b>₩'+fmt(RK.total)+'</b> · 순위 <b style="color:#e8a33a">'+RK.rank+'등</b> / 총 '+RK.n+'명 <span style="color:#8d9685;font-size:11px">(현금 + 보관함 물품 가치 · 저장할 때 갱신)</span>';
+  if(RK.st==='skip')return '<span style="color:#8d9685">순위 집계 대상이 아닌 계정입니다.</span>';
+  if(RK.st==='err')return '<span style="color:#8d9685">순위를 아직 불러올 수 없습니다.</span>';
+  return '<span style="color:#8d9685">순위 집계 중…</span>';
+}
+function rkRefresh(){
+  RK.st='load';var bx=$('rkBox');if(bx)bx.innerHTML=rkHtml();
+  rkLoad(function(){var b2=$('rkBox');if(b2)b2.innerHTML=rkHtml()});
+}
 function docRef(){return S.db.collection('saves').doc(S.user.uid)}
 function push(){
   if(!S.user||!S.ready)return Promise.resolve();
@@ -620,7 +658,7 @@ function push(){
   var j=ls().getItem(KEY);if(!j)return Promise.resolve();
   if(j.length>900000){msg('저장 용량이 너무 큽니다');return Promise.resolve()}
   S.busy=true;btn();var ts=Date.now();
-  S.cur=Promise.resolve().then(function(){return docRef().set({data:j,ts:ts,v:1})}).then(function(){setCl({uid:S.user.uid,ts:ts,dirty:false})}).catch(function(e){var c=cl();c.dirty=true;setCl(c);var b=$('cloudBtn');if(b)b.className='err'}).then(function(){S.busy=false;btn()});
+  S.cur=Promise.resolve().then(function(){return docRef().set({data:j,ts:ts,v:1})}).then(function(){setCl({uid:S.user.uid,ts:ts,dirty:false});rkPush(j)}).catch(function(e){var c=cl();c.dirty=true;setCl(c);var b=$('cloudBtn');if(b)b.className='err'}).then(function(){S.busy=false;btn()});
   return S.cur
 }
 function queue(){
@@ -1007,7 +1045,7 @@ function delAcct(){
     return db.collection('inbox').doc(uid).collection('items').get()
   }).then(function(q){
     var ps=[];q.forEach(function(d){ps.push(db.collection('inbox').doc(uid).collection('items').doc(d.id).delete())});return Promise.all(ps)
-  }).then(function(){return Promise.all([db.collection('saves').doc(uid).delete(),db.collection('friends').doc(uid).delete(),db.collection('names').doc(name).delete()])})
+  }).then(function(){return Promise.all([db.collection('saves').doc(uid).delete(),db.collection('friends').doc(uid).delete(),db.collection('names').doc(name).delete(),db.collection('ranks').doc(uid).delete().catch(function(){})])})
   .then(function(){return u.delete()}).then(function(){
     try{ls().removeItem(CK)}catch(e){}
     S.user=null;F={m:{},loaded:false};MB=[];TAB='info';btn();view();msg('계정을 삭제했습니다',true)
@@ -1039,6 +1077,7 @@ function renderMain(){
   var h='';
   if(TAB==='info'){
     h='<h3>☁ '+esc(myId())+'</h3><div class="note" style="margin:0 0 8px">로그인됨 · 진행 상황이 자동으로 저장됩니다.</div>'+
+    '<div class="sum" id="rkBox">'+rkHtml()+'</div>'+
     '<div class="row"><button class="pri" id="cmSync">지금 저장</button><button class="dng" id="cmOut">로그아웃</button></div>'+
     '<h3 style="margin-top:16px;font-size:15px">비밀번호 변경</h3><label for="pwOld">현재 비밀번호</label><input id="pwOld" type="password" autocomplete="current-password"><label for="pwNew">새 비밀번호 (6자 이상)</label><input id="pwNew" type="password" autocomplete="new-password"><label for="pwNew2">새 비밀번호 확인</label><input id="pwNew2" type="password" autocomplete="new-password"><div class="row"><button id="pwBtn">비밀번호 변경</button></div>'+
     (isAdm()?'':'<h3 style="margin-top:16px;font-size:15px;color:#ffb09a">계정 삭제</h3><div class="note" style="margin:0 0 6px">계정과 서버에 저장된 진행 상황, 친구 목록, 우편이 모두 삭제되며 되돌릴 수 없습니다. 이 기기의 게임 저장은 그대로 남습니다.</div><label for="dlPw">비밀번호</label><input id="dlPw" type="password" autocomplete="current-password"><label for="dlId">확인을 위해 내 아이디를 입력</label><input id="dlId" autocapitalize="none" spellcheck="false" autocomplete="off"><div class="row"><button class="dng" id="dlBtn">계정 삭제</button></div>')
@@ -1074,6 +1113,7 @@ function renderMain(){
   if($('fdAdd'))$('fdAdd').onclick=addFriend;
   if($('pwBtn'))$('pwBtn').onclick=changePw;
   if($('dlBtn'))$('dlBtn').onclick=delAcct;
+  if(TAB==='info')rkRefresh();
   if(TAB==='admin'&&isAdm())adBind();
   Array.prototype.forEach.call(b.querySelectorAll('[data-gift]'),function(e){e.onclick=function(){var u=this.getAttribute('data-gift');GF={uid:u,name:F.m[u],mode:'cash'};GS.sel=null;GS.q='';GS.cat='all';renderMain()}});
   Array.prototype.forEach.call(b.querySelectorAll('[data-un]'),function(e){e.onclick=function(){if(this.getAttribute('data-c')){unfriend(this.getAttribute('data-un'))}else{this.setAttribute('data-c','1');this.textContent='정말 삭제?'}}});
