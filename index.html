@@ -26,7 +26,7 @@ window.addEventListener('unhandledrejection',function(e){show('promise: '+(e.rea
 .slotstrip span.thr{border-color:#e8583f;color:#ffb09a;margin-left:8px}
 .slotstrip span.mine{border-color:#e8a33a;color:#f2c880}
 </style></head><body>
-<title>Extract Zero v113</title>
+<title>Extract Zero v115</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>[hidden]{display:none!important}
 .zoomrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px;border:1px solid var(--line);background:var(--panel2)}
@@ -89,6 +89,7 @@ button{font:inherit;color:inherit}
 .slotstrip span{font:700 11px var(--f-mono);padding:2px 7px;border:1px solid var(--line);background:rgba(10,12,10,.75);color:var(--mute)}
 .slotstrip span.on{border-color:var(--accent);color:var(--accent)}
 .prompt{left:50%;bottom:92px;transform:translateX(-50%);padding:6px 14px;background:rgba(10,12,10,.88);border:1px solid var(--accent);font:700 13px var(--f-body);white-space:nowrap;max-width:92%}
+.prompt{pointer-events:auto;cursor:pointer;z-index:5;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}.prompt.press{background:rgba(232,163,58,.32);transform:translateX(-50%) scale(.97)}
 .prompt kbd{font:700 12px var(--f-mono);background:var(--accent);color:#10130f;padding:1px 6px;margin-right:6px}
 .exwrap{left:50%;bottom:140px;transform:translateX(-50%);width:min(280px,70%);text-align:center;font:700 12px var(--f-body);color:var(--ok)}
 .exwrap div{height:8px;border:1px solid var(--ok);margin-top:4px;position:relative}
@@ -6600,6 +6601,18 @@ function tuiUp(e){
   else if(tPz[id]){delete tPz[id];TI.pd=0}
 }
 tui.addEventListener('pointerdown',tuiDown);
+/* v115: 상자·발전기·지뢰·동료 근처에 뜨는 'E ...' 안내 표시를 누르면 E 키와 똑같이 동작 (누르고 있으면 E 유지) */
+(function(){var pr=$('prompt'),pid=null;
+  function up(e){if(pid===null||(e&&e.pointerId!==pid))return;pid=null;keys.KeyE=false;pr.classList.remove('press')}
+  pr.addEventListener('pointerdown',function(e){e.preventDefault();e.stopPropagation();
+    if(state!=='raid'||!P||paused||pid!==null)return;
+    pid=e.pointerId;try{pr.setPointerCapture(e.pointerId)}catch(_){}
+    pr.classList.add('press');if(typeof actx==='function')actx();
+    keys.KeyE=true;onKey('KeyE')});
+  pr.addEventListener('pointerup',up);pr.addEventListener('pointercancel',up);pr.addEventListener('lostpointercapture',up);
+  pr.addEventListener('mousedown',function(e){e.stopPropagation()});
+  pr.addEventListener('contextmenu',function(e){e.preventDefault()});
+})();
 tui.addEventListener('pointermove',tuiMove);
 tui.addEventListener('pointerup',tuiUp);
 tui.addEventListener('pointercancel',tuiUp);
@@ -6639,6 +6652,8 @@ function tuiFrame(){
   k+=(sneakOn?'S':'')+((R.near||R.dm||R.da)?'E':'')+(hasT?'Z':'')+(hasM?'X':'')+(hasA?'A':'')+(minePws().length>1?'M':'');
   var w0=curW(),tv=(P.cur!==3&&w0)?ROMAN[w0.sel||1]+'급':'-',tid=selThr(),tn=tid?THR[tid].name:'-',tc=tid?thrInv()[tid]:0,mp=selMine(),mnn=mp?mineSelN():0,mv=mp?'Lv'+mkPw(mp):'-';
   k+='|'+tv+'|'+tn+tc+'|'+mv+mnn;
+  var av=tuiAvail();for(var ak in av)k+=av[ak]?'1':'0';
+  for(var pk in tBtns)if(tBtns[pk].classList.contains('press'))k+='p'+pk;
   if(k===TI.sk)return;
   TI.sk=k;
   tBtns.T.lastChild.textContent=tv;tBtns.Z.lastChild.textContent=tn;tBtns.X.lastChild.textContent=mv;
@@ -6649,6 +6664,25 @@ function tuiFrame(){
   tBtns.Q.classList.toggle('dim',!hasT);tBtns.Z.classList.toggle('dim',!hasT);
   tBtns.G.classList.toggle('dim',!hasM);tBtns.X.classList.toggle('dim',!hasM);
   tBtns.K.hidden=!hasA;
+  /* v114: 지금 쓸 수 없는 버튼은 숨김 (누르고 있는 버튼은 손을 뗄 때까지 유지) */
+  for(var bid in av){var bb=tBtns[bid];if(!bb)continue;bb.hidden=!av[bid]&&!bb.classList.contains('press')}
+}
+function tuiCanHeal(){
+  if(R.da)return true;
+  if(P.burn>0&&medCount('burnk')>0)return true;
+  if((P.tox>0||P.rad>0)&&medCount('antiD')>0)return true;
+  return MEDNAMES.some(function(m){var d=MEDS[m];return medCount(m)>0&&!d.craft&&!d.boost&&!d.cure&&!d.flatRed&&!d.upT&&!d.rep&&!d.filt&&!d.anti});
+}
+function tuiAvail(){
+  var w=curW(),gun=P.cur!==3&&!!w,ag=0;
+  if(gun){var cal=WEAP[w.id].cal;for(var c=1;c<=6;c++)if(ammoCount(cal,c)>0)ag++}
+  var hasBomb=scouts.some(function(d){return d.bomb});
+  return {S0:!!P.w[0],S1:!!P.w[1],S2:!!P.w[2],
+    R:gun,T:gun&&ag>1,
+    Q:thrIds().length>0,Z:thrIds().length>1,
+    G:mineCount()>0,X:minePws().length>1,
+    H:tuiCanHeal(),B:hasBomb,N:scouts.length>0,
+    E:!!(R.near||R.dm||R.da||lootC),F:!!(R.near||lootC)};
 }
 function drawCmdAim(){
   if(!TI.cmd||!P||paused)return;
