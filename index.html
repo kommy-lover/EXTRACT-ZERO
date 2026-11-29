@@ -26,7 +26,7 @@ window.addEventListener('unhandledrejection',function(e){show('promise: '+(e.rea
 .slotstrip span.thr{border-color:#e8583f;color:#ffb09a;margin-left:8px}
 .slotstrip span.mine{border-color:#e8a33a;color:#f2c880}
 </style></head><body>
-<title>Extract Zero v108</title>
+<title>Extract Zero v109</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>[hidden]{display:none!important}
 .zoomrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px;border:1px solid var(--line);background:var(--panel2)}
@@ -1392,7 +1392,7 @@ var PICK_RECIPE={mat:'cuff',n:2,val:4000,rar:4};
 /* 특수 지뢰: 대인지뢰 + 투척류 → 터질 때 투척 효과가 함께 발동 (폭발 피해는 MTY_DMG 배). 지뢰 종류 키 = 위력 + 100×종류번호 (0 = 일반) */
 var MTY=[null,'tGas','tRad','tFrost','tFlash','tSmoke','tScout'],MTY_NAME=['대인지뢰','독가스 지뢰','방사 지뢰','빙결 지뢰','섬광 지뢰','연막 지뢰','지뢰 살포 드론'],MTY_DMG=.6,C4_TY=6,C4_VIS=300,C4_HOVER=34;
 /* v105: 접이식 바리케이드 = 지뢰 종류 7번. 위력(pw) 자리에 내구(1~10)를 넣어 지뢰 보관·장비·선택(X)·설치(G) 시스템을 그대로 쓴다. 내구 1 이하 = 파손(수리 필요) */
-var BARR_TY=7,BARR_HP=50,BARR_LEN=130,BARR_TH=22,BARR_ARM=2,BARR_MAX=2,BARR_VAL=9000,BARR_FIX_PER=1200,BARR_MATERIAL='rebar',BARR_CRAFT_N=2;
+var BARR_TY=7,BARR_HP=50,BARR_LEN=130,BARR_TH=22,BARR_ARM=1,BARR_VAL=9000,BARR_FIX_PER=1200,BARR_MATERIAL='rebar',BARR_CRAFT_N=2;
 function isBarr(k){return Math.floor((+k||0)/100)===BARR_TY}
 function mkPw(k){return (+k||MINE_PW_BASE)%100||MINE_PW_BASE}
 function mkTy(k){return Math.floor((+k||0)/100)}
@@ -1657,7 +1657,7 @@ function itemInfo(it){
     case 'gear':{var g=GEAR[it.t];return {name:g.name+' '+ROMAN[it.c]+'급',sub:it.max?('내구 '+Math.ceil(it.dur)+'/'+it.max):(g.slots[it.c]+'칸'),ico:g.ico}}
     case 'ammo':return {name:isGL(it.cal)?'40mm '+GL_GR[glC(it.c)]+' 유탄':CAL[it.cal].name+' '+ROMAN[it.c]+'급',sub:'피해 '+Math.round(calDmg(it.cal,it.c))+(CAL[it.cal].note?' · '+CAL[it.cal].note:''),ico:'탄약'};
     case 'med':{var md=MEDS[it.id];return {name:md.name,sub:medDesc(md),ico:'의료'}}
-    case 'mine':{var mk0=mkey(it),mt0=mkTy(mk0),mx0=mt0&&MTY[mt0]?THR[MTY[mt0]].name:'';if(mt0===BARR_TY)return {name:mineLabel(mk0),sub:'설치형 엄폐물 · G 설치 · E 회수',ico:'엄폐',det:'접이식 바리케이드 · G 로 설치하면 '+BARR_ARM+'초 뒤 펴져 총알(내 것 포함)을 막음 · 내구 '+mkPw(mk0)+'/10 (총알·폭발로 깎임, 폭발은 2배) · E 로 회수 · 파손/손상은 제작소에서 수리 · 동시 '+BARR_MAX+'개 · ₩'+fmt(it.v)};if(mt0===C4_TY)return {name:mineLabel(mk0),sub:'살포 드론 · 소형 지뢰 '+DROP_N+'개 · B 로 투하',ico:'C4',det:'지뢰 살포 드론 · G 로 전개하면 마우스를 따라다니며 주변 시야 확보 · B 를 누를 때마다 드론 아래에 소형 지뢰(위력 '+dropPw(mk0)+', 반경 '+mineBlast(dropPw(mk0))+', 중심 '+mineDmg(dropPw(mk0))+' 피해)를 투하 · '+DROP_N+'개 · 스캐브가 밟아야 터짐 · 60초 · ₩'+fmt(it.v)};return {name:mineLabel(mk0),sub:mt0?'설치형 · '+mx0+' 효과 동반':'설치형 · G 즉시 설치',ico:'지뢰',det:'설치형 무기 · 스캐브가 밟으면 폭발(반경 '+mineBlast(mk0)+', 중심 '+mineDmg(mk0)+' 피해)'+(mt0?' + '+mx0+' 효과 발동':'')+' · G 즉시 설치 · E 회수 · ₩'+fmt(it.v)}}
+    case 'mine':{var mk0=mkey(it),mt0=mkTy(mk0),mx0=mt0&&MTY[mt0]?THR[MTY[mt0]].name:'';if(mt0===BARR_TY)return {name:mineLabel(mk0),sub:'설치형 엄폐물 · G 설치 · E 회수',ico:'엄폐',det:'접이식 바리케이드 · G 를 누르고 있다가 떼면 설치되고 '+BARR_ARM+'초 뒤 펴져 총알(내 것 포함)을 막음 · 내구 '+mkPw(mk0)+'/10 (총알·폭발로 깎임, 폭발은 2배) · E 로 회수 · 파손/손상은 제작소에서 수리 · ₩'+fmt(it.v)};if(mt0===C4_TY)return {name:mineLabel(mk0),sub:'살포 드론 · 소형 지뢰 '+DROP_N+'개 · B 로 투하',ico:'C4',det:'지뢰 살포 드론 · G 로 전개하면 마우스를 따라다니며 주변 시야 확보 · B 를 누를 때마다 드론 아래에 소형 지뢰(위력 '+dropPw(mk0)+', 반경 '+mineBlast(dropPw(mk0))+', 중심 '+mineDmg(dropPw(mk0))+' 피해)를 투하 · '+DROP_N+'개 · 스캐브가 밟아야 터짐 · 60초 · ₩'+fmt(it.v)};return {name:mineLabel(mk0),sub:mt0?'설치형 · '+mx0+' 효과 동반':'설치형 · G 즉시 설치',ico:'지뢰',det:'설치형 무기 · 스캐브가 밟으면 폭발(반경 '+mineBlast(mk0)+', 중심 '+mineDmg(mk0)+' 피해)'+(mt0?' + '+mx0+' 효과 발동':'')+' · G 즉시 설치 · E 회수 · ₩'+fmt(it.v)}}
     case 'thr':{var tt=THR[it.id];return {name:tt.name,sub:tt.desc,ico:'투척',det:tt.desc+' · Q 누르고 조준, 떼면 투척 · Z 종류 변경 · ₩'+fmt(it.v)}}
     case 'mat':{var mt=MATS[it.id];return {name:mt.name,sub:mt.src+' 전용 · ₩'+fmt(it.v),ico:'재료',det:mt.src+'에서만 얻는 제작 재료 · 메인 메뉴 제작소에서 소모품으로 제작'}}
     case 'part':return {name:'지뢰 부품',sub:'제작소 재료 · ₩'+fmt(it.v),ico:'부품',det:'지뢰 해체로 얻는 부품 · 메인 메뉴 제작소에서 부품 n개로 위력 n 지뢰 제작'};
@@ -2899,7 +2899,7 @@ function makeBuilding(bx,by,bw,bh,t,vid){
 var MINE_PARTS=['지뢰 뇌관','신관 모듈','폭약 뭉치','압력 센서 기판'],DEFUSE_T=.5,MINE_BLAST=120,blasts=[];
 /* 지대 4곳: 가장 가까운 탈출구 2곳으로 가는 직선 경로 위에 2곳 + 임의 2곳. 스폰·탈출구와는 떨어뜨리고 reserved 로 건물·엄폐물·스캐브 스폰도 비킨다 */
 function setupMines(){
-  R.mineZ=[];R.barr=[];R.mines=[];R.mdef=0;R.dc=0;R.dcM=null;R.dm=null;R.mw=0;blasts=[];
+  R.mineZ=[];R.barr=[];R.gb=false;R.mines=[];R.mdef=0;R.dc=0;R.dcM=null;R.dm=null;R.mw=0;blasts=[];
   var sp=spawns[R.spIdx],ex=extracts.slice().sort(function(a,b){return dist(a.x,a.y,sp.x,sp.y)-dist(b.x,b.y,sp.x,sp.y)}),i,tr;
   function okZone(x,y,r){
     if(dist(x,y,sp.x,sp.y)<r+290)return false;
@@ -3107,7 +3107,6 @@ function plantBarr(){
   R.barr=R.barr||[];
   var k=selMine(),pw=mkPw(k);
   if(pw<=1){toast('파손된 바리케이드입니다 · 귀환 후 제작소에서 수리하세요','#e0533f');return}
-  if(R.barr.filter(function(b){return !b.wreck}).length>=BARR_MAX){toast('바리케이드는 동시에 '+BARR_MAX+'개까지 설치할 수 있습니다','#e0533f');return}
   var ang=P.ang||0,x=P.x+Math.cos(ang)*56,y=P.y+Math.sin(ang)*56,rc=barrRect(x,y,ang);
   if(solids.some(function(q){return rectsOverlap(rc,q,0)})){toast('설치할 공간이 없습니다 (벽·장애물과 겹침)','#e0533f');return}
   takeMine();
@@ -3142,6 +3141,9 @@ function updBarr(dt){
 }
 function nearBarr(rad){var b=null,bd=rad;for(var i=0;i<R.barr.length;i++){var o=R.barr[i];if(o.dead)continue;var rc=o.rect,d=dist(P.x,P.y,clamp(P.x,rc.x,rc.x+rc.w),clamp(P.y,rc.y,rc.y+rc.h));if(d<bd){bd=d;b=o}}return b}
 function drawBarr(now){
+  if(R.gb){var pa=P.ang||0,pr=barrRect(P.x+Math.cos(pa)*56,P.y+Math.sin(pa)*56,pa),bad=solids.some(function(q){return rectsOverlap(pr,q,0)});
+    ctx.fillStyle=bad?'rgba(224,83,63,.25)':'rgba(232,170,70,.25)';ctx.fillRect(pr.x,pr.y,pr.w,pr.h);ctx.strokeStyle=bad?'#e0533f':'#e8aa46';ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.strokeRect(pr.x,pr.y,pr.w,pr.h);ctx.setLineDash([])}
+  if(!R.barr)return;
   for(var i=0;i<R.barr.length;i++){var b=R.barr[i],rc=b.rect;if(b.dead||!canSee(b.x,b.y))continue;
     if(!b.up&&!b.wreck){var k=1-clamp(b.arm/BARR_ARM,0,1);ctx.strokeStyle='rgba(232,170,70,'+(.5+.4*Math.sin(now*12))+')';ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.strokeRect(rc.x,rc.y,rc.w,rc.h);ctx.setLineDash([]);ctx.fillStyle='rgba(232,170,70,.28)';
       if(rc.h>rc.w)ctx.fillRect(rc.x,rc.y+rc.h*(1-k),rc.w,rc.h*k);else ctx.fillRect(rc.x,rc.y,rc.w*k,rc.h);continue}
@@ -3154,10 +3156,15 @@ function drawBarr(now){
   }
 }
 function updPlant(dt){
+  if(R.gb){
+    if(lootC||paused||P.heal||P.downed||mineCount()<=0||!isBarr(selMine())){R.gb=false;R.pl=!!keys.KeyG;return}
+    if(!keys.KeyG){R.gb=false;R.pl=false;plantBarr();return}
+    return;
+  }
   if(!keys.KeyG)R.pl=false;
   if(!keys.KeyG||R.pl||lootC||paused||P.heal||P.downed||mineCount()<=0){R.pt=0;return}
   R.pl=true;
-  if(isBarr(selMine())){plantBarr();return}
+  if(isBarr(selMine())){R.gb=true;return}
   if(R.mines.some(function(m){return !m.dead&&dist(P.x,P.y,m.x,m.y)<46})){toast('다른 지뢰와 너무 가깝습니다','#e0533f');return}
   var pw=takeMine();
   if(mkTy(pw)===C4_TY){
@@ -4544,6 +4551,16 @@ function scavShoot(s,d,dist2){
   var dp=dist(s.x,s.y,P.x,P.y);var q=cal.q||1;sfxWeapon(s.w.id,clamp(.26*(1-dp/1300),0,.26)*q);
   alertScavs(s.x,s.y,420*q);scavSound(s,s.x,s.y,1500*q,1);
 }
+/* v109: 바리케이드가 플레이어와의 사이를 막고 있으면 경계 중인 스캐브가 바리케이드를 총으로 부순다 */
+function barrTarget(s,pt,wd){
+  if(!R.barr||!R.barr.length)return null;
+  var dx=pt.x-s.x,dy=pt.y-s.y,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,best=null,bt=1e9;
+  for(var i=0;i<R.barr.length;i++){var b=R.barr[i];if(!b.up||b.wreck)continue;
+    var t=rayRect(s.x,s.y,ux,uy,b.rect,L);if(t<L&&t<bt&&t<wd.range*.8){bt=t;best=b}}
+  if(!best)return null;
+  if(!los(s.x,s.y,s.x+ux*Math.max(0,bt-6),s.y+uy*Math.max(0,bt-6)))return null;
+  return {b:best,ang:Math.atan2(dy,dx),d:bt}
+}
 function updScav(s,dt){
   if(s.dead)return;
   if(s.frostT>0){s.frostT-=dt;dt*=.28}
@@ -4570,6 +4587,17 @@ function updScav(s,dt){
   else if(heard){s.react+=dt*.8;s.lastKnown={x:T.x+rnd(-60,60),y:T.y+rnd(-60,60)};if(s.state==='patrol'&&s.react>=s.reactT*.7){s.state='search';s.target=s.lastKnown;s.searchT=0}}
   else s.react=Math.max(0,s.react-dt*.5);
 
+  if(T===P&&R.barr&&R.barr.length&&!s.melee&&!s.noGun&&!seen&&(s.state==='combat'||s.state==='search')&&s.lastKnown){
+    var bt2=barrTarget(s,s.lastKnown,wd);
+    if(bt2){
+      s.state='combat';s.lostT=0;
+      s.ang=angToward(s.ang,bt2.ang,dt*(3.2+s.tier*.4));
+      s.spd=0;s.exposed=onScreen(s.x,s.y,40);if(s.exposed)s.aimT+=dt;else s.aimT=0;
+      if(s.pauseT>0)s.pauseT-=dt;
+      if(angDiff(s.ang,bt2.ang)<.14)scavShoot(s,wd,bt2.d);
+      return;
+    }
+  }
   if(s.state==='combat'){
     if(!seen){s.lostT+=dt;if(s.lostT>1.4){s.state='search';s.target=s.lastKnown||{x:s.x,y:s.y};s.searchT=0}}else s.lostT=0;
     var tgt=seen?{x:T.x,y:T.y}:(s.lastKnown||{x:T.x,y:T.y});
@@ -5315,7 +5343,7 @@ function render(){
     ctx.strokeStyle='rgba(185,217,74,.55)';ctx.lineWidth=2;ctx.setLineDash([12,10]);ctx.lineDashOffset=-now*14;ctx.beginPath();ctx.arc(gz.x,gz.y,gz.r*.92,0,TAU);ctx.stroke();ctx.setLineDash([]);
     ctx.fillStyle='rgba(205,235,110,.8)';ctx.font='700 12px "Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.fillText('독가스',gz.x,gz.y-gz.r*.92-6)}
   if(R.mines.length||blasts.length)drawMines(now,vx,vy,vw,vh);
-  if(R.barr&&R.barr.length)drawBarr(now);
+  if((R.barr&&R.barr.length)||R.gb)drawBarr(now);
   if(R.radZ&&R.radZ.length)drawRadSigns(now,vx,vy,vw,vh);
   /* containers, corpses */
   for(i=0;i<conts.length;i++){var c=conts[i];if(c.x<vx-40||c.x>vx+vw+40||c.y<vy-40||c.y>vy+vh+40)continue;if(!canSee(c.x,c.y))continue;c.seen=1;
@@ -6004,7 +6032,7 @@ function doRepairBarr(uid,how){
 }
 function barrHubHtml(){
   var have=stashMatCount(BARR_MATERIAL),h='<div class="sub" style="margin:14px 0 6px">접이식 바리케이드 · G 로 설치(지뢰와 같은 슬롯, X 로 선택) · 총알(내 것 포함)을 막는 철판 · E 로 회수</div><div class="rows">';
-  h+='<div class="sr" style="--rc:'+RC[3]+'"><span class="t">엄폐</span><span class="n">접이식 바리케이드<small>설치 '+BARR_ARM+'초 뒤 펴짐 · 내구 10 · 폭발에 2배 피해 · 동시 '+BARR_MAX+'개</small><small>'+MATS[BARR_MATERIAL].name+' ×'+BARR_CRAFT_N+' (보유 '+have+' · '+MATS[BARR_MATERIAL].src+')</small></span><span class="btns">';
+  h+='<div class="sr" style="--rc:'+RC[3]+'"><span class="t">엄폐</span><span class="n">접이식 바리케이드<small>설치 '+BARR_ARM+'초 뒤 펴짐 · 내구 10 · 폭발에 2배 피해</small><small>'+MATS[BARR_MATERIAL].name+' ×'+BARR_CRAFT_N+' (보유 '+have+' · '+MATS[BARR_MATERIAL].src+')</small></span><span class="btns">';
   [1,3].forEach(function(q){h+='<button type="button" class="btn sm primary" data-act="craftB" data-k="b" data-v="'+q+'"'+(have<BARR_CRAFT_N*q?' disabled':'')+'>×'+q+'</button>'});
   var mxb=Math.floor(have/BARR_CRAFT_N);h+='<button type="button" class="btn sm primary" data-act="craftB" data-k="b" data-v="'+mxb+'"'+(mxb<1?' disabled':'')+'>최대 ×'+mxb+'</button></span></div>';
   SAVE.stash.filter(function(it){return it.k==='mine'&&it.ty===BARR_TY&&(it.pw||1)<10}).forEach(function(it){
