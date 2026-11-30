@@ -26,7 +26,7 @@ window.addEventListener('unhandledrejection',function(e){show('promise: '+(e.rea
 .slotstrip span.thr{border-color:#e8583f;color:#ffb09a;margin-left:8px}
 .slotstrip span.mine{border-color:#e8a33a;color:#f2c880}
 </style></head><body>
-<title>Extract Zero v134</title>
+<title>Extract Zero v135</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>[hidden]{display:none!important}
 .zoomrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px;border:1px solid var(--line);background:var(--panel2)}
@@ -7417,34 +7417,49 @@ function lerpAll(dt){
     if(r.fl>0)r.fl-=dt;if(r.kt>0)r.kt-=dt});
 }
 function cloneSafe(v){try{return JSON.parse(JSON.stringify(v))}catch(e){return null}}
+var worldCache={sc:{},ct:{},ready:false,hadBullets:false};
 function worldPacket(){
+  var scNow={},ctNow={},sc=[],ct=[],sr=[],cr=[];
   for(var si=0;si<scavs.length;si++)if(!scavs[si].mpId)scavs[si].mpId='s'+(nextScavN++);
   for(var ci=0;ci<conts.length;ci++)if(!conts[ci].mpCid)conts[ci].mpCid='c'+(nextContN++);
-  return {t:'world',id:me,sv:1,sc:scavs.map(function(s){return {mpId:s.mpId,x:s.x,y:s.y,r:s.r,ang:s.ang,tier:s.tier,hp:s.hp,maxhp:s.maxhp,helmet:s.helmet,armor:s.armor,w:s.w,melee:s.melee,dead:s.dead,state:s.state,flash:s.flash,hpShow:s.hpShow,burn:s.burn,stunT:s.stunT,stunImm:s.stunImm,exposed:s.exposed,pris:s.pris,role:s.role,boss:s.boss,warden:s.warden,captain:s.captain,guard:s.guard,dummy:s.dummy,tutFoe:s.tutFoe,cage:s.cage,sp:s.sp,spc:s.spc}}),
-    bl:bullets.filter(function(b){return b.src==='s'}).map(function(b){return {x:b.x,y:b.y,vx:b.vx,vy:b.vy,dmg:b.dmg,cls:b.cls,dist:b.dist,maxD:b.maxD,rng:b.rng,fall:b.fall,fx:b.fx,gl:b.gl,fac:b.fac}}),
-    ct:conts.map(function(c){return {mpCid:c.mpCid,x:c.x,y:c.y,w:c.w,h:c.h,tier:c.tier,name:c.name,items:c.items,corpse:c.corpse,ground:c.ground,opened:c.opened,ang:c.ang,sp:c.sp,spc:c.spc,lock:c.lock,gen:c.gen,vlt:c.vlt,ctl:c.ctl,brk:c.brk,on:c.on}})};
+  scavs.forEach(function(s){
+    var q={mpId:s.mpId,x:Math.round(s.x*2)/2,y:Math.round(s.y*2)/2,r:s.r,ang:Math.round((s.ang||0)*100)/100,tier:s.tier,hp:s.hp,maxhp:s.maxhp,helmet:s.helmet,armor:s.armor,w:s.w,melee:s.melee,dead:s.dead,state:s.state,flash:s.flash,hpShow:s.hpShow,burn:s.burn,stunT:s.stunT,stunImm:s.stunImm,exposed:s.exposed,pris:s.pris,role:s.role,boss:s.boss,warden:s.warden,captain:s.captain,guard:s.guard,dummy:s.dummy,tutFoe:s.tutFoe,cage:s.cage,sp:s.sp,spc:s.spc};
+    scNow[s.mpId]=JSON.stringify(q);if(!worldCache.ready||worldCache.sc[s.mpId]!==scNow[s.mpId])sc.push(q);
+  });
+  conts.forEach(function(c){
+    var q={mpCid:c.mpCid,x:Math.round(c.x*2)/2,y:Math.round(c.y*2)/2,w:c.w,h:c.h,tier:c.tier,name:c.name,items:c.items,corpse:c.corpse,ground:c.ground,opened:c.opened,ang:c.ang,sp:c.sp,spc:c.spc,lock:c.lock,gen:c.gen,vlt:c.vlt,ctl:c.ctl,brk:c.brk,on:c.on};
+    ctNow[c.mpCid]=JSON.stringify(q);if(!worldCache.ready||worldCache.ct[c.mpCid]!==ctNow[c.mpCid])ct.push(q);
+  });
+  if(worldCache.ready){Object.keys(worldCache.sc).forEach(function(id){if(!scNow[id])sr.push(id)});Object.keys(worldCache.ct).forEach(function(id){if(!ctNow[id])cr.push(id)})}
+  var bl=bullets.filter(function(b){return b.src==='s'}).map(function(b){return {x:b.x,y:b.y,vx:b.vx,vy:b.vy,dmg:b.dmg,cls:b.cls,dist:b.dist,maxD:b.maxD,rng:b.rng,fall:b.fall,fx:b.fx,gl:b.gl,fac:b.fac}});
+  var full=!worldCache.ready,bulletChanged=bl.length>0||worldCache.hadBullets;
+  worldCache={sc:scNow,ct:ctNow,ready:true,hadBullets:bl.length>0};
+  if(!full&&!sc.length&&!ct.length&&!sr.length&&!cr.length&&!bulletChanged)return null;
+  return {t:'world',id:me,sv:2,full:full,sc:sc,sr:sr,bl:bl,ct:ct,cr:cr};
 }
 function applyWorld(o){
   var sm={};(o.sc||[]).forEach(function(q){if(q&&q.mpId)sm[q.mpId]=q});
   var seen={};
   (o.sc||[]).forEach(function(q){if(!q||!q.mpId)return;var s0=scavs.filter(function(z){return z.mpId===q.mpId})[0];if(!s0){s0={mpId:q.mpId};scavs.push(s0)}Object.keys(s0).forEach(function(k){if(k!=='mpId')delete s0[k]});Object.assign(s0,cloneSafe(q)||q);seen[q.mpId]=1});
-  scavs=scavs.filter(function(z){return !z.mpId||seen[z.mpId]});
+  (o.sr||[]).forEach(function(id){scavs=scavs.filter(function(z){return z.mpId!==id})});
+  if(o.full)scavs=scavs.filter(function(z){return !z.mpId||seen[z.mpId]});
   bullets=bullets.filter(function(b){return !(b.src==='s'&&b.visualOnly)});
   (o.bl||[]).forEach(function(b){bullets.push(Object.assign({},b,{src:'s',visualOnly:true,owner:null}))});
   var cm={};conts.forEach(function(c){if(c.mpCid)cm[c.mpCid]=c});var cseen={};
   (o.ct||[]).forEach(function(q){if(!q||!q.mpCid)return;var c0=cm[q.mpCid];if(!c0){c0={mpCid:q.mpCid,items:[]};conts.push(c0)}Object.keys(c0).forEach(function(k){if(k!=='mpCid')delete c0[k]});Object.assign(c0,cloneSafe(q)||q);cseen[q.mpCid]=1});
-  conts=conts.filter(function(c){return !c.mpCid||cseen[c.mpCid]});
+  (o.cr||[]).forEach(function(id){conts=conts.filter(function(c){return c.mpCid!==id})});
+  if(o.full)conts=conts.filter(function(c){return !c.mpCid||cseen[c.mpCid]});
   if(lootC&&lootC.mpCid){var live=conts.filter(function(c){return c.mpCid===lootC.mpCid})[0];if(live)lootC=live;else closeLoot()}
 }
-function hostWorld(){if(!hostMode||!R||!R.mpAll||(state!=='raid'&&!(state==='result'&&aliveList().length)))return;out(worldPacket())}
+function hostWorld(){if(!hostMode||!R||!R.mpAll||(state!=='raid'&&!(state==='result'&&aliveList().length)))return;var p=worldPacket();if(p)out(p)}
 window.MPG={
   out:null,
   begin:function(myId,players,isHost){
-    RPL={};order=[];me=myId;feed=[];sendT=0;hostMode=!!isHost;worldT=0;nextScavN=scavs.length;nextContN=conts.length;
+    RPL={};order=[];me=myId;feed=[];sendT=0;hostMode=!!isHost;worldT=0;worldCache={sc:{},ct:{},ready:false,hadBullets:false};nextScavN=scavs.length;nextContN=conts.length;
     (players||[]).forEach(function(p,i){if(p.id===myId)return;RPL[p.id]={id:p.id,name:p.name,col:COLS[i%COLS.length],x:0,y:0,tx:0,ty:0,ang:0,ta:0,seen:false,dead:false,gone:false,wl:16,fl:0,kt:0,hc:'#d8b894',hp:100};order.push(p.id)});
     if(R)R.mpMe=myId;drawFeed();
   },
-  stop:function(){RPL={};order=[];feed=[];hostMode=false;worldT=0;nextScavN=0;nextContN=0;drawFeed();if(R)R.spec=null;specBar()},
+  stop:function(){RPL={};order=[];feed=[];hostMode=false;worldT=0;worldCache={sc:{},ct:{},ready:false,hadBullets:false};nextScavN=0;nextContN=0;drawFeed();if(R)R.spec=null;specBar()},
   isHost:function(){return hostMode},
   alive:aliveList,
   list:function(){return order.map(function(id){return RPL[id]})},
@@ -7499,7 +7514,7 @@ window.MPG={
   peerGone:function(id){var r=RPL[id];if(!r||r.gone||r.dead)return;r.gone=true;r.drop=true;addFeed(r.name+' 연결 끊김','#9aa293')},
   recv:function(o){
     if(!o||o.id===me)return;
-    if(o.t==='world'){if(!hostMode&&R&&R.mpAll&&state==='raid')applyWorld(o);return}
+    if(o.t==='world'){if(!hostMode&&R&&R.mpAll&&(state==='raid'||state==='result'))applyWorld(o);return}
     if(o.t==='sh'){
       if(hostMode&&R&&R.mpAll){var hs=scavs.filter(function(z){return z.mpId===o.sid})[0];if(hs&&!hs.dead){hs.mpLastHit=o.id;hitScav(hs,o.d,o.c,o.z,'remote',o.x,o.y,o.rear,o.fx,o.sup)}}return
     }
