@@ -26,7 +26,7 @@ window.addEventListener('unhandledrejection',function(e){show('promise: '+(e.rea
 .slotstrip span.thr{border-color:#e8583f;color:#ffb09a;margin-left:8px}
 .slotstrip span.mine{border-color:#e8a33a;color:#f2c880}
 </style></head><body>
-<title>Extract Zero v128</title>
+<title>Extract Zero v130</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>[hidden]{display:none!important}
 .zoomrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px;border:1px solid var(--line);background:var(--panel2)}
@@ -2066,7 +2066,7 @@ function buildOffice(){
 }
 function placePrisonCover(){
   var n=0,tr=0;
-  while(n<34&&tr++<4000){
+  while(n<Math.round(34*(R.map.mk||1))&&tr++<4000){
     var kind=wpick([['crate',30],['barrier',50],['car',20]]),w,h;
     if(kind==='crate'){w=h=ri(36,64)}
     else if(kind==='barrier'){if(Math.random()<.5){w=ri(100,140);h=26}else{w=26;h=ri(100,140)}}
@@ -2080,7 +2080,7 @@ function placePrisonCover(){
 }
 function placePrisonLoot(){
   var n=0,tr=0;
-  while(n<16&&tr++<3000){
+  while(n<Math.round(16*(R.map.mk||1))&&tr++<3000){
     var ox=rnd(120,W-120),oy=rnd(120,H-120);
     if(inBlock(ox,oy,30)||nearReserved({x:ox-10,y:oy-10,w:20,h:20},10)||!pointFree(ox,oy,30))continue;
     addContainer(ox,oy,wpick(R.mode.out));conts[conts.length-1].name=pick(['경비 보급함','압수품 상자','비상 장비함']);n++;
@@ -4241,33 +4241,35 @@ function updGas(dt){
    갱도는 모든 채굴실이 이어지는 최소 연결망 + 우회로 4개. 네 모퉁이 방은 스폰, 나머지 중 3곳은 탈출 방 */
 var SH_CS=50;
 function setupShaft(){
-  var cs=SH_CS,nx=Math.round(W/cs),ny=Math.round(H/cs),open=new Uint8Array(nx*ny),CXs=[.14,.38,.62,.86],CYs=[.17,.5,.83],ch=[],r,c,i;
+  var cs=SH_CS,nx=Math.round(W/cs),ny=Math.round(H/cs),open=new Uint8Array(nx*ny),G=R.map.shG||[4,3],GC=G[0],GR=G[1],CXs=[],CYs=[],ch=[],r,c,i;
+  /* v130: 멀티 확장 맵은 채굴실 격자를 5×4 로 늘린다 (기본 4×3 은 위치가 예전과 같다) */
+  for(i=0;i<GC;i++)CXs.push(.14+.72*i/(GC-1));for(i=0;i<GR;i++)CYs.push(.17+.66*i/(GR-1));
   function carve(x0,y0,x1,y1){
     for(var y=Math.max(2,y0);y<Math.min(ny-2,y1);y++)for(var x=Math.max(2,x0);x<Math.min(nx-2,x1);x++)open[y*nx+x]=1;
   }
-  for(r=0;r<3;r++)for(c=0;c<4;c++){
+  for(r=0;r<GR;r++)for(c=0;c<GC;c++){
     var cw=ri(11,15),chh=ri(9,12),cxc=Math.round(nx*CXs[c]),cyc=Math.round(ny*CYs[r]),x0=cxc-(cw>>1),y0=cyc-(chh>>1),cross=Math.random()<.5;
     if(cross){
       var ah=Math.round(chh*.6),aw=Math.round(cw*.6);
       carve(x0,y0+((chh-ah)>>1),x0+cw,y0+((chh-ah)>>1)+ah);
       carve(x0+((cw-aw)>>1),y0,x0+((cw-aw)>>1)+aw,y0+chh);
     }else carve(x0,y0,x0+cw,y0+chh);
-    ch.push({r:r,c:c,cx:cxc,cy:cyc,x0:x0,y0:y0,cw:cw,chh:chh,cross:cross,wx:(x0+cw/2)*cs,wy:(y0+chh/2)*cs,corner:(r===0||r===2)&&(c===0||c===3),ext:false});
+    ch.push({r:r,c:c,cx:cxc,cy:cyc,x0:x0,y0:y0,cw:cw,chh:chh,cross:cross,wx:(x0+cw/2)*cs,wy:(y0+chh/2)*cs,corner:(r===0||r===GR-1)&&(c===0||c===GC-1),ext:false});
   }
   /* 연결망: 무작위 최소 신장 트리 + 우회로 4개 */
   var E=[],par=[],used=[],extra=[];
-  for(r=0;r<3;r++)for(c=0;c<4;c++){if(c<3)E.push([r*4+c,r*4+c+1]);if(r<2)E.push([r*4+c,(r+1)*4+c])}
+  for(r=0;r<GR;r++)for(c=0;c<GC;c++){if(c<GC-1)E.push([r*GC+c,r*GC+c+1]);if(r<GR-1)E.push([r*GC+c,(r+1)*GC+c])}
   E.sort(function(){return Math.random()-.5});
-  for(i=0;i<12;i++)par[i]=i;
+  for(i=0;i<GC*GR;i++)par[i]=i;
   function fd(a){while(par[a]!==a){par[a]=par[par[a]];a=par[a]}return a}
   E.forEach(function(e){var a=fd(e[0]),b=fd(e[1]);if(a!==b){par[a]=b;used.push(e)}else extra.push(e)});
-  used=used.concat(extra.slice(0,4));
+  used=used.concat(extra.slice(0,GC*GR>12?7:4));
   used.forEach(function(e){
     var A=ch[e[0]],B=ch[e[1]],w=ri(3,4),h1=w>>1;
     if(A.r===B.r)carve(Math.min(A.cx,B.cx),A.cy-h1,Math.max(A.cx,B.cx)+1,A.cy-h1+w);
     else carve(A.cx-h1,Math.min(A.cy,B.cy),A.cx-h1+w,Math.max(A.cy,B.cy)+1);
   });
-  spawns=[ch[0],ch[3],ch[8],ch[11]].map(function(q){return {x:q.wx,y:q.wy}});
+  spawns=[ch[0],ch[GC-1],ch[GC*(GR-1)],ch[GC*GR-1]].map(function(q){return {x:q.wx,y:q.wy}});
   R.spIdx=ri(0,3);
   var sp=spawns[R.spIdx],cand=ch.filter(function(q){return !q.corner}).sort(function(){return Math.random()-.5}),ex=[];
   cand.forEach(function(q){if(ex.length<3&&dist(q.wx,q.wy,sp.x,sp.y)>1500&&ex.every(function(e2){return dist(e2.wx,e2.wy,q.wx,q.wy)>1100}))ex.push(q)});
@@ -4353,7 +4355,7 @@ var RAD_RATE=2.2,RAD_DECAY=.6,RAD_DPS=.045;
 /* 구역 6~7곳(등급 1~3, 첫 구역은 3등급). 스폰·탈출구와 떨어뜨리고 reserved 로 건물·엄폐물·스캐브 스폰도 비킨다. 구역은 화면에 그리지 않고 표지판만 둘러 세운다 */
 function setupRad(){
   R.radZ=[];R.rl=0;R.gk=0;
-  var cs=SH_CS,list=R.sh.ch.filter(function(q){return !q.corner&&!q.ext}).sort(function(){return Math.random()-.5});
+  var cs=SH_CS,list=R.sh.ch.filter(function(q){return !q.corner&&!q.ext}).sort(function(){return Math.random()-.5});if(R.map.radN)list=list.slice(0,R.map.radN);
   list.forEach(function(q,i){
     var lv=i===0?3:wpick([[1,50],[2,35],[3,15]]),r=Math.round(Math.min(q.cw,q.chh)*cs/2*(q.cross?.6:.82)),x=q.wx,y=q.wy;
     var z={x:x,y:y,r:r,lv:lv,ph:rnd(0,6),signs:[]},ns=Math.max(5,Math.round(r/30));
@@ -4424,10 +4426,63 @@ function drawRadSigns(now,vx,vy,vw,vh){
     }
   }
 }
+/* ===== v130 멀티: 맵 생성이 끝난 뒤 모든 기기에서 똑같이(난수 없이) 출발 지점 N곳 + 사람마다 탈출 지점 2곳을 고르고, 내 것만 쓴다 ===== */
+function mpAssign(cfg){
+  var n=Math.max(1,cfg.n|0),me=clamp(cfg.idx|0,0,n-1),cs=20,nx=Math.ceil(W/cs),ny=Math.ceil(H/cs),ok;
+  if(R.rch)ok=rchOK;
+  else{ /* 야외 맵: 잠긴 문·막힌 틈 안쪽을 빼기 위해 원래 스폰들에서 갈 수 있는 칸을 칠한다 */
+    var blk=new Uint8Array(nx*ny),seen=new Uint8Array(nx*ny),q=[],i,j;
+    for(i=0;i<solids.length;i++){var s=solids[i],x0=Math.max(0,Math.floor((s.x-16)/cs)),x1=Math.min(nx-1,Math.floor((s.x+s.w+16)/cs)),y0=Math.max(0,Math.floor((s.y-16)/cs)),y1=Math.min(ny-1,Math.floor((s.y+s.h+16)/cs));
+      for(var yy=y0;yy<=y1;yy++)for(var xx=x0;xx<=x1;xx++)blk[yy*nx+xx]=1}
+    spawns.forEach(function(p){var k=Math.floor(p.y/cs)*nx+Math.floor(p.x/cs);if(k>=0&&k<nx*ny&&!seen[k]){seen[k]=1;blk[k]=0;q.push(k)}});
+    for(i=0;i<q.length;i++){var c=q[i],cx=c%nx,cy=(c/nx)|0,d=[[1,0],[-1,0],[0,1],[0,-1]];
+      for(j=0;j<4;j++){var ax=cx+d[j][0],ay=cy+d[j][1];if(ax<0||ay<0||ax>=nx||ay>=ny)continue;var k2=ay*nx+ax;if(seen[k2]||blk[k2])continue;seen[k2]=1;q.push(k2)}}
+    ok=function(x,y){var a=Math.floor(x/cs),b=Math.floor(y/cs);return a>=0&&b>=0&&a<nx&&b<ny&&!!seen[b*nx+a]};
+  }
+  var cand=[],x,y,st=100;
+  for(y=140;y<=H-140;y+=st)for(x=140;x<=W-140;x+=st){
+    if(!ok(x,y)||!ok(x+40,y)||!ok(x-40,y)||!ok(x,y+40)||!ok(x,y-40))continue;
+    if(!pointFree(x,y,34)||inVault(x,y,60)||inGas(x,y,90)||inMine(x,y,110)||inRad(x,y,90)||inBlock(x,y,40))continue;
+    if(R.bank&&R.bank.bld){var bb=R.bank.bld;if(x>bb.x-40&&x<bb.x+bb.w+40&&y>bb.y-40&&y<bb.y+bb.h+40)continue}
+    cand.push({x:x,y:y});
+  }
+  if(!cand.length)cand=spawns.map(function(p){return {x:p.x,y:p.y}});
+  function minD(p,arr){var m=1e9;for(var i=0;i<arr.length;i++){var d=dist(p.x,p.y,arr[i].x,arr[i].y);if(d<m)m=d}return m}
+  /* 출발: 맵 중앙에서 가장 먼 곳부터, 이미 고른 곳과 가장 먼 곳을 차례로(가장자리·구석으로 고르게 퍼진다) */
+  var sp=[],best,bv,k;
+  while(sp.length<n){
+    best=null;bv=-1;
+    for(k=0;k<cand.length;k++){var v=sp.length?minD(cand[k],sp):dist(cand[k].x,cand[k].y,W/2,H/2);if(v>bv){bv=v;best=cand[k]}}
+    sp.push({x:best.x,y:best.y});
+  }
+  /* 탈출: 사람마다 2곳 — 내 출발에서 멀고, 남의 출발과 겹치지 않고, 다른 탈출 지점과 최대한 떨어진 곳 */
+  var diag=Math.hypot(W,H),exs=[],all=[];
+  for(var r=0;r<2;r++)for(var pi=0;pi<n;pi++){
+    var me2=sp[pi],need=diag*.5,pick0=null;
+    for(var tries=0;tries<9&&!pick0;tries++){
+      bv=-1;var sepE=300*Math.pow(.8,tries);
+      for(k=0;k<cand.length;k++){
+        var c2=cand[k];
+        if(dist(c2.x,c2.y,me2.x,me2.y)<need)continue;
+        if(minD(c2,sp)<Math.min(650,need*.6))continue;
+        if(all.length&&minD(c2,all)<sepE)continue;
+        var sc=Math.min(all.length?minD(c2,all):1e9,minD(c2,sp)*1.3);
+        if(sc>bv){bv=sc;pick0=c2}
+      }
+      need*=.78;
+    }
+    if(!pick0){bv=-1;for(k=0;k<cand.length;k++){var sc2=Math.min(all.length?minD(cand[k],all):1e9,minD(cand[k],sp));if(sc2>bv){bv=sc2;pick0=cand[k]}}}
+    var e={x:pick0.x,y:pick0.y,r:80,id:'ABCDEFGHIJ'[pi]+(r+1),owner:pi};
+    exs.push(e);all.push(e);
+  }
+  R.mpAll={spawns:sp,ex:exs,n:n,idx:me};
+  spawns=sp;R.spIdx=me;
+  extracts=exs.filter(function(e){return e.owner===me}).map(function(e,i){return {x:e.x,y:e.y,r:e.r,id:'AB'[i],owner:me}});
+}
 function freePoint(minFar){
   for(var i=0;i<300;i++){
     var x=rnd(180,W-180),y=rnd(180,H-180);
-    if(dist(x,y,spawns[R.spIdx].x,spawns[R.spIdx].y)<minFar)continue;
+    if(R.mpAll?spawns.some(function(q){return dist(x,y,q.x,q.y)<minFar*.6}):dist(x,y,spawns[R.spIdx].x,spawns[R.spIdx].y)<minFar)continue;
     if(nearReserved({x:x-10,y:y-10,w:20,h:20},0))continue;
     if(inVault(x,y,30)||inGas(x,y,40))continue;
     if(R.rch&&!rchOK(x,y))continue;
@@ -5137,6 +5192,7 @@ function startRaid(){
   R.myAmmo=calcMyAmmo();sneakOn=false;
   genMap();NAV=null;if(mp.ally||mp.lab)navBuild();
   if(window.__mpRs)window.__mpRs(1);
+  if(window.__mpCfg)mpAssign(window.__mpCfg);
   P=newPlayer(spawns[R.spIdx]);
   if(mp.ally)initAlly();
   if(window.__mpRs)window.__mpRs(2);
@@ -5167,7 +5223,7 @@ function startRaid(){
   if(mp.lab){
     for(var si2=0;si2<3;si2++)for(var tr2=0;tr2<60;tr2++){
       var qx=3360+rnd(-380,380),qy=1500+rnd(-300,300);
-      if(!pointFree(qx,qy,22)||!rchOK(qx,qy)||dist(qx,qy,P.x,P.y)<900)continue;
+      if(!pointFree(qx,qy,22)||!rchOK(qx,qy)||(R.mpAll?spawns.some(function(q){return dist(qx,qy,q.x,q.y)<900}):dist(qx,qy,P.x,P.y)<900))continue;
       scavs.push(spawnScav(qx,qy,wpick(m.tm[1])));break;
     }
   }
@@ -5188,7 +5244,8 @@ function startRaid(){
   $('toasts').innerHTML='';
   resize();$('stage').focus();
   toast('['+mp.name+' · '+m.name+'] 스폰 지점에 도착했습니다. 탈출 지점을 찾으세요','#e8a33a');
-  if(mp.indoor&&!mp.shaft&&!mp.hosp)toast('실내 맵 · 정문(남쪽)과 후문(북쪽) 두 곳으로 탈출할 수 있습니다','#e8a33a');
+  if(R.mpAll)toast('멀티 · 내 탈출 지점은 '+extracts.map(function(e){return e.id}).join('·')+' 두 곳뿐입니다 (다른 플레이어와 다른 위치) · 미니맵에서 확인하세요','#79b665');
+  else if(mp.indoor&&!mp.shaft&&!mp.hosp)toast('실내 맵 · 정문(남쪽)과 후문(북쪽) 두 곳으로 탈출할 수 있습니다','#e8a33a');
   if(mp.bank){
     toast('은행 강도 · 맵 중앙의 은행 안에 정예 경비 6명과 금고가 있습니다. 금고는 E 12초 유지로 열립니다(큰 소음)','#f0c040');
     toast('금고를 열면 경보가 울리고 은행 셔터가 25초 봉쇄되며, 외곽에서 정예 증원 6웨이브가 몰려옵니다. 금고 안에는 이 맵에서만 나오는 초고가 물품이 하나 들어 있습니다 (정규 ₩150만 · 기밀 ₩450만 · 극비 ₩1,400만)','#e0533f');
@@ -5539,7 +5596,7 @@ function render(){
   if(R.comps){ctx.textAlign='center';ctx.font='700 44px "Noto Sans KR",sans-serif';for(i=0;i<R.comps.length;i++){var cm=R.comps[i];if(!cm.n)continue;if(cm.x<vx-300||cm.x>vx+vw+300||cm.y<vy-60||cm.y>vy+vh+60)continue;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillText(cm.n,cm.x+1.5,cm.y+1.5);ctx.fillStyle='rgba(215,222,200,.8)';ctx.fillText(cm.n,cm.x,cm.y)}}
   if(R.hatches){ctx.font='700 12px "Noto Sans KR",sans-serif';for(i=0;i<R.hatches.length;i++){var ht=R.hatches[i];if(ht.x>vx+vw||ht.x+ht.w<vx||ht.y>vy+vh||ht.y+ht.h<vy)continue;ctx.fillStyle='rgba(138,122,48,.22)';ctx.fillRect(ht.x,ht.y,ht.w,ht.h);ctx.strokeStyle='rgba(232,163,58,.6)';ctx.lineWidth=1.5;ctx.setLineDash([6,5]);ctx.strokeRect(ht.x+1,ht.y+1,ht.w-2,ht.h-2);ctx.setLineDash([]);ctx.fillStyle='#e8c23a';ctx.textAlign='center';ctx.fillText('정비 통로',ht.x+ht.w/2,ht.y+ht.h/2+4)}}
   /* zones */
-  for(i=0;i<spawns.length;i++){var sp=spawns[i];if(sp.x<vx-120||sp.x>vx+vw+120||sp.y<vy-120||sp.y>vy+vh+120)continue;
+  for(i=0;i<spawns.length;i++){var sp=spawns[i];if(R.mpAll&&i!==R.spIdx)continue;if(sp.x<vx-120||sp.x>vx+vw+120||sp.y<vy-120||sp.y>vy+vh+120)continue;
     ctx.strokeStyle=i===R.spIdx?'#4aa3e0':'#35454f';ctx.lineWidth=2;ctx.setLineDash([8,8]);ctx.beginPath();ctx.arc(sp.x,sp.y,46,0,TAU);ctx.stroke();ctx.setLineDash([]);
     ctx.fillStyle=i===R.spIdx?'#4aa3e0':'#5b6a72';ctx.font='700 12px "JetBrains Mono",monospace';ctx.textAlign='center';ctx.fillText('SPAWN',sp.x,sp.y+4)}
   for(i=0;i<extracts.length;i++){var ex=extracts[i];if(ex.x<vx-150||ex.x>vx+vw+150||ex.y<vy-150||ex.y>vy+vh+150)continue;
@@ -5700,7 +5757,7 @@ function buildMiniStatic(){
   if(R.map.indoor||R.map.terrain||R.map.prison||R.tut){c.fillStyle=R.map.shaft?'#14170f':R.map.terrain?'#1c1f1b':'#8a9285';solids.forEach(function(s){if(!s.kind)c.fillRect(s.x*k,s.y*k,Math.max(1.3,s.w*k),Math.max(1.3,s.h*k))})}
   solids.forEach(function(s){if(s.kind&&s.vid!=='감방'){c.fillStyle=(s.kind==='water'||s.kind==='river')?'#1d3a52':'#5a5d52';c.fillRect(s.x*k,s.y*k,Math.max(1,s.w*k),Math.max(1,s.h*k))}});
   extracts.forEach(function(e){c.fillStyle='rgba(121,182,101,.4)';c.strokeStyle='#79b665';c.lineWidth=1.5;c.beginPath();c.arc(e.x*k,e.y*k,e.r*k+3,0,TAU);c.fill();c.stroke();c.fillStyle='#b9e0a6';c.font='700 9px monospace';c.textAlign='center';c.fillText(e.sid||e.id,e.x*k,e.y*k+3)});
-  spawns.forEach(function(s,i){c.fillStyle=i===R.spIdx?'#4aa3e0':'#3a4a54';c.beginPath();c.arc(s.x*k,s.y*k,3,0,TAU);c.fill()});
+  spawns.forEach(function(s,i){if(R.mpAll&&i!==R.spIdx)return;c.fillStyle=i===R.spIdx?'#4aa3e0':'#3a4a54';c.beginPath();c.arc(s.x*k,s.y*k,3,0,TAU);c.fill()});
   if(R.hosp){R.hosp.stairs.forEach(function(st){[st.p1,st.p2].forEach(function(p){c.fillStyle='#5fd0a8';c.fillRect(p.x*k-3,p.y*k-3,6,6)})});c.fillStyle='#9fd8c8';c.font='700 10px monospace';c.textAlign='left';c.fillText('1F',6,12);c.fillText('2F',HX2*k+6,12)}
   if(R.pickRoom){var pkr=R.pickRoom;c.strokeStyle=pkr.open?'#79b665':'#e8a33a';c.lineWidth=1.5;c.strokeRect(pkr.x*k-1,pkr.y*k-1,pkr.w*k+2,pkr.h*k+2);c.fillStyle=pkr.open?'#79b665':'#e8a33a';c.font='700 9px monospace';c.textAlign='center';c.fillText('락픽',(pkr.x+pkr.w/2)*k,(pkr.y+pkr.h/2)*k+3)}
   blds.forEach(function(b){if(b.bank){c.strokeStyle='#e8a33a';c.lineWidth=1.5;c.strokeRect(b.x*k-1,b.y*k-1,b.w*k+2,b.h*k+2);c.fillStyle='#e8a33a';c.font='700 9px monospace';c.textAlign='center';c.fillText('은행',(b.x+b.w/2)*k,(b.y+b.h/2)*k+3)}if(!b.vault)return;c.strokeStyle=b.locked?'#e0533f':'#79b665';c.lineWidth=1.5;c.strokeRect(b.x*k-1,b.y*k-1,b.w*k+2,b.h*k+2);c.fillStyle=b.locked?'#e0533f':'#79b665';c.font='700 9px monospace';c.textAlign='center';c.fillText(b.vault,(b.x+b.w/2)*k,(b.y+b.h/2)*k+3)});
@@ -7216,7 +7273,17 @@ function restore(){
   window.__mpOn=false;window.__noPersist=false;try{renderHub()}catch(e){}
 }
 window.MPH={
-  maps:function(){return Object.keys(MAPS).filter(function(k){return !MAPS[k].tut&&!MAPS[k].ally}).map(function(k){return {id:k,name:MAPS[k].name}})},
+  maps:function(){return Object.keys(MAPS).filter(function(k){return !MAPS[k].tut&&!MAPS[k].ally}).map(function(k){var b=MPH.bigMap(MAPS[k]);return {id:k,name:MAPS[k].name,big:b!==MAPS[k],W:b.W,H:b.H}})},
+  /* 멀티 전용 확장 맵: 가로·세로 1.4배(넓이 약 2배). 건물·엄폐물·상자·스캐브 수도 넓이만큼, 시간은 1.25배.
+     좌표가 고정된 실내 맵(지하 연구소·병원)은 구조상 그대로 둔다 */
+  BIG:1.4,
+  bigMap:function(m){
+    if(!m||m.lab||m.hosp||m.tut||m.ally)return m;
+    var f=MPH.BIG,a=f*f,c={};Object.keys(m).forEach(function(k){c[k]=m[k]});
+    c.W=Math.round(m.W*f/20)*20;c.H=Math.round(m.H*f/20)*20;c.mk=a;
+    c.bn=Math.round(m.bn*a);c.cv=Math.round(m.cv*a);c.out=Math.round(m.out*a);c.sm=m.sm*a;c.time=Math.round(m.time*1.25/60)*60;
+    if(m.shaft){c.shG=[5,4];c.radN=7}
+    return c},
   modes:function(){return Object.keys(MODES).map(function(k){return {id:k,name:MODES[k].name}})},
   curMap:function(){return SAVE.map},curMode:function(){return SAVE.mode},
   state:function(){return state},
@@ -7225,9 +7292,11 @@ window.MPH={
     snap=JSON.stringify(SAVE);var pm=SAVE.map,pd=SAVE.mode,orig=Math.random;
     SAVE.map=o.map;if(MODES[o.mode])SAVE.mode=o.mode;
     window.__noPersist=true;window.__mpOn=true;
+    var om=MAPS[o.map];MAPS[o.map]=MPH.bigMap(om);
+    window.__mpCfg={n:Math.max(1,o.n|0),idx:Math.max(0,o.idx|0)};
     Math.random=seedRng(o.seed);window.__mpRs=function(k){Math.random=seedRng((o.seed^Math.imul(k,0x9E3779B1))>>>0)};
-    try{startRaid()}catch(e){window.__mpRs=null;Math.random=orig;SAVE.map=pm;SAVE.mode=pd;restore();throw e}
-    window.__mpRs=null;Math.random=orig;SAVE.map=pm;SAVE.mode=pd;
+    try{startRaid()}catch(e){window.__mpRs=null;window.__mpCfg=null;MAPS[o.map]=om;Math.random=orig;SAVE.map=pm;SAVE.mode=pd;restore();throw e}
+    window.__mpRs=null;window.__mpCfg=null;MAPS[o.map]=om;Math.random=orig;SAVE.map=pm;SAVE.mode=pd;
     if(state!=='raid'){restore();return false}
     MPH.startSigV=MPH.sig();
     return true},
@@ -7424,7 +7493,8 @@ function guestLost(){if(M.host||M.hostGone||M.phase==='idle')return;hostEnded('h
 /* ---------- 게임 시작 ---------- */
 function runGame(o){
   close();
-  var ok=false;try{ok=MPH.start({seed:o.seed,map:o.map,mode:o.mode})}catch(e){ok=false}
+  var pl=o.players||[],idx=0;for(var i=0;i<pl.length;i++)if(pl[i].id===M.sid)idx=i;
+  var ok=false;try{ok=MPH.start({seed:o.seed,map:o.map,mode:o.mode,n:pl.length,idx:idx})}catch(e){ok=false}
   M.seed=o.seed;
   if(!ok){showEnd('출격에 실패했습니다 (메인 화면에서만 시작할 수 있습니다)');return}
   banner('멀티플레이 · 방 '+M.code+' · '+o.players.length+'명 · 시드 '+(o.seed>>>0).toString(16).toUpperCase());
@@ -7442,7 +7512,7 @@ function showEnd(txt){
 }
 
 /* ---------- 화면 ---------- */
-function mapOpts(sel){return MPH.maps().map(function(m){return '<option value="'+m.id+'"'+(m.id===sel?' selected':'')+'>'+esc(m.name)+'</option>'}).join('')}
+function mapOpts(sel){return MPH.maps().map(function(m){return '<option value="'+m.id+'"'+(m.id===sel?' selected':'')+'>'+esc(m.name)+(m.big?' · 확장':' · 기본 크기')+'</option>'}).join('')}
 function modeOpts(sel){return MPH.modes().map(function(m){return '<option value="'+m.id+'"'+(m.id===sel?' selected':'')+'>'+esc(m.name)+'</option>'}).join('')}
 function view(){
   var b=$('mpBox');if(!b||!mod.classList.contains('open'))return;
@@ -7450,7 +7520,7 @@ function view(){
   if(M.phase==='idle'){
     h='<h3>🌐 멀티플레이</h3>';
     if(!u)h+='<div class="note">멀티플레이는 ☁ 로그인 후 이용할 수 있습니다. 메인 화면의 ☁ 버튼으로 먼저 로그인하세요.</div>';
-    h+='<div class="note">1단계 시험판 — 같은 맵·같은 상자·같은 스캐브 배치로 함께 출격합니다. 이 단계의 출격은 보관함에 영향을 주지 않습니다.</div>'+
+    h+='<div class="note">구조 작전지를 뺀 모든 맵에서 함께 출격합니다. 멀티 맵은 가로·세로 1.4배로 커지고(지하 연구소·병원은 구조상 기본 크기), 사람마다 출발 지점과 탈출 지점 2곳이 따로 정해집니다. 시험판이라 출격은 보관함에 영향을 주지 않습니다.</div>'+
       '<label>맵</label><select id="mpMap">'+mapOpts(M.map)+'</select><label>작전 모드</label><select id="mpMode">'+modeOpts(M.mode)+'</select>'+
       '<label>최대 인원 (방장 포함)</label><select id="mpMax">'+[2,3,4,5,6,7,8,10].map(function(n){return '<option'+(n===M.max?' selected':'')+'>'+n+'</option>'}).join('')+'</select>'+
       '<div class="row"><button class="pri" id="mpMake" type="button"'+(M.busy||!u?' disabled':'')+'>'+(M.busy?'만드는 중…':'방 만들기')+'</button></div>'+
