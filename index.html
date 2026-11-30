@@ -26,7 +26,7 @@ window.addEventListener('unhandledrejection',function(e){show('promise: '+(e.rea
 .slotstrip span.thr{border-color:#e8583f;color:#ffb09a;margin-left:8px}
 .slotstrip span.mine{border-color:#e8a33a;color:#f2c880}
 </style></head><body>
-<title>Extract Zero v132</title>
+<title>Extract Zero v133</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>[hidden]{display:none!important}
 .zoomrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px;border:1px solid var(--line);background:var(--panel2)}
@@ -7386,7 +7386,7 @@ function roster(){
   if(!el){el=document.createElement('div');el.id='mpRoster';el.style.cssText='position:fixed;left:10px;top:54px;z-index:8000;pointer-events:none;font:700 11px "Noto Sans KR",sans-serif;background:rgba(10,12,10,.72);border:1px solid #2c332a;padding:5px 8px;color:#cfd3c0;line-height:1.6';document.body.appendChild(el)}
   var now=performance.now();
   el.innerHTML='<div style="color:#9aa293">플레이어</div>'+order.map(function(id){var r=RPL[id],age=r.last?(now-r.last)/1000:null,st;
-    if(r.dead)st='<span style="color:#e0533f">사망</span>';else if(r.gone)st='<span style="color:#79b665">나감/탈출</span>';
+    if(r.dead)st='<span style="color:#e0533f">사망</span>';else if(r.drop)st='<span style="color:#e0533f">연결 끊김</span>';else if(r.gone)st='<span style="color:#79b665">'+(r.ext?'탈출':'나감')+'</span>';
     else if(age==null)st='<span style="color:#e0533f">신호 없음</span>';else if(age>3)st='<span style="color:#e8a33a">신호 '+Math.round(age)+'초 전</span>';
     else st='<span style="color:#79b665">연결됨</span>'+(canSee(r.x,r.y)?' · 보임':' · 시야 밖');
     return '<div><b style="color:'+r.col+'">'+r.name.replace(/[<>&]/g,'')+'</b> '+st+'</div>'}).join('');
@@ -7447,7 +7447,7 @@ window.MPG={
     box.appendChild(d);
     document.getElementById('mpSpecBtn').onclick=specStart;
   },
-  peerGone:function(id){var r=RPL[id];if(!r||r.gone||r.dead)return;r.gone=true;addFeed(r.name+' 연결 끊김','#9aa293')},
+  peerGone:function(id){var r=RPL[id];if(!r||r.gone||r.dead)return;r.gone=true;r.drop=true;addFeed(r.name+' 연결 끊김','#9aa293')},
   recv:function(o){
     if(!o||o.id===me)return;var r=RPL[o.id];if(!r)return;
     r.last=performance.now();
@@ -7465,8 +7465,8 @@ window.MPG={
     }
     else if(o.t==='die'){r.dead=true;if(o.x!=null){r.x=r.tx=o.x;r.y=r.ty=o.y}
       addFeed((o.by?nm(o.by):'환경')+' → '+r.name,o.by===me?'#e8a33a':'#e4e1d3');if(o.by===me&&state==='raid'){toast(r.name+' 처치','#e8a33a')}}
-    else if(o.t==='ext'){r.gone=true;addFeed(r.name+' 탈출','#79b665')}
-    else if(o.t==='gone'){r.gone=true;addFeed(r.name+(o.why==='mia'?' 실종':' 나감'),'#9aa293')}
+    else if(o.t==='ext'){r.gone=true;r.ext=true;addFeed(r.name+' 탈출','#79b665')}
+    else if(o.t==='gone'){r.gone=true;if(o.why==='drop')r.drop=true;addFeed(r.name+(o.why==='mia'?' 실종':' 나감'),'#9aa293')}
   },
   draw:function(c,vx,vy,vw,vh){
     if(R.spec&&R.mpDeadAt){var q=R.mpDeadAt;if(canSee(q.x,q.y)){c.strokeStyle='rgba(224,83,63,.85)';c.lineWidth=3;c.beginPath();c.moveTo(q.x-9,q.y-9);c.lineTo(q.x+9,q.y+9);c.moveTo(q.x+9,q.y-9);c.lineTo(q.x-9,q.y+9);c.stroke();c.fillStyle='#e0533f';c.font='700 11px "Noto Sans KR",sans-serif';c.textAlign='center';c.fillText('나 (사망)',q.x,q.y-18)}}
@@ -7583,7 +7583,7 @@ function hostAccept(sid,d,ref){
     dc.onclose=function(){hostDrop(P)};
   };
   pc.onconnectionstatechange=function(){if(pc.connectionState==='failed'||pc.connectionState==='closed')hostDrop(P);
-    else if(pc.connectionState==='disconnected')setTimeout(function(){if(pc.connectionState==='disconnected')hostDrop(P)},6000)};
+    else if(pc.connectionState==='disconnected')setTimeout(function(){if(pc.connectionState==='disconnected')hostDrop(P)},15000)};
   pc.setRemoteDescription({type:'offer',sdp:d.offer}).then(function(){return pc.createAnswer()}).then(function(a){return pc.setLocalDescription(a)})
    .then(function(){return waitIce(pc,5000)}).then(function(){return ref.update({answer:pc.localDescription.sdp})})
    .catch(function(){hostDrop(P)});
@@ -7640,14 +7640,14 @@ function joinRoom(code){
       dc.onopen=function(){tx(dc,{t:'hello',name:M.name,uid:M.uid})};
       dc.onmessage=function(m){var o;try{o=JSON.parse(m.data)}catch(e){return}guestMsg(o)};
       dc.onclose=function(){guestLost()};
-      pc.onconnectionstatechange=function(){if(pc.connectionState==='failed')guestLost();else if(pc.connectionState==='disconnected')setTimeout(function(){if(pc.connectionState==='disconnected')guestLost()},6000)};
+      pc.onconnectionstatechange=function(){if(pc.connectionState==='failed')guestLost();else if(pc.connectionState==='disconnected')setTimeout(function(){if(pc.connectionState==='disconnected')guestLost()},15000)};
       return pc.createOffer().then(function(o){return pc.setLocalDescription(o)}).then(function(){return waitIce(pc,5000)}).then(function(){
         return sref.set({uid:M.uid,name:M.name,offer:pc.localDescription.sdp,ts:Date.now()})}).then(function(){
         var un=sref.onSnapshot(function(s){var x=s.data();if(!x||got)return;
           if(x.reject){got=true;reset(x.reject==='full'?'방이 가득 찼습니다':'참가가 거절되었습니다');view();return}
           if(x.answer){got=true;pc.setRemoteDescription({type:'answer',sdp:x.answer}).catch(function(){guestLost()})}});
         M.unsubs.push(un);
-        setTimeout(function(){if(M.phase!=='lobby'&&M.pc===pc&&!M.hostGone){reset('연결 시간이 초과되었습니다 (네트워크/방화벽을 확인하세요)');view()}},25000)})
+        setTimeout(function(){if(M.phase==='idle'&&M.pc===pc&&!M.hostGone){reset('연결 시간이 초과되었습니다 (네트워크/방화벽을 확인하세요)');view()}},25000)})
     }).catch(function(er){reset(er&&er.m?er.m:errTxt(er));view()})
   })
 }
