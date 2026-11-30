@@ -5549,6 +5549,7 @@ function updBullets(dt){
 }
 
 /* ============ RENDER ============ */
+var visCacheAt=0;
 function computeVis(){
   var cand=[],i;
   for(i=0;i<solids.length;i++){var r=solids[i];if(r.x>P.x+VIS_R||r.x+r.w<P.x-VIS_R||r.y>P.y+VIS_R||r.y+r.h<P.y-VIS_R||r.riv)continue;cand.push(r)}
@@ -5614,7 +5615,8 @@ function render(){
   var vx=cam.x-vw/2+sxk,vy=cam.y-vh/2+syk;
   ctx.setTransform(z,0,0,z,-vx*z,-vy*z);
   var i,j,now=performance.now()/1000;
-  computeVis();
+  /* 시야 계산은 고비용이므로 매 프레임이 아닌 초당 20회만 갱신 */
+  var visNow=performance.now();if(!visCacheAt||visNow-visCacheAt>=50){computeVis();visCacheAt=visNow}
   /* ground */
   ctx.fillStyle=R.map.g;ctx.fillRect(0,0,W,H);
   for(i=0;i<patches.length;i++){var pt=patches[i];if(pt.x+pt.rx<vx||pt.x-pt.rx>vx+vw||pt.y+pt.ry<vy||pt.y-pt.ry>vy+vh)continue;ctx.fillStyle=pt.c;ctx.beginPath();ctx.ellipse(pt.x,pt.y,pt.rx,pt.ry,0,0,TAU);ctx.fill()}
@@ -7034,11 +7036,16 @@ $('touchChk').addEventListener('change',function(){setTouch(this.checked)});
 })();
 
 /* ============ LOOP ============ */
-var last=0;
+var last=0,hudAt=0,miniAt=0;
 function frame(ts){
   requestAnimationFrame(frame);
   var dt=Math.min(.05,(ts-last)/1000||0);last=ts;
-  tuiFrame();if(state==='raid'&&R&&P&&!TI.pr){update(dt);if(state==='raid'){updateHUD();drawMini();if(TI.on)tuiSync()}}
+  tuiFrame();if(state==='raid'&&R&&P&&!TI.pr){update(dt);if(state==='raid'){
+    /* HUD와 미니맵은 매 프레임 다시 그릴 필요가 없어 갱신 빈도를 제한 */
+    if(ts-hudAt>=100){hudAt=ts;updateHUD()}
+    if(ts-miniAt>=83){miniAt=ts;drawMini()}
+    if(TI.on)tuiSync()
+  }}
   else if(state==='result'&&R&&R.mpAll&&window.MPG&&MPG.isHost()&&MPG.alive().length)MPG.hostSimTick(dt);
   else if(state==='result'&&R&&R.spec&&window.MPG)MPG.specTick(dt);
   render();
