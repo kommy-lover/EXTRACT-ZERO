@@ -480,6 +480,7 @@ body.tm .eq{padding:10px}
         <button type="button" class="btn" id="setBtn">⚙ 설정</button>
         <button type="button" class="btn" id="tutMapBtn">🎯 연습 맵</button>
         <button type="button" class="btn" id="tutBtn">📖 튜토리얼</button>
+        <button type="button" class="btn" id="mpBtn">🌐 멀티플레이</button>
         
       </header>
       <section class="ctrl">
@@ -1820,7 +1821,7 @@ function genItem(r,inCrate){
     /* 상자 탄약은 원래 뽑힌 등급을 유지하고, 30% 확률로 출격 시 가져간 탄종으로 바꿉니다. */
     /* 특수탄(sp)은 기본 탄약 후보에서 제외하지만, 직접 가져온 탄종이면 대체 탄약으로 나올 수 있습니다. */
     var cal=wpick(Object.keys(CAL).filter(function(k){return !CAL[k].sp}).map(function(k){return [k,CAL[k].hv?1:3]}));
-    if(inCrate&&R&&R.myAmmo&&R.myAmmo.length&&Math.random()<.3)cal=pick(R.myAmmo).cal;
+    var mpR3=Math.random(),mpR4=Math.random();if(!window.__mpOn&&inCrate&&R&&R.myAmmo&&R.myAmmo.length&&mpR3<.3)cal=R.myAmmo[(mpR4*R.myAmmo.length)|0].cal;
     if(isGL(cal))return {k:'ammo',cal:cal,c:glC(r),n:ri(1,3)};
     return {k:'ammo',cal:cal,c:r,n:amN(cal)}}
   if(cat==='med'){var id=pick(MED_POOL[r]);return {k:'med',id:id,n:(id==='bandage'||id==='gauze')?ri(1,2):1}}
@@ -5127,7 +5128,7 @@ function startRaid(){
   if(tutI>=0){tutI=-1;tutClear();$('tutCard').hidden=true}if($('tutAsk'))$('tutAsk').hidden=true;
   fixLD();
   var m=MODES[SAVE.mode]||MODES.n;
-  if(ldValue()<m.minVal){hubMsg('['+m.name+'] 최소 장비 가치 ₩'+fmt(m.minVal)+' 이상이 필요합니다','#e0533f');return}
+  if(ldValue()<m.minVal&&!window.__mpOn){hubMsg('['+m.name+'] 최소 장비 가치 ₩'+fmt(m.minVal)+' 이상이 필요합니다','#e0533f');return}
   if(ldUsed()>ldCap()){hubMsg('가방 슬롯을 초과했습니다','#e0533f');return}
   saveLD();
   var mp=MAPS[SAVE.map]||MAPS.o;W=mp.W;H=mp.H;MF=Math.hypot(W,H)/Math.hypot(3600,2800);
@@ -5135,8 +5136,10 @@ function startRaid(){
   R={time:mp.time,total:mp.time,start:performance.now(),spIdx:0,near:null,visPoly:[],cand:[],mode:m,map:mp,clock:0,alarm:{t:0,x:0,y:0,cd:0},bliz:{on:false,next:90,end:0,k:0},bz:1,bk:1,capKeys:[],safeKeys:[],mines:[],mineZ:[],radZ:[],rl:0,mdef:0,pt:0};
   R.myAmmo=calcMyAmmo();sneakOn=false;
   genMap();NAV=null;if(mp.ally||mp.lab)navBuild();
+  if(window.__mpRs)window.__mpRs(1);
   P=newPlayer(spawns[R.spIdx]);
   if(mp.ally)initAlly();
+  if(window.__mpRs)window.__mpRs(2);
   persist();
   bullets=[];parts=[];floaters=[];ghosts=[];blasts=[];scavs=[];thrown=[];thrZ=[];covW=[];drones=[];scouts=[];cdrones=[];clusQ=[];thrCdT=0;lootC=null;txtCache={};prints=[];VIS_R=VIS_BASE;
   var n=0;
@@ -7202,7 +7205,290 @@ function isDefaultSetup(){return !SAVE.tut&&!(SAVE.raids>0)&&!(SAVE.ext>0)&&!(SA
 tuiBuild();applyTouchUI();if(freshLD)defaultLD();resize();renderHub();
 if(isDefaultSetup())$('tutAsk').hidden=false;
 requestAnimationFrame(frame);if(window.__lsFallback)hubMsg("이 뷰어에서는 저장이 막혀 있어 닫으면 진행이 사라집니다 (Chrome으로 열면 저장됩니다)","#e8a33a");
+
+/* ===== v129: 멀티플레이 1단계 훅 — 같은 시드로 출격, 끝나면 저장 원상복구(1단계는 시험용이라 보관함에 영향 없음) ===== */
+(function(){
+var snap=null;
+function seedRng(a){a=a>>>0;return function(){a=(a+0x6D2B79F5)>>>0;var t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
+function restore(){
+  if(!snap)return;var o=JSON.parse(snap);snap=null;
+  Object.keys(SAVE).forEach(function(k){delete SAVE[k]});Object.keys(o).forEach(function(k){SAVE[k]=o[k]});
+  window.__mpOn=false;window.__noPersist=false;try{renderHub()}catch(e){}
+}
+window.MPH={
+  maps:function(){return Object.keys(MAPS).filter(function(k){return !MAPS[k].tut&&!MAPS[k].ally}).map(function(k){return {id:k,name:MAPS[k].name}})},
+  modes:function(){return Object.keys(MODES).map(function(k){return {id:k,name:MODES[k].name}})},
+  curMap:function(){return SAVE.map},curMode:function(){return SAVE.mode},
+  state:function(){return state},
+  start:function(o){
+    if(state!=='menu'||!MAPS[o.map])return false;
+    snap=JSON.stringify(SAVE);var pm=SAVE.map,pd=SAVE.mode,orig=Math.random;
+    SAVE.map=o.map;if(MODES[o.mode])SAVE.mode=o.mode;
+    window.__noPersist=true;window.__mpOn=true;
+    Math.random=seedRng(o.seed);window.__mpRs=function(k){Math.random=seedRng((o.seed^Math.imul(k,0x9E3779B1))>>>0)};
+    try{startRaid()}catch(e){window.__mpRs=null;Math.random=orig;SAVE.map=pm;SAVE.mode=pd;restore();throw e}
+    window.__mpRs=null;Math.random=orig;SAVE.map=pm;SAVE.mode=pd;
+    if(state!=='raid'){restore();return false}
+    MPH.startSigV=MPH.sig();
+    return true},
+  abort:function(){if(state==='raid'){try{endRaid('mia')}catch(e){}}},
+  seedProbe:function(seed,map,mode){ /* 테스트용: 같은 시드로 상자 내용 요약 */
+    var ok=MPH.start({seed:seed,map:map,mode:mode});if(!ok)return null;
+    return MPH.sig()},
+  raw:function(){return conts.map(function(c){return [Math.round(c.x),Math.round(c.y),c.tier,c.name,c.items.map(function(i){return i.k+(i.name||i.id||i.cal||'')+(i.n||'')}).join(',')]})},
+  sig:function(){
+    var sig=JSON.stringify(conts.map(function(c){return [Math.round(c.x),Math.round(c.y),c.tier,c.items.length,c.items.map(function(i){return i.k+(i.name||i.id||i.cal||'')+(i.n||'')}).join(',')]}))+'|'+JSON.stringify(scavs.map(function(c){return [Math.round(c.x),Math.round(c.y),c.tier||0]}));
+    var h=0,hc=0,k=sig.indexOf('|[[');for(var i=0;i<sig.length;i++){h=(h*31+sig.charCodeAt(i))|0;if(i<k)hc=(hc*31+sig.charCodeAt(i))|0}
+    return {h:h,hc:hc,conts:conts.length,scavs:scavs.length}},
+  forceReset:function(){state='menu';$('result').hidden=true;$('hud').hidden=true;$('menu').hidden=false;R=null;P=null;restore()}
+};
+setInterval(function(){if(snap&&state==='menu')restore()},700);
+})();
 window.__xz={get SAVE(){return SAVE},renderHub:renderHub,stashAdd:stashAdd,mineItem:mineItem,matItem:matItem,barrHit:barrHit,barrBlast:barrBlast,get bullets(){return bullets},defuseMine:defuseMine,doRepairBarr:doRepairBarr,doCraftBarr:doCraftBarr,barrHubHtml:barrHubHtml,get cam(){return cam},get SC(){return SC},get CW(){return CW},get CH(){return CH},startTutorialRaid:startTutorialRaid,get TP(){return TP},TPS:TPS,startRaid:startRaid,update:update,render:render,updateHUD:updateHUD,drawMini:drawMini,get P(){return P},get scavs(){return scavs},get conts(){return conts},get R(){return R},get state(){return state},keys:keys,mouse:mouse,openLoot:openLoot,autoLoot:autoLoot,invClick:invClick,endRaid:endRaid,takeLoot:takeLoot,renderInv:renderInv,renderLoot:renderLoot,quickHeal:quickHeal,WEAP:WEAP,shopList:shopList,itemInfo:itemInfo,startReload:startReload,fire:fire,cycleAmmo:cycleAmmo,extracts:function(){return extracts},prints:function(){return prints},alarms:function(){return alarms},solids:function(){return solids},tryUnlock:tryUnlock,triggerAlarm:triggerAlarm,killScav:killScav,getVis:function(){return VIS_R},gasZ:function(){return gasZ},startHeal:startHeal,allies:function(){return R&&R.allies},reviveAlly:reviveAlly,tryAllyRescue:tryAllyRescue,hitAlly:hitAlly,allyMed:allyMed};
+})();
+</script>
+<script>
+/* ===== v129: 멀티플레이 1단계 — 방 생성 · 6자리 코드 · 참가 · 대기실 · 시작 · 시드 공유 =====
+   연결: WebRTC DataChannel (방장 = 스타의 중심). 시그널링: Firestore rooms/{code}/sig/{sid}.
+   방장이 나가면 모두 종료(결정 사항). 전투·스캐브·보관함 연동은 이후 단계. */
+(function(){
+'use strict';
+var AL='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+var ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]};
+var MAXP_DEF=6,TTL=12*36e5;
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+var M={phase:'idle',code:'',host:false,sid:'',name:'',uid:'',max:MAXP_DEF,map:'o',mode:'n',players:[],peers:{},unsubs:[],pc:null,dc:null,err:'',busy:false,seed:0,hostGone:false};
+
+/* ---------- 스타일 + 모달 ---------- */
+var css=document.createElement('style');
+css.textContent='#mpMod{position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:16px}#mpMod.open{display:flex}'+
+'#mpBox{width:min(400px,100%);max-height:100%;overflow:auto;background:#161a15;border:1px solid #4a5246;padding:16px;color:#e4e1d3;font:400 13px/1.5 "Noto Sans KR",sans-serif}'+
+'#mpBox h3{margin:0 0 10px;font:900 18px/1.2 "Noto Sans KR",sans-serif}#mpBox .note{color:#9aa293;font-size:12px;margin:6px 0}#mpBox .msg{color:#ff9a86;min-height:18px;font-size:12px;margin:6px 0}'+
+'#mpBox .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}#mpBox .row>*{flex:1}#mpBox button,#mpBox select,#mpBox input{font:700 13px "Noto Sans KR",sans-serif;padding:9px 10px;border-radius:2px;border:1px solid #4a5246;background:#1d231c;color:#cfe3c4}'+
+'#mpBox button{cursor:pointer}#mpBox button.pri{background:#79b665;color:#10130f;border-color:#79b665}#mpBox button:disabled{opacity:.45;cursor:default}'+
+'#mpBox input{width:100%;box-sizing:border-box;text-transform:uppercase;letter-spacing:.35em;text-align:center;font-size:20px}'+
+'#mpCode{font:900 34px/1.1 monospace;letter-spacing:.3em;text-align:center;padding:10px 0;color:#9fe08a;user-select:all}'+
+'#mpBox .pl{display:flex;justify-content:space-between;padding:6px 8px;border:1px solid #2c332a;margin-top:4px;background:#12160f}#mpBox .pl b{color:#cfe3c4}#mpBox .pl i{color:#e8a33a;font-style:normal;font-size:11px}'+
+'#mpBox label{display:block;font-size:11px;color:#9aa293;margin:8px 0 3px}';
+document.head.appendChild(css);
+var mod=document.createElement('div');mod.id='mpMod';mod.innerHTML='<div id="mpBox"></div>';document.body.appendChild(mod);
+['keydown','keyup','keypress'].forEach(function(t){mod.addEventListener(t,function(e){e.stopPropagation()})});
+mod.addEventListener('pointerdown',function(e){if(e.target===mod&&M.phase==='idle')close()});
+function open(){mod.classList.add('open');view()}
+function close(){mod.classList.remove('open')}
+
+/* ---------- Firebase 접근 ---------- */
+function fbReady(){return window.firebase&&firebase.apps&&firebase.apps.length}
+function waitFb(cb){var n=0;(function t(){if(fbReady())return cb(null);if(++n>50)return cb(new Error('nofb'));setTimeout(t,200)})()}
+function me(){try{return firebase.auth().currentUser}catch(e){return null}}
+function db(){return firebase.firestore()}
+function nameOf(u){return u&&u.email?u.email.replace('@extractzero.game',''):'player'}
+function rcode(){var s='';for(var i=0;i<6;i++)s+=AL.charAt(Math.floor(Math.random()*AL.length));return s}
+function errTxt(e){var c=e&&e.code||'';if(c==='permission-denied')return '서버 규칙에 rooms 가 없습니다 (firestore.rules 를 게시하세요)';return '오류: '+(c||(e&&e.message)||'알 수 없음')}
+function waitIce(pc,ms){return new Promise(function(res){if(pc.iceGatheringState==='complete')return res();var d=false;function f(){if(d)return;d=true;res()}
+  pc.addEventListener('icegatheringstatechange',function(){if(pc.iceGatheringState==='complete')f()});setTimeout(f,ms||5000)})}
+function tx(dc,o){try{if(dc&&dc.readyState==='open')dc.send(JSON.stringify(o));return true}catch(e){return false}}
+
+/* ---------- 정리 ---------- */
+function unsubAll(){M.unsubs.forEach(function(u){try{u()}catch(e){}});M.unsubs=[]}
+function reset(msg){
+  unsubAll();
+  Object.keys(M.peers).forEach(function(k){try{M.peers[k].dc.close()}catch(e){}try{M.peers[k].pc.close()}catch(e){}});
+  try{if(M.dc)M.dc.close()}catch(e){}try{if(M.pc)M.pc.close()}catch(e){}
+  M.phase='idle';M.code='';M.host=false;M.players=[];M.peers={};M.pc=null;M.dc=null;M.busy=false;M.hostGone=false;M.err=msg||'';
+}
+function leave(){
+  if(M.host&&M.code&&fbReady()){
+    var c=M.code;Object.keys(M.peers).forEach(function(k){tx(M.peers[k].dc,{t:'end',why:'host-left'})});
+    try{db().collection('rooms').doc(c).collection('sig').get().then(function(q){q.forEach(function(d){d.ref.delete().catch(function(){})})}).catch(function(){})}catch(e){}
+    try{db().collection('rooms').doc(c).delete().catch(function(){})}catch(e){}
+  }
+  reset('');view();
+}
+window.addEventListener('beforeunload',function(){if(M.phase!=='idle'){if(M.host){Object.keys(M.peers).forEach(function(k){tx(M.peers[k].dc,{t:'end',why:'host-left'})});try{db().collection('rooms').doc(M.code).delete()}catch(e){}}else{tx(M.dc,{t:'bye'})}}});
+
+/* ---------- 방장 ---------- */
+function publicPlayers(){return M.players.map(function(p){return {id:p.id,name:p.name,host:!!p.host}})}
+function bcast(){var o={t:'lobby',players:publicPlayers(),max:M.max,map:M.map,mode:M.mode,host:M.sid};Object.keys(M.peers).forEach(function(k){if(M.peers[k].ready)tx(M.peers[k].dc,o)});view()}
+function uniqueName(n){var base=n,i=2,ex=function(x){return M.players.some(function(p){return p.name===x})};while(ex(n))n=base+'#'+(i++);return n}
+function createRoom(){
+  if(M.busy)return;M.busy=true;M.err='';view();
+  waitFb(function(e){
+    var u=me();if(e||!u){M.busy=false;M.err=e?'서버 연결을 기다리는 중입니다. 잠시 후 다시 시도하세요':'☁ 로그인이 필요합니다';return view()}
+    M.uid=u.uid;M.name=nameOf(u);M.sid='h'+Date.now().toString(36);
+    var tries=0;
+    (function attempt(){
+      var code=rcode();
+      db().collection('rooms').doc(code).set({host:u.uid,hostName:M.name,max:M.max,state:'lobby',map:M.map,mode:M.mode,ts:Date.now()}).then(function(){
+        M.code=code;M.host=true;M.phase='lobby';M.busy=false;
+        M.players=[{id:M.sid,name:M.name,host:true}];
+        var un=db().collection('rooms').doc(code).collection('sig').onSnapshot(function(snap){
+          snap.docChanges().forEach(function(ch){if(ch.type==='removed')return;var d=ch.doc.data();if(d&&d.offer&&!d.answer&&!d.reject&&!M.peers[ch.doc.id])hostAccept(ch.doc.id,d,ch.doc.ref)})
+        },function(er){M.err=errTxt(er);view()});
+        M.unsubs.push(un);view()
+      }).catch(function(er){
+        if(er&&er.code==='permission-denied'&&++tries<6)return attempt();
+        M.busy=false;M.err=errTxt(er);view()})
+    })()
+  })
+}
+function updRoom(o){try{db().collection('rooms').doc(M.code).update(o).catch(function(){})}catch(e){}}
+function hostAccept(sid,d,ref){
+  if(M.players.length+Object.keys(M.peers).filter(function(k){return !M.peers[k].ready}).length>=M.max){ref.update({reject:'full'}).catch(function(){});return}
+  var pc=new RTCPeerConnection(ICE),P={pc:pc,dc:null,ready:false,sid:sid};M.peers[sid]=P;
+  pc.ondatachannel=function(ev){
+    var dc=ev.channel;P.dc=dc;
+    dc.onmessage=function(m){var o;try{o=JSON.parse(m.data)}catch(e){return}hostMsg(P,o)};
+    dc.onclose=function(){hostDrop(P)};
+  };
+  pc.onconnectionstatechange=function(){if(pc.connectionState==='failed'||pc.connectionState==='closed')hostDrop(P);
+    else if(pc.connectionState==='disconnected')setTimeout(function(){if(pc.connectionState==='disconnected')hostDrop(P)},6000)};
+  pc.setRemoteDescription({type:'offer',sdp:d.offer}).then(function(){return pc.createAnswer()}).then(function(a){return pc.setLocalDescription(a)})
+   .then(function(){return waitIce(pc,5000)}).then(function(){return ref.update({answer:pc.localDescription.sdp})})
+   .catch(function(){hostDrop(P)});
+  setTimeout(function(){if(M.peers[sid]===P&&!P.ready)hostDrop(P)},25000);
+}
+function hostMsg(P,o){
+  if(o.t==='hello'&&!P.ready){
+    if(M.phase!=='lobby'){tx(P.dc,{t:'end',why:'started'});return}
+    if(M.players.length>=M.max){tx(P.dc,{t:'end',why:'full'});return}
+    P.ready=true;P.uid=String(o.uid||'');P.name=uniqueName(String(o.name||'player').slice(0,20));
+    M.players.push({id:P.sid,name:P.name,host:false});
+    tx(P.dc,{t:'welcome',id:P.sid,name:P.name});bcast();
+    try{db().collection('rooms').doc(M.code).collection('sig').doc(P.sid).delete().catch(function(){})}catch(e){}
+  }else if(o.t==='bye'){hostDrop(P)}
+}
+function hostDrop(P){
+  if(M.peers[P.sid]!==P)return;delete M.peers[P.sid];
+  try{P.dc&&P.dc.close()}catch(e){}try{P.pc.close()}catch(e){}
+  var was=M.players.some(function(p){return p.id===P.sid});
+  M.players=M.players.filter(function(p){return p.id!==P.sid});
+  try{db().collection('rooms').doc(M.code).collection('sig').doc(P.sid).delete().catch(function(){})}catch(e){}
+  if(was)bcast();else view();
+}
+function hostStart(){
+  if(!M.host||M.phase!=='lobby')return;
+  var seed=(Math.random()*4294967296)>>>0;
+  var o={t:'start',seed:seed,map:M.map,mode:M.mode,players:publicPlayers()};
+  M.phase='playing';updRoom({state:'playing'});
+  Object.keys(M.peers).forEach(function(k){if(M.peers[k].ready)tx(M.peers[k].dc,o)});
+  runGame(o);
+}
+
+/* ---------- 참가자 ---------- */
+function joinRoom(code){
+  if(M.busy)return;code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(code.length!==6){M.err='6자리 방 코드를 입력하세요';return view()}
+  M.busy=true;M.err='';view();
+  waitFb(function(e){
+    var u=me();if(e||!u){M.busy=false;M.err=e?'서버 연결을 기다리는 중입니다. 잠시 후 다시 시도하세요':'☁ 로그인이 필요합니다';return view()}
+    M.uid=u.uid;M.name=nameOf(u);M.sid='g'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);
+    var rref=db().collection('rooms').doc(code);
+    rref.get().then(function(d){
+      if(!d.exists)throw {m:'방을 찾을 수 없습니다'};
+      var r=d.data();
+      if(r.state!=='lobby')throw {m:'이미 시작된 방입니다'};
+      if(Date.now()-(r.ts||0)>TTL)throw {m:'만료된 방입니다'};
+      M.max=r.max||MAXP_DEF;M.map=r.map;M.mode=r.mode;
+      var pc=new RTCPeerConnection(ICE),dc=pc.createDataChannel('g',{ordered:true});M.pc=pc;M.dc=dc;M.code=code;
+      var sref=rref.collection('sig').doc(M.sid),got=false;
+      dc.onopen=function(){tx(dc,{t:'hello',name:M.name,uid:M.uid})};
+      dc.onmessage=function(m){var o;try{o=JSON.parse(m.data)}catch(e){return}guestMsg(o)};
+      dc.onclose=function(){guestLost()};
+      pc.onconnectionstatechange=function(){if(pc.connectionState==='failed')guestLost();else if(pc.connectionState==='disconnected')setTimeout(function(){if(pc.connectionState==='disconnected')guestLost()},6000)};
+      return pc.createOffer().then(function(o){return pc.setLocalDescription(o)}).then(function(){return waitIce(pc,5000)}).then(function(){
+        return sref.set({uid:M.uid,name:M.name,offer:pc.localDescription.sdp,ts:Date.now()})}).then(function(){
+        var un=sref.onSnapshot(function(s){var x=s.data();if(!x||got)return;
+          if(x.reject){got=true;reset(x.reject==='full'?'방이 가득 찼습니다':'참가가 거절되었습니다');view();return}
+          if(x.answer){got=true;pc.setRemoteDescription({type:'answer',sdp:x.answer}).catch(function(){guestLost()})}});
+        M.unsubs.push(un);
+        setTimeout(function(){if(M.phase!=='lobby'&&M.pc===pc&&!M.hostGone){reset('연결 시간이 초과되었습니다 (네트워크/방화벽을 확인하세요)');view()}},25000)})
+    }).catch(function(er){reset(er&&er.m?er.m:errTxt(er));view()})
+  })
+}
+function guestMsg(o){
+  if(o.t==='welcome'){M.phase='lobby';M.busy=false;M.sid=o.id;M.name=o.name;unsubAll();view()}
+  else if(o.t==='lobby'){M.players=o.players||[];M.max=o.max;M.map=o.map;M.mode=o.mode;view()}
+  else if(o.t==='start'){M.phase='playing';runGame(o)}
+  else if(o.t==='end'){hostEnded(o.why)}
+}
+function hostEnded(why){
+  M.hostGone=true;
+  var inGame=M.phase==='playing';
+  var txt=why==='full'?'방이 가득 찼습니다':why==='started'?'이미 시작된 방입니다':'방장이 나가 게임이 종료되었습니다';
+  if(inGame){showEnd(txt)}else{reset(txt);view()}
+}
+function guestLost(){if(M.host||M.hostGone||M.phase==='idle')return;hostEnded('host-left')}
+
+/* ---------- 게임 시작 ---------- */
+function runGame(o){
+  close();
+  var ok=false;try{ok=MPH.start({seed:o.seed,map:o.map,mode:o.mode})}catch(e){ok=false}
+  M.seed=o.seed;
+  if(!ok){showEnd('출격에 실패했습니다 (메인 화면에서만 시작할 수 있습니다)');return}
+  banner('멀티플레이 · 방 '+M.code+' · '+o.players.length+'명 · 시드 '+(o.seed>>>0).toString(16).toUpperCase());
+}
+function banner(t){
+  var b=$('mpBanner');if(!b){b=document.createElement('div');b.id='mpBanner';b.style.cssText='position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:9000;background:rgba(16,19,15,.82);border:1px solid #4a5246;color:#9fe08a;font:700 11px "Noto Sans KR",sans-serif;padding:4px 10px;pointer-events:none';document.body.appendChild(b)}
+  b.textContent=t;b.hidden=false;setTimeout(function(){if(b)b.hidden=true},6000)}
+function showEnd(txt){
+  try{MPH.abort()}catch(e){}
+  var e=$('mpEnd');if(e)e.remove();
+  e=document.createElement('div');e.id='mpEnd';e.style.cssText='position:fixed;inset:0;z-index:99997;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:16px';
+  e.innerHTML='<div style="background:#161a15;border:1px solid #4a5246;padding:18px;color:#e4e1d3;font:700 14px/1.5 \'Noto Sans KR\',sans-serif;text-align:center;max-width:340px">'+esc(txt)+'<div style="margin-top:14px"><button id="mpEndOk" type="button" style="font:700 13px \'Noto Sans KR\',sans-serif;padding:9px 18px;border:1px solid #79b665;background:#79b665;color:#10130f;cursor:pointer">확인</button></div></div>';
+  document.body.appendChild(e);
+  $('mpEndOk').onclick=function(){e.remove();reset('');try{if(MPH.state()!=='menu')MPH.forceReset()}catch(x){}};
+}
+
+/* ---------- 화면 ---------- */
+function mapOpts(sel){return MPH.maps().map(function(m){return '<option value="'+m.id+'"'+(m.id===sel?' selected':'')+'>'+esc(m.name)+'</option>'}).join('')}
+function modeOpts(sel){return MPH.modes().map(function(m){return '<option value="'+m.id+'"'+(m.id===sel?' selected':'')+'>'+esc(m.name)+'</option>'}).join('')}
+function view(){
+  var b=$('mpBox');if(!b||!mod.classList.contains('open'))return;
+  var h='',u=me();
+  if(M.phase==='idle'){
+    h='<h3>🌐 멀티플레이</h3>';
+    if(!u)h+='<div class="note">멀티플레이는 ☁ 로그인 후 이용할 수 있습니다. 메인 화면의 ☁ 버튼으로 먼저 로그인하세요.</div>';
+    h+='<div class="note">1단계 시험판 — 같은 맵·같은 상자·같은 스캐브 배치로 함께 출격합니다. 이 단계의 출격은 보관함에 영향을 주지 않습니다.</div>'+
+      '<label>맵</label><select id="mpMap">'+mapOpts(M.map)+'</select><label>작전 모드</label><select id="mpMode">'+modeOpts(M.mode)+'</select>'+
+      '<label>최대 인원 (방장 포함)</label><select id="mpMax">'+[2,3,4,5,6,7,8,10].map(function(n){return '<option'+(n===M.max?' selected':'')+'>'+n+'</option>'}).join('')+'</select>'+
+      '<div class="row"><button class="pri" id="mpMake" type="button"'+(M.busy||!u?' disabled':'')+'>'+(M.busy?'만드는 중…':'방 만들기')+'</button></div>'+
+      '<label>방 코드로 참가</label><input id="mpIn" maxlength="6" placeholder="ABC123" autocomplete="off">'+
+      '<div class="row"><button id="mpJoin" type="button"'+(M.busy||!u?' disabled':'')+'>'+(M.busy?'연결 중…':'참가')+'</button></div>';
+    h+='<div class="msg">'+esc(M.err)+'</div><div class="row"><button id="mpClose" type="button">닫기</button></div>';
+  }else{
+    var isH=M.host,pl=M.players;
+    h='<h3>대기실</h3><div class="note">방 코드를 친구에게 알려 주세요</div><div id="mpCode">'+esc(M.code)+'</div>'+
+      '<div class="note">참가자 '+pl.length+' / '+M.max+'</div>'+
+      pl.map(function(p){return '<div class="pl"><b>'+esc(p.name)+(p.id===M.sid?' (나)':'')+'</b>'+(p.host?'<i>방장</i>':'')+'</div>'}).join('');
+    if(isH){
+      h+='<label>맵</label><select id="mpMap"'+(M.phase!=='lobby'?' disabled':'')+'>'+mapOpts(M.map)+'</select><label>작전 모드</label><select id="mpMode"'+(M.phase!=='lobby'?' disabled':'')+'>'+modeOpts(M.mode)+'</select>';
+      h+='<div class="row"><button class="pri" id="mpStart" type="button"'+(M.phase!=='lobby'?' disabled':'')+'>'+(pl.length<2?'혼자 시작 (시험용)':'게임 시작')+'</button></div>';
+    }else{
+      var mn=(MPH.maps().filter(function(m){return m.id===M.map})[0]||{}).name||M.map,mo=(MPH.modes().filter(function(m){return m.id===M.mode})[0]||{}).name||M.mode;
+      h+='<div class="note">맵: <b>'+esc(mn)+'</b> · 모드: <b>'+esc(mo)+'</b></div><div class="note">방장이 시작하기를 기다리는 중…</div>';
+    }
+    if(M.phase==='playing')h+='<div class="note">진행 중인 방입니다.</div>';
+    h+='<div class="msg">'+esc(M.err)+'</div><div class="row"><button id="mpLeave" type="button">'+(isH?'방 닫기 (모두 종료)':'방 나가기')+'</button><button id="mpClose" type="button">숨기기</button></div>';
+  }
+  b.innerHTML=h;
+  var g=function(id){return $(id)};
+  if(g('mpMap'))g('mpMap').onchange=function(){M.map=this.value;if(M.host&&M.phase==='lobby'){updRoom({map:M.map});bcast()}};
+  if(g('mpMode'))g('mpMode').onchange=function(){M.mode=this.value;if(M.host&&M.phase==='lobby'){updRoom({mode:M.mode});bcast()}};
+  if(g('mpMax'))g('mpMax').onchange=function(){M.max=+this.value};
+  if(g('mpMake'))g('mpMake').onclick=createRoom;
+  if(g('mpJoin'))g('mpJoin').onclick=function(){joinRoom(g('mpIn').value)};
+  if(g('mpIn'))g('mpIn').onkeydown=function(e){if(e.key==='Enter')joinRoom(this.value)};
+  if(g('mpStart'))g('mpStart').onclick=hostStart;
+  if(g('mpLeave'))g('mpLeave').onclick=leave;
+  if(g('mpClose'))g('mpClose').onclick=close;
+}
+
+/* ---------- 연결 ---------- */
+M.map=MPH.curMap();M.mode=MPH.curMode();
+$('mpBtn').addEventListener('click',function(){if(MPH.state()==='menu'||M.phase!=='idle')open()});
+window.MPX={M:M,open:open,createRoom:createRoom,joinRoom:joinRoom,hostStart:hostStart,leave:leave,view:view};
 })();
 </script>
 
