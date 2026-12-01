@@ -26,7 +26,7 @@ window.addEventListener('unhandledrejection',function(e){show('promise: '+(e.rea
 .slotstrip span.thr{border-color:#e8583f;color:#ffb09a;margin-left:8px}
 .slotstrip span.mine{border-color:#e8a33a;color:#f2c880}
 </style></head><body>
-<title>Extract Zero v157</title>
+<title>Extract Zero v166</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>[hidden]{display:none!important}
 .zoomrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px;border:1px solid var(--line);background:var(--panel2)}
@@ -1231,11 +1231,12 @@ var CAL={
   c762:{name:'7.62×51',dmg:40,step:2.5,pel:1,rv:1.4},
   g12:{name:'12게이지',dmg:10,step:1.5,pel:7,rv:3},
   a50:{name:'.50 AE',dmg:48,step:3,pel:1,rv:2},
-  c9:{name:'9×19',dmg:20,step:1.5,pel:1,rv:.6},
+  c9:{name:'9×19',dmg:20,step:1.5,pel:1,rv:.1},
   c45:{name:'.45 ACP',dmg:28,step:2,pel:1,rv:.8},
   c545:{name:'5.45×39',dmg:28,step:2,pel:1,rv:1},
   /* 신규 일반 탄종 */
-  c22:{name:'.22 LR',dmg:16,step:1.6,pel:1,rv:.3,q:.5},
+  ccheap:{name:'저가 공용탄',dmg:13,step:1.2,pel:1,rv:.02,q:.5,note:'저가형 장비 전용'},
+  c22:{name:'.22 LR',dmg:16,step:1.6,pel:1,rv:.05,q:.5},
   c357:{name:'.357 매그넘',dmg:36,step:2.4,pel:1,rv:.9},
   c44:{name:'.44 매그넘',dmg:46,step:2.8,pel:1,rv:1.2},
   c68:{name:'6.8×51',dmg:44,step:2.8,pel:1,rv:1.6},
@@ -1277,6 +1278,12 @@ var CAL={
 var AMMO_PRICE_MULT=17.5; /* 모든 탄약 가격 배율 (탄 1발 가치 = 등급별 기본값 × 탄종 배율 rv × 이 값). 17.5 → 6급 rv1 탄 가치 5,600 · 상점가 7,000 */
 var ROUND_VAL=[0,6,14,32,70,150,320].map(function(v){return v*AMMO_PRICE_MULT});
 var WEAP={
+  slingshot:{name:'새총',short:'새총',cal:'c22',mag:1,delay:.3,auto:false,spread:.008,rec:.006,reload:.5,speed:760,mul:.48,rar:1,range:360,noise:100,val:300,len:17,sec:true,free:true,special:'rubber',ignoreArmor:true,snd:[3000,.035]},
+  stone:{name:'돌팔매',short:'돌팔매',cal:'c22',mag:1,delay:.72,auto:false,spread:.045,rec:.002,reload:.5,speed:520,mul:.28,rar:1,range:240,noise:25,val:80,len:10,sec:true,free:true,special:'heavy',snd:[700,.025]},
+  pipe22:{name:'사제 단발총',short:'단발총',cal:'ccheap',mag:1,delay:.68,auto:false,spread:.055,rec:.018,reload:1.1,speed:700,mul:.62,rar:1,range:300,noise:500,val:180,len:15,sec:true,snd:[900,.09]},
+  airgun:{name:'중고 공기총',short:'공기총',cal:'ccheap',mag:5,delay:.42,auto:false,spread:.035,rec:.004,reload:1.4,speed:680,mul:.42,rar:1,range:390,noise:90,val:240,len:22,snd:[1200,.035]},
+  zip9:{name:'조립식 권총',short:'조립권총',cal:'ccheap',mag:1,delay:.75,auto:false,spread:.065,rec:.025,reload:1.2,speed:720,mul:.52,rar:1,range:280,noise:600,val:220,len:14,sec:true,snd:[850,.1]},
+  nailer:{name:'전동 못총',short:'못총',cal:'ccheap',mag:8,delay:.3,auto:false,spread:.05,rec:.003,reload:1.8,speed:600,mul:.3,rar:1,range:260,noise:130,val:350,len:18,sec:true,snd:[1600,.025]},
   ar:{name:'AR-5 돌격소총',short:'AR',cal:'c556',mag:30,delay:.092,auto:true,spread:.032,rec:.0055,reload:2.2,speed:1100,mul:1,rar:3,range:1100,noise:950,val:9000,len:26},
   m14:{name:'M14',short:'M14',cal:'c762',mag:20,delay:.15,auto:false,spread:.018,rec:.009,reload:2.6,speed:1250,mul:1,rar:4,range:1250,noise:1050,val:16000,len:28},
   dmr:{name:'DMR 정밀소총',short:'DMR',cal:'c762',mag:10,delay:.34,auto:false,spread:.002,rec:.004,reload:3,speed:1550,mul:1.2,rar:5,range:1600,noise:1150,val:34000,len:32},
@@ -1525,8 +1532,12 @@ var MEDNAMES=['powM','catM','frostM','cuffM','sealM','uraM','rageA','bladeP','fi
 var MCAT=[['heal','회복','#79b665'],['cure','해독·정화','#4fd1c5'],['guard','방호제','#e8a33a'],['up','방어구 강화','#a566e0'],['buff','능력 강화','#e0533f']];
 function medCat(md){if(md.upT||md.rep)return 'up';if(md.flatRed)return 'guard';if(md.spdT||md.visT)return 'buff';if(md.filt||md.anti||(md.cure&&!(md.hp>20)))return 'cure';return 'heal'}
 var MED_CAP={powM:4,catM:4,frostM:4,cuffM:3,sealM:3,uraM:3,rageA:3,bladeP:3,fieldK:4,scoutV:3,rescueI:2,repA:3,repB:2,repH:3,repHB:2,guardP:3,armU:3,helI:3,herbK:4,bodyW:2,serumP:3,nanoK:2,fastInj:3,antiGel:4,regen:2,sprintA:3,sprintB:2,visA:3,visB:2,antiD:4,gasF:3,gauze:8,bandage:6,burnk:4,trauma:5,guardL:4,armA:3,pain:4,ifak:4,guard:3,armB:3,helB:3,adren:3,grizzly:3,guardH:3,bodyA:3,surg:2,guardX:2,armC:2,blood:2,bodyC:2}; /* 별도 치료 보관 한도 */
+function specialAmmoName(id){return id==='rubber'?'고무줄':id==='heavy'?'중금속':'전용 장비'}
+function specialAmmoOwned(id,grade){var v=SAVE.specialAmmo&&SAVE.specialAmmo[id];if(v===true)return true;return Array.isArray(v)?!!v[clamp(+grade||1,1,6)]:false}
+function specialAmmoGradePrice(id,g){return (id==='rubber'?5:8)+(g-1)*(id==='rubber'?5:8)}
+function specialAmmoForWeapon(d){return d&&d.special?d.special:null}
 var WEAP_POOL={
-  1:['shot','glock','ruger22','mkiv22','dbl','makarov','ripp1'],
+  1:['stone','pipe22','airgun','zip9','nailer','slingshot','shot','glock','ruger22','mkiv22','dbl','makarov','ripp1'],
   2:['shot','ar','smg','m1911','mosin','python','uzi','g18','mini14','garand','aks74u','remslug','mkivinc','ripp2'],
   3:['ar','m14','ak74','sks','spas','mac10','mp5','famas','fiveseven','mp7','anaconda','ripcarb','ripp','ks23','kar98','rpk74','brksmg','inc9','inc45','sd9i','mosini','rip45','ripmp','ripak','ripshot'],
   4:['m14','deagle','vector','ak74','sks','p90','ripsmg','asval','honey','scarh','hk416','sr25','svd','saiga','benelli','dragon','m60','pkm','negev','m29','brkar','brkdmr','incdeagle','svdi','ripvec','ripbr','ripdmr','ripspas'],
@@ -1534,7 +1545,7 @@ var WEAP_POOL={
   6:['dmr','awm','lmg','revolver','axmc','barrett','lmgap','kord','minigun','awmi','axmci']
 };
 /* 스캐브가 선호하는 교전 거리 */
-var PREF={ar:380,m14:480,dmr:560,shot:200,deagle:300,glock:260,m1911:280,mac10:200,revolver:340,smg:260,spas:230,ak74:400,sks:480,vector:240,aa12:220,lmg:450,awm:700,mosin:520,
+var PREF={stone:130,pipe22:210,airgun:260,zip9:190,nailer:180,slingshot:210,ar:380,m14:480,dmr:560,shot:200,deagle:300,glock:260,m1911:280,mac10:200,revolver:340,smg:260,spas:230,ak74:400,sks:480,vector:240,aa12:220,lmg:450,awm:700,mosin:520,
   ruger22:350,mkiv22:220,dbl:180,makarov:230,python:320,uzi:240,g18:200,mini14:430,garand:480,aks74u:300,remslug:300,mp5:260,famas:380,fiveseven:260,mp7:260,anaconda:320,ripcarb:380,ripp:240,ks23:320,kar98:560,rpk74:430,
   p90:270,ripsmg:250,asval:330,honey:360,scarh:480,hk416:400,sr25:560,svd:600,saiga:210,benelli:220,dragon:170,m60:430,pkm:440,negev:400,m29:340,
   vss:520,xm7:480,m110:650,hk416a:400,usas:200,mg3:420,mk48:480,ripmg:420,pkmi:440,axmc:760,barrett:850,lmgap:450,kord:520,minigun:420,brksmg:260,brkar:380,brkdmr:480,brkmg:440};
@@ -1563,6 +1574,9 @@ try{
   if(sv&&typeof sv==='object'){for(var k0 in sv)SAVE[k0]=sv[k0]}
   else{var o1=JSON.parse(LS.getItem('xz.save.v1')||'null');if(o1&&typeof o1==='object')['raids','ext','dead','best','total'].forEach(function(k){if(typeof o1[k]==='number')SAVE[k]=o1[k]})}
 }catch(e){}
+/* v166: 고무줄·중금속은 1~6급별로 준비 단계에서 한 번 구매하면 영구 사용 */
+if(!SAVE.specialAmmo||typeof SAVE.specialAmmo!=='object')SAVE.specialAmmo={};
+['rubber','heavy'].forEach(function(id){var v=SAVE.specialAmmo[id];if(v===true)SAVE.specialAmmo[id]=[false,true,true,true,true,true,true];else if(!Array.isArray(v))SAVE.specialAmmo[id]=[false,false,false,false,false,false,false];while(SAVE.specialAmmo[id].length<7)SAVE.specialAmmo[id].push(false)});
 function normSave(){try{(SAVE.stash||[]).forEach(normAmmo);if(typeof LD!=='undefined'&&LD&&LD.ammo)Object.keys(LD.ammo).forEach(function(c){if(isGL(c)&&LD.ammo[c])LD.ammo[c].c=glC(LD.ammo[c].c||2)})}catch(e){}}
 function persist(){if(window.__noPersist)return;try{capCash()}catch(e){}try{LS.setItem('xz.save.v2',JSON.stringify(SAVE));if(window.XZC)XZC.queue()}catch(e){}}
 function nid(){return SAVE.uid++}
@@ -1759,6 +1773,7 @@ function newW(id,cls){return {id:id,mag:{n:WEAP[id].mag,cls:cls},sel:cls}}
 function calDmg(cal,c){return CAL[cal].dmg+CAL[cal].step*(c-1)}
 function itemRar(it){if(it.r)return it.r;if(it.k==='gear'||it.k==='ammo')return it.c;if(it.k==='med')return MEDS[it.id].rar;if(it.k==='weapon')return WEAP[it.w.id].rar;return 1}
 function itemValue(it){
+  if(it.k==='weapon'&&WEAP[it.w.id].free)return WEAP[it.w.id].val;
   switch(it.k){
     case 'gear':{var g=GEAR[it.t];var f=it.max?(0.5+0.5*it.dur/it.max):1;return g.val[it.c]*f}
     case 'ammo':return roundVal(it.cal,it.c)*it.n;
@@ -1777,7 +1792,7 @@ function itemInfo(it){
     case 'mat':{var mt=MATS[it.id];return {name:mt.name,sub:mt.src+' 전용 · ₩'+fmt(it.v),ico:'재료',det:mt.src+'에서만 얻는 제작 재료 · 메인 메뉴 제작소에서 소모품으로 제작'}}
     case 'part':return {name:'지뢰 부품',sub:'제작소 재료 · ₩'+fmt(it.v),ico:'부품',det:'지뢰 해체로 얻는 부품 · 메인 메뉴 제작소에서 부품 n개로 위력 n 지뢰 제작'};
     case 'pick':return {name:'락픽',sub:'설치형 · 잠긴 보안문을 10초 후 개방',ico:'락픽',det:'잠긴 보안문에서 E를 눌러 설치 · 10초 후 문 개방 · 출격 시 원하는 만큼 휴대'};
-    case 'weapon':{var d=WEAP[it.w.id],pl=CAL[d.cal].pel;return {name:d.name,sub:it.w.mag.n+'/'+d.mag,ico:'총',det:CAL[d.cal].name+' · 피해 '+Math.round(calDmg(d.cal,1)*d.mul)+(pl>1?'×'+pl:'')+' · '+Math.round(60/d.delay)+'RPM · 탄창 '+d.mag+(CAL[d.cal].note?' · '+CAL[d.cal].note+'탄':'')+(d.slow?' · 이동 −'+Math.round(d.slow*100)+'%':'')}}
+    case 'weapon':{var d=WEAP[it.w.id],pl=CAL[d.cal].pel,sp=specialAmmoForWeapon(d);return {name:d.name,sub:d.free?(sp?(specialAmmoOwned(sp,it.w.sel||1)?(it.w.sel||1)+'급 '+specialAmmoName(sp)+' 보유':(it.w.sel||1)+'급 '+specialAmmoName(sp)+' 구매 필요'):'탄약 무제한'):it.w.mag.n+'/'+d.mag,ico:'총',det:(d.free?(sp?(it.w.sel||1)+'급 '+specialAmmoName(sp)+' 등급별 1회 구매 후 무제한 · ':'탄약 불필요 · '):'')+CAL[d.cal].name+' · 피해 '+Math.round(calDmg(d.cal,it.w.sel||1)*d.mul)+(pl>1?'×'+pl:'')+' · '+Math.round(60/d.delay)+'RPM · '+(d.free?'탄창 없음':'탄창 '+d.mag)+(CAL[d.cal].note?' · '+CAL[d.cal].note+'탄':'')+(d.slow?' · 이동 −'+Math.round(d.slow*100)+'%':'')}}
     default:return it.pkx?{name:it.name,sub:'락픽실 전용 · ₩'+fmt(it.v),ico:'물품',det:'이 맵의 락픽 전용 방에서만 나오는 고유 물품 · ₩'+fmt(it.v)}:{name:it.name,sub:'₩'+fmt(it.v),ico:'물품'};
   }
 }
@@ -5003,7 +5018,7 @@ function newPlayer(sp){
   P=p;
   var pkN=Math.max(0,Math.floor(+LD.pick)||0);
   for(var pi=0;pi<SAVE.stash.length&&pkN>0;){var ps=SAVE.stash[pi];if(ps.k!=='pick'){pi++;continue}var pc=Math.min(ps.n||1,pkN);for(var pq=0;pq<pc;pq++)p.inv.push({k:'pick',n:1,r:ps.r,v:ps.v,uid:nid()});pkN-=pc;if((ps.n||1)<=pc)SAVE.stash.splice(pi,1);else{ps.n-=pc;pi++}}
-  var need={};p.w.forEach(function(w){if(w)need[WEAP[w.id].cal]=true});
+  var need={};p.w.forEach(function(w){if(w&&!WEAP[w.id].free)need[WEAP[w.id].cal]=true});
   p.ga={};
   Object.keys(need).forEach(function(cal){
     var a=LD.ammo[cal],n=stashTakeAmmo(cal,a.c,a.n);
@@ -5015,7 +5030,7 @@ function newPlayer(sp){
   Object.keys(THR).forEach(function(id){var n=stashTakeThr(id,LD.tp[id]||0);if(n>0)addToInv(thrItem(id,n))});
   p.w.forEach(function(w){
     if(!w)return;
-    var d=WEAP[w.id],c=LD.ammo[d.cal].c;
+    var d=WEAP[w.id];if(d.free){w.mag.n=1;w.mag.cls=clamp(w.sel||1,1,6);w.sel=w.mag.cls;return}var c=LD.ammo[d.cal].c;
     w.sel=c;if(w.mag.n===0)w.mag.cls=c;
     var need2=d.mag-w.mag.n;
     if(need2>0){var got=removeAmmo(d.cal,w.mag.cls,need2);w.mag.n+=got}
@@ -5030,7 +5045,7 @@ function newPlayer(sp){
 var RIP_HEAD=.6,RIP_BODY=1.4;
 function resolveHit(dmg,cls,zone,helmet,armor,fx,bonus){
   var g=zone==='head'?helmet:armor,mult=zone==='head'?(fx==='rip'?RIP_HEAD:2):1,out=dmg*mult,pen=true,had=false;
-  if(g&&g.dur>0&&!(fx==='rip'&&zone!=='head')){
+  if(g&&g.dur>0&&fx!=='ignore'&&!(fx==='rip'&&zone!=='head')){
     had=true;
     var gc=g.c+(bonus||0); /* 강화제로 올라간 유효 클래스 */
     var eff=gc*(0.55+0.45*g.dur/g.max);
@@ -5053,7 +5068,7 @@ function alertScavs(x,y,rad,ang){
 }
 function startReload(){
   var w=curW();if(!w||P.rel||P.heal||P.downed)return;
-  var d=WEAP[w.id];if(w.mag.n>=d.mag)return;
+  var d=WEAP[w.id];if(d.free||w.mag.n>=d.mag)return;
   var c=w.sel;
   if(ammoCount(d.cal,c)<=0){c=0;for(var k=6;k>=1;k--)if(ammoCount(d.cal,k)>0){c=k;break}
     if(!c){toast('탄약이 없습니다','#e0533f');return}}
@@ -5076,7 +5091,7 @@ function fire(w){var n0=bullets.length;fire0(w);if(R&&R.mpAll&&window.MPG&&bulle
 function fire0(w){
   if(hatchBlock())return;
   var d=WEAP[w.id],cal=CAL[d.cal];
-  w.mag.n--;P.fireT=d.delay;
+  if(!d.free)w.mag.n--;P.fireT=d.delay;
   var dmg=calDmg(d.cal,w.mag.cls)*d.mul;
   var moving=P.spd>20;
   var sp=(d.spread*(P.sneak?SNEAK_SPREAD:1)*(moving?(P.sprint?2.2:1.5):1)+P.recoil)*P_SPREAD;
@@ -5090,7 +5105,7 @@ function fire0(w){
   for(var i=0;i<cal.pel;i++){
     var a=P.ang+(Math.random()+Math.random()-1)*sp*(cal.pel>1?1.2:1);
     var sx=P.x+Math.cos(P.ang)*(14+d.len*.5),sy=P.y+Math.sin(P.ang)*(14+d.len*.5);
-    bullets.push({x:sx,y:sy,vx:Math.cos(a)*d.speed*P_SPEED,vy:Math.sin(a)*d.speed*P_SPEED,dmg:dmg,cls:w.mag.cls,dist:0,maxD:cal.pel>1?d.range:Math.max(d.range,VIS_R+250),rng:d.range,src:'p',fx:cal.fx,suppressed:!!d.suppressed,fall:cal.pel>1?.55:.18});
+    bullets.push({x:sx,y:sy,vx:Math.cos(a)*d.speed*P_SPEED,vy:Math.sin(a)*d.speed*P_SPEED,dmg:dmg,cls:w.mag.cls,dist:0,maxD:cal.pel>1?d.range:Math.max(d.range,VIS_R+250),rng:d.range,src:'p',fx:d.ignoreArmor?'ignore':cal.fx,suppressed:!!d.suppressed,fall:cal.pel>1?.55:.18});
   }
   P.recoil=Math.min(P.recoil+d.rec*(P.sneak?SNEAK_RECOIL:1),.1);P.flash=.05;shake=Math.min(shake+d.rec*60+1,6);
   alertScavs(P.x,P.y,d.noise*(cal.q||1));sfxWeapon(w.id,.28*(cal.q||1));
@@ -5618,7 +5633,7 @@ function cycleWeapon(dir){
 }
 function cycleAmmo(){
   var w=curW();if(!w)return;
-  var d=WEAP[w.id],avail=[];
+  var d=WEAP[w.id];if(d.free){toast(specialAmmoForWeapon(d)?specialAmmoName(specialAmmoForWeapon(d))+'은 준비 단계에서 1회 구매 후 무제한입니다':'탄약 등급을 바꿀 필요가 없습니다');return}var avail=[];
   for(var c=1;c<=6;c++)if(ammoCount(d.cal,c)>0)avail.push(c);
   if(!avail.length){toast('예비 탄약 없음');return}
   var k=avail.indexOf(w.sel);w.sel=avail[(k+1)%avail.length];
@@ -5632,7 +5647,7 @@ function calcMyAmmo(){
   var out=[],seen={};
   ['w0','w1','w2'].forEach(function(k){
     var it=LD[k]?stashFind(LD[k]):null;if(!it)return;
-    var cal=WEAP[it.w.id].cal,a=LD.ammo[cal],g=a.n>0?a.c:it.w.mag.cls,key=cal+':'+g;
+    var wd=WEAP[it.w.id];if(wd.free)return;var cal=wd.cal,a=LD.ammo[cal],g=a.n>0?a.c:it.w.mag.cls,key=cal+':'+g;
     if(!seen[key]){seen[key]=1;out.push({cal:cal,c:g})}
   });
   return out;
@@ -5641,6 +5656,8 @@ function startRaid(){
   normSave();
   if(tutI>=0){tutI=-1;tutClear();$('tutCard').hidden=true}if($('tutAsk'))$('tutAsk').hidden=true;
   fixLD();
+  var missingSpecial=[];['w0','w1','w2'].forEach(function(k){var it=LD[k]?stashFind(LD[k]):null;if(it&&it.k==='weapon'){var sp=specialAmmoForWeapon(WEAP[it.w.id]),g=clamp(it.w.sel||1,1,6);if(sp&&!specialAmmoOwned(sp,g))missingSpecial.push(g+'급 '+specialAmmoName(sp))}});
+  if(missingSpecial.length){hubMsg('출격 전 '+missingSpecial.join('·')+'를 구매하거나 보유 등급을 선택하세요','#e0533f');return}
   var m=MODES[SAVE.mode]||MODES.n;
   if(ldValue()<m.minVal&&!window.__mpOn){hubMsg('['+m.name+'] 최소 장비 가치 ₩'+fmt(m.minVal)+' 이상이 필요합니다','#e0533f');return}
   if(ldUsed()>ldCap()){hubMsg('가방 슬롯을 초과했습니다','#e0533f');return}
@@ -6329,8 +6346,8 @@ function updateHUD(){
   if(txtCache.slots!==ss){txtCache.slots=ss;$('slots').innerHTML=ss}
   var w=curW();
   if(w){var d=WEAP[w.id];setTxt('wName',d.name);
-    var tot=ammoCount(d.cal,w.sel);
-    var ammoHtml=(P.rel?'…':w.mag.n)+' <small>/ '+tot+'</small>';
+    var tot=d.free?'∞':ammoCount(d.cal,w.sel);
+    var sp=specialAmmoForWeapon(d),ammoHtml=d.free?'<small>'+(sp?(specialAmmoOwned(sp,w.sel||1)?(w.sel||1)+'급 '+specialAmmoName(sp)+' · 무제한':(w.sel||1)+'급 구매 필요'):'탄약 불필요')+'</small>':(P.rel?'…':w.mag.n)+' <small>/ '+tot+'</small>';
     if(txtCache.ammo!==ammoHtml){txtCache.ammo=ammoHtml;$('wAmmo').innerHTML=ammoHtml}
     var cl=$('wCls');setTxt('wCls',CAL[d.cal].name+' '+ROMAN[w.sel]+'급');cl.style.color=RC[w.sel];
   }else{setTxt('wName','군용 칼');if(txtCache.ammo!=='k'){txtCache.ammo='k';$('wAmmo').innerHTML='<small>근접</small>'}setTxt('wCls','');}
@@ -6363,7 +6380,7 @@ function cands(slot){
   out.sort(function(a,b){return itemRar(b)-itemRar(a)});
   return out;
 }
-function neededCals(){var n={};['w0','w1','w2'].forEach(function(k){var it=LD[k]?stashFind(LD[k]):null;if(it)n[WEAP[it.w.id].cal]=true});return n}
+function neededCals(){var n={};['w0','w1','w2'].forEach(function(k){var it=LD[k]?stashFind(LD[k]):null;if(it&&!WEAP[it.w.id].free)n[WEAP[it.w.id].cal]=true});return n}
 function ldCap(){var p=LD.pack?stashFind(LD.pack):null,r=LD.rig?stashFind(LD.rig):null;return 4+(p?GEAR.pack.slots[p.c]:0)+(r?GEAR.rig.slots[r.c]:0)}
 function ldUsed(){
   var need=neededCals(),u=0;
@@ -6431,7 +6448,8 @@ function relief(){
 }
 function unitSell(it){return Math.round(itemValue(Object.assign({},it,{n:1}))*SELL)}
 function shopPrice(it){return Math.max(10,Math.round(itemValue(it)*BUY/10)*10)}
-function equippedCal(){var slot=LD.w0||LD.w1||LD.w2,it=slot?stashFind(slot):null;return it&&it.k==='weapon'?WEAP[it.w.id].cal:null}
+function buySpecialAmmo(id,grade){var cfg={rubber:{name:'고무줄'},heavy:{name:'중금속'}}[id],g=clamp(+grade||1,1,6);if(!cfg)return;if(specialAmmoOwned(id,g)){hubMsg(g+'급 '+cfg.name+'은 이미 보유 중입니다');return}var price=specialAmmoGradePrice(id,g);if(SAVE.cash<price){hubMsg('잔액이 부족합니다','#e0533f');return}SAVE.cash-=price;SAVE.specialAmmo[id][g]=true;persist();hubMsg(g+'급 '+cfg.name+' 구매 완료 · 이후 추가 구매 없이 무제한 사용','#79b665')}
+function equippedCal(){var ids=['w0','w1','w2'],it=null;for(var i=0;i<ids.length;i++){var u=LD[ids[i]],q=u?stashFind(u):null;if(q&&q.k==='weapon'&&!WEAP[q.w.id].free){it=q;break}}return it?WEAP[it.w.id].cal:null}
 function shopWeaponGroup(w){if(w.gl)return 'gl';if(w.sec)return 'pistol';if(w.shell||w.cal==='g12'||w.cal==='g12s')return 'shotgun';if(w.mag>=80)return 'lmg';if(!w.auto&&w.mag<=8&&w.range>=850)return 'sniper';if(w.auto&&w.mag<=40&&w.range<=750)return 'smg';return 'rifle'}
 function shopList(cat){
   var out=[],c;
@@ -6582,6 +6600,9 @@ function renderStash(){
     qt+='<input class="numin" type="number" inputmode="numeric" min="0" max="'+av+'" step="1" value="'+a.n+'" data-num="ammoN" data-k="'+c+'" title="직접 입력 (최대 '+av+')" aria-label="'+CAL[c].name+' 탄 수량 직접 입력"><span style="align-self:center;color:var(--mute);font-size:12px">발 직접 입력</span>';
     h+='<div class="ammorow"><span class="lb">'+CAL[c].name+' 총 탄약</span><div class="chips">'+cl+'</div><div class="chips">'+qt+'</div></div>'+buyH;
   });
+  /* v165: 새총·돌팔매 전용 소모품은 출격 준비에서 1회만 구매하면 영구 무제한 */
+  var specialEquipped={};['w0','w1','w2'].forEach(function(k){var it=LD[k]?stashFind(LD[k]):null;if(it&&it.k==='weapon'){var sp=specialAmmoForWeapon(WEAP[it.w.id]);if(sp)specialEquipped[sp]=1}});
+  Object.keys(specialEquipped).forEach(function(id){var nm=id==='rubber'?'새총 고무줄':'돌팔매 중금속',it0=null;['w0','w1','w2'].some(function(k){var q=LD[k]?stashFind(LD[k]):null;if(q&&q.k==='weapon'&&specialAmmoForWeapon(WEAP[q.w.id])===id){it0=q;return true}return false});var selected=clamp(it0&&it0.w.sel||1,1,6),chips='';for(var g=1;g<=6;g++){var own=specialAmmoOwned(id,g),price=specialAmmoGradePrice(id,g);chips+='<span style="display:inline-flex;gap:3px;align-items:center;margin:2px">'+(own?chipHtml('specialGrade',id,g,g+'급',selected===g,RC[g]):'<button type="button" class="btn sm primary" data-act="buySpecial" data-k="'+id+'" data-v="'+g+'"'+(SAVE.cash<price?' disabled':'')+'>'+g+'급 ₩'+fmt(price)+'</button>')+'</span>'}h+='<div class="ammorow"><span class="lb">'+nm+'</span><div class="chips">'+chips+'<small style="width:100%;color:var(--mute)">보유 등급을 선택해 출격 · 등급별 최초 1회 구매 후 영구 재사용 · 선택: '+selected+'급</small></div></div>'});
   /* 소모품·투척·지뢰: 분류별로 묶고, 보유 없는 항목은 숨기고, 맨 위에 선택 요약 */
   function ldRow(name,desc,have,cur,inner,col){return '<div class="lr2'+(cur>0?' sel':'')+'" style="--gc:'+col+'"><div class="top"><span class="nm">'+name+(cur>0?' <b style="color:'+col+'">×'+cur+'</b>':'')+'</span><span class="ds">'+desc+' · 보유 '+have+'</span></div><div class="chips">'+inner+'</div></div>'}
   function ldGrp(name,sub,col,sel,body){return '<div class="grp" style="--gc:'+col+'">'+name+(sub?'<small>'+sub+'</small>':'')+'<span class="cnt">'+(sel>0?'선택 '+sel+'개':'')+'</span></div>'+body}
@@ -7210,6 +7231,7 @@ $('hub').addEventListener('click',function(e){
   else if(a==='filt'){HUB.filt=v;HUB.confirm=''}
   else if(a==='shop'){HUB.shop=v}
   else if(a==='ammoGrade'){HUB.ammoGrade=clamp(+v,1,6)}
+  else if(a==='specialGrade'){var g=clamp(+v,1,6);['w0','w1','w2'].forEach(function(sk){var si=LD[sk]?stashFind(LD[sk]):null;if(si&&si.k==='weapon'&&specialAmmoForWeapon(WEAP[si.w.id])===k&&specialAmmoOwned(k,g))si.w.sel=g});saveLD()}
   else if(a==='cpw'){HUB.cpw=+v}
   else if(a==='craft'){doCraft(+k)}
   else if(a==='craftMax'){doCraftMax()}
@@ -7231,6 +7253,7 @@ $('hub').addEventListener('click',function(e){
   else if(a==='expand'){var ep=expandPrice();if(SAVE.cash<ep)hubMsg('잔액이 부족합니다','#e0533f');else{SAVE.cash-=ep;SAVE.cap=stashCap()+STASH_STEP;persist();hubMsg('보관함 +'+STASH_STEP+'칸 확장 (현재 '+stashCap()+'칸) −₩'+fmt(ep),'#79b665')}}
   else if(a==='buy'){doBuy(+k)}
   else if(a==='buyAmmo'){buyAmmo(k,+v)}
+  else if(a==='buySpecial'){buySpecialAmmo(k,+v)}
   else if(a==='equip'){equipItem(+k)}
   else if(a==='unequip'){SLOTS.forEach(function(s){if(LD[s[0]]===+k)LD[s[0]]=0})}
   else if(a==='pack'){packItem(+k)}
