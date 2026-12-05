@@ -26,7 +26,7 @@ window.addEventListener('unhandledrejection',function(e){show('promise: '+(e.rea
 .slotstrip span.thr{border-color:#e8583f;color:#ffb09a;margin-left:8px}
 .slotstrip span.mine{border-color:#e8a33a;color:#f2c880}
 </style></head><body>
-<title>Extract Zero v190</title>
+<title>Extract Zero v191</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>[hidden]{display:none!important}
 .zoomrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px;border:1px solid var(--line);background:var(--panel2)}
@@ -508,6 +508,7 @@ body.tm .eq{padding:10px}
           <kbd>F</kbd><span>가장 비싼 물건 자동 획득 · 가방이 가득 차면 가장 싼 물건과 교환</span>
           <kbd>Tab</kbd><span>인벤토리 (좌클릭 사용·장착, 우클릭 버리기)</span>
           <kbd>H</kbd><span>치료 아이템 사용</span>
+          <kbd>Y · U</kbd><span>멀티플레이: Y 가까운 팀원에게 선택한 치료템 사용 · U 줄 치료템 선택</span>
           <kbd>B</kbd><span>지뢰 살포 드론 소형 지뢰 투하</span>
           <kbd>N</kbd><span>감시 드론이 소리를 내 스캐브 유인</span>
           <kbd>Esc</kbd><span>일시정지 · M 전체 소리 끄기 (세부 설정은 ⚙ 설정)</span>
@@ -518,6 +519,7 @@ body.tm .eq{padding:10px}
           <kbd>1 2 3 4</kbd><span>화면 아래 가운데 · 주무기 1 · 2 · 보조무기 · 칼</span>
           <kbd>E</kbd><span>수색·줍기 · 해킹/금고/지뢰 해체/소생은 누르고 있기</span>
           <kbd>F · H · R</kbd><span>자동 획득 · 치료 · 재장전</span>
+          <kbd>Y · U</kbd><span>멀티플레이: 팀원에게 치료템 사용 · 줄 치료템 선택</span>
           <kbd>C</kbd><span>살금걸음 켜기/끄기</span>
           <kbd>Q</kbd><span>투척 · 누른 채 드래그로 조준하고 떼면 던짐 (Z 로 종류 선택)</span>
           <kbd>G · X</kbd><span>지뢰 설치 (누르고 있기) · 위력 선택</span>
@@ -5249,6 +5251,42 @@ function startHeal(id){
   P.heal={id:id,t:0,dur:MEDS[id].t};if(MEDS[id].cure)P.burn=0;
   if(!$('inv').hidden)renderInv();
 }
+/* v191: 멀티 팀원 치료 — Y: 가까운 팀원에게 선택한 치료템 사용, U: 줄 치료템 선택 */
+function healGiveable(m){var d=MEDS[m];return !d.rep&&(d.hp>0||d.cure||d.anti||d.flatRed||d.boost||d.filt||d.spdT||d.visT||d.upT)}
+function healList(){return MEDNAMES.filter(function(m){return medCount(m)>0&&healGiveable(m)})}
+function selHeal(){var l=healList();if(!l.length)return null;if(l.indexOf(P.hSel)<0)P.hSel=l[0];return P.hSel}
+function cycleHealItem(){
+  var l=healList();if(!l.length){toast('팀원에게 줄 치료 아이템이 없습니다');return}
+  var i=l.indexOf(selHeal());P.hSel=l[(i+1)%l.length];
+  toast('팀원 치료템: '+MEDS[P.hSel].name+' ×'+medCount(P.hSel)+(l.length>1?' · U 로 변경':''),'#79b665');
+  if(!$('inv').hidden)renderInv();
+}
+function healMate(){
+  if(!R||!R.mpAll||!window.MPG||state!=='raid'||R.spec||paused||!P||P.downed)return;
+  if(P.heal||P.rel){toast('지금은 다른 동작 중입니다');return}
+  var t=MPG.mateNear(100);
+  if(!t){toast('가까운 팀원이 없습니다 (약 8m 이내 · 시야가 닿아야 함)','#e8a33a');return}
+  var id=selHeal();
+  if(!id){toast('팀원에게 쓸 치료 아이템이 없습니다','#e0533f');return}
+  var md=MEDS[id];
+  if(!t.dn&&md.hp>0&&!md.cure&&!md.anti&&!md.flatRed&&!md.boost&&!md.filt&&!md.spdT&&!md.visT&&!md.upT&&(t.hp||0)>=100){toast(t.name+'의 체력이 가득 찼습니다');return}
+  if(!takeMed(id))return;
+  P.heal={id:id,t:0,dur:Math.max(1,md.t),ally:t};
+  toast(t.name+'에게 '+md.name+' 사용 중…','#79b665');
+  if(!$('inv').hidden)renderInv();
+}
+/* 팀원이 보낸 치료템 효과를 내가 받을 때 (자가 치료 완료 처리와 같은 규칙) */
+function applyMedFx(md,skipHp){
+  if(!skipHp){if(md.hot)P.hot={rate:md.hp/md.hot,t:md.hot};else P.hp=Math.min(P.maxhp,P.hp+md.hp)}
+  if(md.boost){P.boost=md.boost;P.sta=100;P.exhaust=false}
+  if(md.filt)P.filtT=Math.max(P.filtT||0,md.filt);
+  if(md.spdT){P.spdM=Math.max(P.spdT>0?P.spdM:1,md.spdM);P.spdT=Math.max(P.spdT||0,md.spdT)}
+  if(md.visT){P.visM=Math.max(P.visT>0?P.visM:1,md.visM);P.visT=Math.max(P.visT||0,md.visT)}
+  if(md.anti){P.tox=0;P.rad=0}
+  if(md.flatRed){P.guardRed=Math.max(P.guard>0?P.guardRed:0,md.flatRed);P.guard=Math.max(P.guard,md.guardTime)}
+  if(md.upT){if(md.upA){P.upA=Math.max(P.upAT>0?P.upA:0,md.upA);P.upAT=Math.max(P.upAT,md.upT)}if(md.upH){P.upH=Math.max(P.upHT>0?P.upH:0,md.upH);P.upHT=Math.max(P.upHT,md.upT)}}
+  if(md.cure)P.burn=0;
+}
 function quickHeal(){if(R.da&&healAlly(R.da))return;if(P.downed)return;
   if(P.burn>0&&medCount('burnk')>0){startHeal('burnk');return}
   if((P.tox>0||P.rad>0)&&medCount('antiD')>0){startHeal('antiD');return}
@@ -6005,12 +6043,13 @@ function update(dt){
         else if(tg.dur>=tg.max)P.heal.t=P.heal.dur+1;
       }
     }
-    if(P.heal.t>=P.heal.dur&&P.heal.ally){var amd=MEDS[P.heal.id];if(P.heal.ally.coop)MPG.revive(P.heal.ally,amd.hp||0);else reviveAlly(P.heal.ally,amd.hp||0);P.heal=null}
+    if(P.heal.t>=P.heal.dur&&P.heal.ally){var amd=MEDS[P.heal.id];if(P.heal.ally.coop)MPG.heal(P.heal.ally,P.heal.id);else reviveAlly(P.heal.ally,amd.hp||0);P.heal=null}
     else if(P.heal.t>=P.heal.dur){var md=MEDS[P.heal.id];if(md.hot)P.hot={rate:md.hp/md.hot,t:md.hot};else P.hp=Math.min(P.maxhp,P.hp+md.hp);if(md.boost){P.boost=md.boost;P.sta=100;P.exhaust=false}if(md.filt)P.filtT=Math.max(P.filtT||0,md.filt);if(md.spdT){P.spdM=Math.max(P.spdT>0?P.spdM:1,md.spdM);P.spdT=Math.max(P.spdT||0,md.spdT)}if(md.visT){P.visM=Math.max(P.visT>0?P.visM:1,md.visM);P.visT=Math.max(P.visT||0,md.visT)}if(md.anti){P.tox=0;P.rad=0}if(md.flatRed){P.guardRed=Math.max(P.guard>0?P.guardRed:0,md.flatRed);P.guard=Math.max(P.guard,md.guardTime)}
       if(md.upT){if(md.upA){P.upA=Math.max(P.upAT>0?P.upA:0,md.upA);P.upAT=Math.max(P.upAT,md.upT)}if(md.upH){P.upH=Math.max(P.upHT>0?P.upH:0,md.upH);P.upHT=Math.max(P.upHT,md.upT)}}
       if(md.rep){var eg=P.eq[md.repT],kl=P.kitRem[P.heal.id]||0;toast(md.name+' 사용 · '+(md.repT==='helmet'?'헬멧 ':'방탄복 ')+(eg?Math.ceil(eg.dur)+'/'+eg.max:'-')+(kl>0?' · 키트 잔량 '+Math.ceil(kl)+'/'+md.rep:''),'#79b665')}
       P.burn=0;if(!md.rep)toast((md.upT||md.filt||md.spdT||md.visT)?md.name+' 사용 · '+medDesc(md):md.flatRed?md.name+' 사용 · 피해 −'+md.flatRed+' / '+md.guardTime+'초':MEDS[P.heal.id].name+' 사용 · 체력 '+Math.round(P.hp),'#79b665');P.heal=null;sfxTick(700,.12,.07,'triangle')}
   }
+  if(P.heal&&P.heal.ally&&P.heal.ally.coop&&window.MPG){var mt0=MPG.mateById(P.heal.ally.id);if(!mt0||dist(P.x,P.y,mt0.x,mt0.y)>150){var rf={k:'med',id:P.heal.id,n:1};if(!lootAdd(rf))dropItem(rf);toast('팀원이 멀어져 치료가 취소됐습니다 · 아이템 반환','#e8a33a');P.heal=null;if(!$('inv').hidden)renderInv()}}
   if(P.downed){P.downT-=dt;if(P.downT<=0){P.downed=false;P.noRescue=true;P.hp=0;endRaid('dead');return}}
   if(P.hurt>0)P.hurt-=dt;if(P.hitT>0)P.hitT-=dt;
   /* v159: 체력 감소 시각 효과 */
@@ -6064,6 +6103,7 @@ function update(dt){
     if(R.dc>=defT(R.dm))defuseMine(R.dm);
   }else{R.dc=0;R.dcM=null}
   updAllyIx(dt,best,bd);updPlant(dt);
+  R.mt=(R.mpAll&&window.MPG&&!lootC&&!paused&&!P.downed&&!P.heal)?MPG.mateNear(100):null;
   if(lootC&&(dist(P.x,P.y,lootC.x,lootC.y)>120)){closeLoot();$('inv').hidden=true}
   /* scavs */
   if(R.prison)updPrison(dt);
@@ -6465,6 +6505,7 @@ function updateHUD(){
   for(var i=0;i<4;i++){var lab=i===3?'칼':P.w[i]?WEAP[P.w[i].id].short:'-';ss+='<span class="'+(P.cur===i?'on':'')+'">'+names[i]+' '+lab+'</span>'}
   var tsn=selThr();if(tsn)ss+='<span class="thr">Q '+THR[tsn].name+' ×'+thrInv()[tsn]+(thrIds().length>1?' · Z 변경':'')+'</span>';
   var mc=mineCount();if(mc>0)ss+='<span class="mine">G '+mineLabel(selMine())+' ×'+mineSelN()+(minePws().length>1?' · X 변경':'')+'</span>';
+  if(R.mpAll&&window.MPG&&MPG.hasMate()){var hs=selHeal();ss+='<span class="thr">Y 팀원치료 '+(hs?MEDS[hs].name+' ×'+medCount(hs)+(healList().length>1?' · U 변경':''):'없음')+'</span>'}
   if(txtCache.slots!==ss){txtCache.slots=ss;$('slots').innerHTML=ss}
   var w=curW();
   if(w){var d=WEAP[w.id];setTxt('wName',d.name);
@@ -6477,6 +6518,7 @@ function updateHUD(){
   if(R.near&&!lootC){var c=R.near;var ph='<kbd>E</kbd>'+(c.gen?(c.sw?c.name+' · 눌러서 모든 벨트 방향 전환 (현재 '+(R.fac&&R.fac.rev?'역방향':'정방향')+')':c.crn?(c.on?c.name+(c.dropped?' · 하역 완료':' · 화물 낙하 '+Math.ceil(c.dropT)+'초 전'):c.name+' 가동 · E '+CRANE_HOLD+'초 유지 (보급 화물 투하 · 큰 소음)'):c.alt?(c.on?c.name+(c.cleared?' · 수호자 처치 완료':' · 수호자 '+altLeft(c)+'기 남음'):c.name+' 활성화 · E '+ALT_HOLD+'초 유지 (입구 봉쇄 · 수호자 소환 · 다 잡기 전엔 못 나감)'):c.vlt?'은행 금고 개방 · E 12초 유지 (큰 소음 · 개방 시 경보·셔터·증원)':c.ctl?(c.on?c.name+' 해킹 완료 · 감방 문 개방됨':c.name+' 해킹 · E '+CTL_HOLD+'초 유지 (감방 문 개방 · 죄수 석방 · 소음)'):c.brk?(c.on?c.name+' 해킹 완료':c.name+' 해킹 · E '+BRK_HOLD+'초 유지 (소음 발생)'):(c.on?c.name+' 가동 중':c.name+' 가동 · E 8초 유지 (소음 발생)')):c.lock?lockPrompt(c):c.corpse?'시체 수색':c.ground?'바닥 물건 줍기':c.name+' 수색');if(txtCache.pr!==ph){txtCache.pr=ph;pr.innerHTML=ph}pr.hidden=false}
   else if(R.dm&&!lootC){var ph2='<kbd>E</kbd>'+(R.dm.barr?(R.dm.wreck?'바리케이드 잔해 회수':'바리케이드 회수')+' · '+defT(R.dm)+'초 유지':R.dm.own?'설치한 지뢰 회수 · '+defT(R.dm)+'초 유지':'지뢰 해체 · '+defT(R.dm)+'초 유지 (소음 발생)');if(txtCache.pr!==ph2){txtCache.pr=ph2;pr.innerHTML=ph2}pr.hidden=false}
   else if(R.da&&!lootC){var ph3='<kbd>E</kbd>동료 소생 · 5초 유지'+' · <kbd>H</kbd> 치료 아이템 사용';if(txtCache.pr!==ph3){txtCache.pr=ph3;pr.innerHTML=ph3}pr.hidden=false}
+  else if(R.mt&&!lootC){var hs0=selHeal(),ph4='<kbd>Y</kbd>'+R.mt.name+(R.mt.dn?' 소생 · ':' 치료 · ')+(hs0?MEDS[hs0].name+' ×'+medCount(hs0)+(healList().length>1?' · U 변경':''):'치료 아이템 없음');if(txtCache.pr!==ph4){txtCache.pr=ph4;pr.innerHTML=ph4}pr.hidden=false}
   else pr.hidden=true;
   var ew=$('exWrap');
   if(!(P.exT>0)&&R.revT>0){ew.hidden=false;$('exFill').style.width=(R.revT/ALLY_REV_T*100)+'%';setTxt('exTxt','동료 소생 중 '+Math.max(0,ALLY_REV_T-R.revT).toFixed(1)+'초 · E 유지')}
@@ -7271,6 +7313,8 @@ function onKey(code){
     case 'Digit4':selectSlot(3);break;
     case 'KeyV':if(P.fireT<=0&&!P.heal)knifeAttack();break;
     case 'KeyH':quickHeal();break;
+    case 'KeyY':healMate();break;
+    case 'KeyU':cycleHealItem();break;
     case 'KeyF':autoLoot();break;
     case 'KeyT':cycleAmmo();break;
     case 'KeyM':SET.snd.all=SET.snd.all?0:1;saveSet();toast(SET.snd.all?'소리 켬':'소리 끔');break;
@@ -7415,13 +7459,15 @@ var TDEF=[
 ['F','KeyF','F','획득','left:8px;bottom:72px;width:64px','tap'],
 ['C','KeyC','C','살금','left:8px;bottom:134px;width:64px','tap'],
 ['K','','📍','수색지시','left:8px;bottom:196px;width:64px','cmd'],
+['Y','KeyY','Y','팀원치료','left:80px;bottom:10px;width:64px','tap'],
+['U','KeyU','치료템','-','left:80px;bottom:72px;width:64px','tap'],
 ['I','Tab','🎒','가방','left:8px;top:8px;width:56px','tap'],
 ['P','Escape','⏸','정지','left:70px;top:8px;width:56px','tap']
 ];
 var TDEFM={};
 TDEF.forEach(function(d){TDEFM[d[0]]=d});
 for(var tsi=0;tsi<4;tsi++)TDEFM['S'+tsi]=['S'+tsi,'Digit'+(tsi+1),'','','','tap'];
-var TGR={R:'gun',T:'gun',Q:'thr',Z:'thr',G:'mine',X:'mine',E:'use',F:'use',K:'use'},TTY={T:1,Z:1,X:1};
+var TGR={R:'gun',T:'gun',Q:'thr',Z:'thr',G:'mine',X:'mine',E:'use',F:'use',K:'use',Y:'use',U:'use'},TTY={T:1,Z:1,X:1,U:1};
 function tuiBuild(){
   var h='<div class="jh" id="jhL">이동</div><div class="jh" id="jhR">조준<br>많이 당기면<br>사격</div><div class="jb" id="jbM"><div class="jk"></div></div><div class="jb aim" id="jbA"><div class="jk"></div></div><div class="tslots">',i;
   for(i=0;i<4;i++)h+='<button type="button" class="tb" tabindex="-1" data-b="S'+i+'"><span>'+(i+1)+'</span><small>-</small></button>';
@@ -7561,14 +7607,16 @@ function tuiFrame(){
   var i,k='';
   for(i=0;i<4;i++)k+=(i===3?'칼':P.w[i]?WEAP[P.w[i].id].short:'-')+(P.cur===i?'*':'|');
   var hasT=thrIds().length>0,hasM=mineCount()>0,hasA=!!(R.map&&R.map.ally);
-  k+=(sneakOn?'S':'')+((R.near||R.dm||R.da)?'E':'')+(hasT?'Z':'')+(hasM?'X':'')+(hasA?'A':'')+(minePws().length>1?'M':'');
+  k+=(R.mt?'y':'')+(sneakOn?'S':'')+((R.near||R.dm||R.da)?'E':'')+(hasT?'Z':'')+(hasM?'X':'')+(hasA?'A':'')+(minePws().length>1?'M':'');
   var w0=curW(),tv=(P.cur!==3&&w0)?ROMAN[w0.sel||1]+'급':'-',tid=selThr(),tn=tid?THR[tid].name:'-',tc=tid?thrInv()[tid]:0,mp=selMine(),mnn=mp?mineSelN():0,mv=mp?'Lv'+mkPw(mp):'-';
-  k+='|'+tv+'|'+tn+tc+'|'+mv+mnn;
+  var hsel=selHeal(),hn=hsel?MEDS[hsel].name:'-',hcn=hsel?medCount(hsel):0;
+  k+='|'+tv+'|'+tn+tc+'|'+mv+mnn+'|'+hn+hcn;
   var av=tuiAvail();for(var ak in av)k+=av[ak]?'1':'0';
   for(var pk in tBtns)if(tBtns[pk].classList.contains('press'))k+='p'+pk;
   if(k===TI.sk)return;
   TI.sk=k;
   tBtns.T.lastChild.textContent=tv;tBtns.Z.lastChild.textContent=tn;tBtns.X.lastChild.textContent=mv;
+  tBtns.U.lastChild.textContent=hn;tBtns.Y.lastChild.textContent=hcn?'팀원치료 ×'+hcn:'팀원치료';tBtns.Y.classList.toggle('hot',!!R.mt);
   tBtns.Q.lastChild.textContent=tc?'투척 ×'+tc:'투척';tBtns.G.lastChild.textContent=mnn?'지뢰 ×'+mnn:'지뢰설치';
   for(i=0;i<4;i++){var b=tBtns['S'+i];b.lastChild.textContent=(i===3?'칼':P.w[i]?WEAP[P.w[i].id].short:'-');b.classList.toggle('on',P.cur===i)}
   tBtns.E.classList.toggle('hot',!!(R.near||R.dm||R.da));
@@ -7594,7 +7642,8 @@ function tuiAvail(){
     Q:thrIds().length>0,Z:thrIds().length>1,
     G:mineCount()>0,X:minePws().length>1,
     H:tuiCanHeal(),B:hasBomb,N:scouts.length>0,
-    E:!!(R.near||R.dm||R.da||lootC),F:!!(R.near||lootC)};
+    E:!!(R.near||R.dm||R.da||lootC),F:!!(R.near||lootC),
+    Y:!!(R.mpAll&&window.MPG&&MPG.hasMate())&&healList().length>0,U:!!(R.mpAll&&window.MPG&&MPG.hasMate())&&healList().length>1};
 }
 function drawCmdAim(){
   if(!TI.cmd||!P||paused)return;
@@ -8089,6 +8138,13 @@ window.MPG={
   standing:function(){return order.some(function(id){var r=RPL[id];return r&&!r.dead&&!r.gone&&!r.dn&&mate(r)})},
   downedNear:function(){for(var i=0;i<order.length;i++){var r=RPL[order[i]];if(r&&mate(r)&&r.seen&&!r.dead&&!r.gone&&r.dn&&dist(P.x,P.y,r.tx,r.ty)<64&&los(P.x,P.y,r.tx,r.ty))return {coop:true,id:r.id,x:r.tx,y:r.ty}}return null},
   revive:function(t,hp){var r=RPL[t.id];if(!r||!r.dn)return;out({t:'rv',id:me,to:t.id,hp:hp||0});toast(r.name+' 소생','#79b665');sfxTick(700,.12,.07,'triangle')},
+  mateNear:function(rad){var b=null,bd=rad;order.forEach(function(id){var r=RPL[id];if(!r||!r.seen||r.dead||r.gone||!mate(r))return;var d=dist(P.x,P.y,r.tx,r.ty);if(d<bd&&los(P.x,P.y,r.tx,r.ty)){bd=d;b=r}});return b?{coop:true,id:b.id,name:b.name,x:b.tx,y:b.ty,dn:b.dn,hp:b.hp}:null},
+  mateById:function(id){var r=RPL[id];if(!r||!r.seen||r.dead||r.gone||!mate(r))return null;return {id:r.id,x:r.tx,y:r.ty,dn:r.dn}},
+  hasMate:function(){return order.some(function(id){var r=RPL[id];return r&&!r.dead&&!r.gone&&mate(r)})},
+  heal:function(t,id){var r=RPL[t.id],d=MEDS[id];if(!r||!d)return;
+    if(r.dn){out({t:'rv',id:me,to:t.id,hp:d.hp||0});toast(r.name+' 소생 · '+d.name,'#79b665')}
+    else{out({t:'hl',id:me,to:t.id,m:id});toast(r.name+'에게 '+d.name+' 사용','#79b665')}
+    sfxTick(700,.12,.07,'triangle')},
   boxInit:boxInit,boxTake:boxTake,
   clock:function(){if(BHOST&&R&&R.mpAll&&R.detT0!=null)out({t:'ck',id:me,el:Math.round(performance.now()-R.detT0)})},
   /* 멀티에서 아직 방장의 내용물을 못 받은 일반 상자 */
@@ -8168,6 +8224,12 @@ window.MPG={
       var tr=RPL[o.to];if(tr)tr.dn=0;
       if(o.to===me&&state==='raid'&&P&&P.downed&&!R.spec){P.downed=false;P.hp=Math.min(P.maxhp,Math.max(40,+o.hp||0));P.burn=0;toast(r.name+'이(가) 살려줬습니다 · 체력 '+Math.round(P.hp),'#79b665');sfxTick(700,.12,.07,'triangle');sendState()}
     }
+    else if(o.t==='hl'){
+      if(o.to!==me||state!=='raid'||!P||R.spec)return;
+      var hmd=MEDS[o.m];if(!hmd||hmd.rep)return;
+      if(P.downed){P.downed=false;P.noRescue=false;P.hp=Math.min(P.maxhp,Math.max(40,hmd.hp||0));applyMedFx(hmd,true)}else applyMedFx(hmd,false);
+      P.burn=hmd.cure?0:P.burn;
+      toast(r.name+'이(가) '+hmd.name+'을(를) 사용해 줬습니다'+(hmd.hp?' · 체력 '+Math.round(P.hp):''),'#79b665');sfxTick(700,.12,.07,'triangle');sendState()}
     else if(o.t==='die'){r.dead=true;if(o.x!=null){r.x=r.tx=o.x;r.y=r.ty=o.y}
       addFeed((o.by?nm(o.by):'환경')+' → '+r.name,o.by===me?'#e8a33a':'#e4e1d3');if(o.by===me&&state==='raid'){toast(r.name+' 처치','#e8a33a')}}
     else if(o.t==='ext'){r.gone=true;r.ext=true;addFeed(r.name+' 탈출','#79b665')}
@@ -8201,7 +8263,7 @@ window.__xz={fire:function(w){fire(w)},knife:function(){knifeAttack()},get SAVE(
 'use strict';
 var AL='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 var ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]};
-var MAXP_DEF=6,TTL=12*36e5,GAME_T={s:1,b:1,hit:1,mel:1,die:1,ext:1,gone:1,cs:1,cq:1,cd:1,cn:1,cp:1,ca:1,ck:1,rv:1};
+var MAXP_DEF=6,TTL=12*36e5,GAME_T={s:1,b:1,hit:1,mel:1,die:1,ext:1,gone:1,cs:1,cq:1,cd:1,cn:1,cp:1,ca:1,ck:1,rv:1,hl:1};
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 var M={phase:'idle',code:'',host:false,sid:'',name:'',uid:'',max:MAXP_DEF,map:'o',mode:'n',co:false,style:'solo',players:[],peers:{},unsubs:[],pc:null,dc:null,err:'',busy:false,seed:0,hostGone:false};
