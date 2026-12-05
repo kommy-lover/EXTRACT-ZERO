@@ -26,7 +26,7 @@ window.addEventListener('unhandledrejection',function(e){show('promise: '+(e.rea
 .slotstrip span.thr{border-color:#e8583f;color:#ffb09a;margin-left:8px}
 .slotstrip span.mine{border-color:#e8a33a;color:#f2c880}
 </style></head><body>
-<title>Extract Zero v191</title>
+<title>Extract Zero v195</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>[hidden]{display:none!important}
 .zoomrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px;border:1px solid var(--line);background:var(--panel2)}
@@ -2312,6 +2312,7 @@ function useVault(c){
   /* 금고에는 이 맵 전용 초고가 물품이 딱 하나만 들어 있고, 작전 모드(난이도)마다 가치가 크게 뛴다 */
   var VT={n:{name:'은행 금고 금괴 팔레트',v:1500000},c:{name:'은행 금고 다이아몬드 세트',v:4500000},t:{name:'은행 금고 국가 비밀 준비금 상자',v:14000000}}[R.mode.id]||{name:'은행 금고 금괴 팔레트',v:1500000};
   c.items=[{k:'val',name:VT.name,r:7,v:Math.round(VT.v*rnd(.95,1.05)),n:1,bankPrize:true},matItem('gold',ri(10,14))];
+  if(window.MPG)MPG.boxLate('late:vault',c);
   toast('금고 개방! 경보 발령 · 은행 셔터 봉쇄 '+SHUT_T+'초 · 외곽에서 정예 증원이 옵니다','#e0533f');
   sfxTick(120,.5,.14,'sawtooth');sfxTick(880,.3,.1,'sawtooth');
   triggerAlarm(c.x,c.y,'금고가 열렸습니다');
@@ -2692,6 +2693,7 @@ function craneDrop(c){
   addContainer(p.x,p.y,3);var box=conts[conts.length-1];
   box.name='크레인 보급 화물';box.w=44;box.h=30;box.crate=true;
   box.items.push(genItem(6,true),genItem(Math.random()<.5?6:5,true),genItem(5,true),genItem(5,true),matItem('steel',20),matItem('steel',ri(12,20)),{k:'val',name:'공단 마스터 제어 코어',r:7,v:Math.round(VAL_PRICE[7]*rnd(.9,1.1)),n:1,mapUnique:'i'});
+  if(window.MPG)MPG.boxLate('late:crane:'+c.id,box);
   alertScavs(p.x,p.y,1600);
   toast('보급 화물 하역 완료 · 스캐브가 몰려옵니다','#e8c23a');
 }
@@ -2994,6 +2996,7 @@ function altCheck(c){
   if(Math.random()<.5)items.push(genItem(rollRarity(3),true));
   if(Math.random()<.05)items.push({k:'val',name:pick(VALS[7]),r:7,v:Math.round(VAL_PRICE[7]*rnd(.85,1.2)),n:1});
   conts.push({x:c.x+54,y:c.y,w:40,h:26,tier:3,name:'유물 상자',items:items,opened:false,ph:Math.random()*6});
+  if(window.MPG)MPG.boxLate('late:alt:'+R.alt.indexOf(c),conts[conts.length-1]);
   toast('수호자 전멸 · 석실 입구가 열렸습니다 · 제단 옆에 유물 상자가 나타났습니다','#e8a33a');
   sfxTick(660,.15,.1,'triangle');sfxTick(990,.18,.1,'triangle');
 }
@@ -6293,7 +6296,8 @@ function render(){
   for(i=0;i<conts.length;i++){var c=conts[i];if(c.x<vx-40||c.x>vx+vw+40||c.y<vy-40||c.y>vy+vh+40)continue;if(!canSee(c.x,c.y))continue;c.seen=1;
     if(c.gen){drawGen(c,now);continue}
     if(c.lock){ctx.fillStyle='#e0533f';ctx.font='900 18px "Big Shoulders Display","Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.fillText(LN(c.vid),c.x,c.y+6);continue}
-    if(c.corpse){ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.ang||0);if(c.sp)ctx.scale(1.4,1.4);ctx.fillStyle='#4a2a24';ctx.beginPath();ctx.ellipse(0,0,15,9,0,0,TAU);ctx.fill();ctx.fillStyle='#8a6a58';ctx.beginPath();ctx.arc(10,0,6,0,TAU);ctx.fill();ctx.restore();
+    if(c.corpse){ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.ang||0);if(c.sp)ctx.scale(1.4,1.4);ctx.fillStyle=c.pc||'#4a2a24';ctx.beginPath();ctx.ellipse(0,0,15,9,0,0,TAU);ctx.fill();ctx.fillStyle='#8a6a58';ctx.beginPath();ctx.arc(10,0,6,0,TAU);ctx.fill();ctx.restore();
+      if(c.pc){ctx.fillStyle=c.pc;ctx.font='700 11px "Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.fillText(c.name+(c.items.length?'':' (빈 시체)'),c.x,c.y+24)}
       if(c.sp&&c.items.length){var cp=.5+.5*Math.sin(now*4+c.x),cg=ctx.createRadialGradient(c.x,c.y,6,c.x,c.y,46);cg.addColorStop(0,c.spc+'88');cg.addColorStop(1,c.spc+'00');ctx.fillStyle=cg;ctx.beginPath();ctx.arc(c.x,c.y,46,0,TAU);ctx.fill();ctx.strokeStyle=c.spc;ctx.globalAlpha=.55+.45*cp;ctx.lineWidth=3;ctx.beginPath();ctx.arc(c.x,c.y,24+4*cp,0,TAU);ctx.stroke();ctx.globalAlpha=1;ctx.font='900 13px "Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.fillStyle='#000';ctx.fillText(c.sp+' 시체',c.x+1,c.y-33);ctx.fillStyle=c.spc;ctx.fillText(c.sp+' 시체',c.x,c.y-34)}}
     else if(c.ground){ctx.fillStyle='#6a5a3a';ctx.beginPath();ctx.arc(c.x,c.y,10,0,TAU);ctx.fill();ctx.strokeStyle='#e8a33a';ctx.lineWidth=1.5;ctx.stroke()}
     else{ctx.fillStyle=CONT_COL[c.tier];ctx.fillRect(c.x-c.w/2,c.y-c.h/2,c.w,c.h);ctx.strokeStyle=c.opened?'#2b2b25':(c.tier===3?'rgba(232,163,58,'+(.55+.4*Math.sin(now*3+c.ph))+')':'#a8a48e');ctx.lineWidth=c.tier===3&&!c.opened?2.5:1.5;ctx.strokeRect(c.x-c.w/2,c.y-c.h/2,c.w,c.h);
@@ -7954,7 +7958,7 @@ requestAnimationFrame(frame);if(window.__lsFallback)hubMsg("이 뷰어에서는 
 
 /* ===== v129: 멀티플레이 1단계 훅 — 같은 시드로 출격, 끝나면 저장 원상복구(1단계는 시험용이라 보관함에 영향 없음) ===== */
 (function(){
-var snap=null;
+var snap=null,live=null; /* v192: live = 실전 라운드에서 들고 나간 장비 사본 (무효 처리용) */
 function seedRng(a){a=a>>>0;return function(){a=(a+0x6D2B79F5)>>>0;var t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
 function restore(){
   if(!snap)return;var o=JSON.parse(snap);snap=null;
@@ -7962,6 +7966,22 @@ function restore(){
   window.__mpOn=false;window.__noPersist=false;try{renderHub()}catch(e){}
 }
 window.MPH={
+  /* v192: 실전 라운드 출격 가능 여부. 문제가 있으면 이유를, 없으면 '' 을 돌려준다 */
+  check:function(mode){
+    if(state!=='menu')return '메인 화면에 있어야 합니다';
+    normSave();fixLD();var m=MODES[mode]||MODES.n;
+    if(ldValue()<m.minVal)return '['+m.name+'] 최소 장비 가치 ₩'+fmt(m.minVal)+' 이상이 필요합니다';
+    if(ldUsed()>ldCap())return '가방 슬롯을 초과했습니다';
+    return ''},
+  isReal:function(){return !!live},
+  /* 실전 라운드 중 방 연결이 끊기면: 들고 나간 장비를 돌려주고 라운드를 없던 일로 */
+  voidRaid:function(){
+    if(!live||state!=='raid')return false;
+    var k=live;live=null;closeLoot();P=k;bankRaid();
+    if(!SAVE.kitRem)SAVE.kitRem={};Object.keys(k.kitRem||{}).forEach(function(m){if(k.kitRem[m]>0)SAVE.kitRem[m]=k.kitRem[m]});
+    state='menu';['result','hud','pause','loot','inv'].forEach(function(id){$(id).hidden=true});$('menu').hidden=false;R=null;P=null;
+    window.__mpOn=false;persist();try{if(window.XZC)XZC.flush()}catch(e){}try{renderHub()}catch(e){}
+    return true},
   maps:function(){return Object.keys(MAPS).filter(function(k){return !MAPS[k].tut&&!MAPS[k].ally}).map(function(k){var b=MPH.bigMap(MAPS[k]);return {id:k,name:MAPS[k].name,big:b!==MAPS[k],W:b.W,H:b.H}})},
   /* 멀티 전용 확장 맵: 가로·세로 1.4배(넓이 약 2배). 건물·엄폐물·상자·스캐브 수도 넓이만큼, 시간은 1.25배.
      좌표가 고정된 실내 맵(지하 연구소·병원)은 구조상 그대로 둔다 */
@@ -7978,15 +7998,21 @@ window.MPH={
   state:function(){return state},
   start:function(o){
     if(state!=='menu'||!MAPS[o.map])return false;
+    if(o.real&&MPH.check(o.mode))return false;
+    live=null;
     snap=JSON.stringify(SAVE);var pm=SAVE.map,pd=SAVE.mode,orig=Math.random;
     SAVE.map=o.map;if(MODES[o.mode])SAVE.mode=o.mode;
-    window.__noPersist=true;window.__mpOn=true;
+    window.__noPersist=!o.real;window.__mpOn=true;
     var om=MAPS[o.map];MAPS[o.map]=MPH.bigMap(om);
     window.__mpCfg={n:Math.max(1,o.n|0),idx:Math.max(0,o.idx|0),co:!!o.co,teams:o.teams};
     Math.random=seedRng(o.seed);window.__mpRs=function(k){Math.random=seedRng((o.seed^Math.imul(k,0x9E3779B1))>>>0)};
-    try{startRaid()}catch(e){window.__mpRs=null;window.__mpCfg=null;MAPS[o.map]=om;Math.random=orig;SAVE.map=pm;SAVE.mode=pd;restore();throw e}
+    try{startRaid()}catch(e){window.__mpRs=null;window.__mpCfg=null;MAPS[o.map]=om;Math.random=orig;SAVE.map=pm;SAVE.mode=pd;restore();if(o.real)persist();throw e}
     window.__mpRs=null;window.__mpCfg=null;MAPS[o.map]=om;Math.random=orig;SAVE.map=pm;SAVE.mode=pd;
-    if(state!=='raid'){restore();return false}
+    if(state!=='raid'){restore();if(o.real)persist();return false}
+    if(o.real){ /* 실전: 되돌리지 않고 그대로 저장한다 */
+      snap=null;live=JSON.parse(JSON.stringify({eq:P.eq,w:P.w,inv:P.inv,ga:P.ga,pouch:P.pouch,kitRem:P.kitRem}));
+      persist();try{if(window.XZC)XZC.flush()}catch(e){}
+    }
     MPH.startSigV=MPH.sig();
     if(R.mpAll&&!R.map.prison)detBuild(o.seed);
     return true},
@@ -7999,9 +8025,9 @@ window.MPH={
     var sig=JSON.stringify(conts.map(function(c){return [Math.round(c.x),Math.round(c.y),c.tier,c.items.length,c.items.map(function(i){return i.k+(i.name||i.id||i.cal||'')+(i.n||'')}).join(',')]}))+'|'+JSON.stringify(scavs.map(function(c){return [Math.round(c.x),Math.round(c.y),c.tier||0]}));
     var h=0,hc=0,k=sig.indexOf('|[[');for(var i=0;i<sig.length;i++){h=(h*31+sig.charCodeAt(i))|0;if(i<k)hc=(hc*31+sig.charCodeAt(i))|0}
     return {h:h,hc:hc,conts:conts.length,scavs:scavs.length}},
-  forceReset:function(){state='menu';$('result').hidden=true;$('hud').hidden=true;$('menu').hidden=false;R=null;P=null;restore()}
+  forceReset:function(){live=null;window.__mpOn=false;state='menu';$('result').hidden=true;$('hud').hidden=true;$('menu').hidden=false;R=null;P=null;restore()}
 };
-setInterval(function(){if(snap&&state==='menu')restore()},700);
+setInterval(function(){if(state!=='menu')return;if(snap)restore();if(live){live=null;window.__mpOn=false}},700);
 })();
 
 /* ===== v131: 멀티플레이 2단계 — 다른 플레이어 위치·조준·사격·피격·칼·사망·킬 로그·탈출 알림·관전 =====
@@ -8091,10 +8117,53 @@ function boxPut(k,item){
   if(!BHOST){out({t:'cp',id:me,k:k,it:it});return}
   it._u=++BSEQ;c.items.push(it);out({t:'ca',id:me,k:k,it:it});bshow(c);
 }
+/* v193: 플레이어 시체 — 죽은 사람이 들고 있던 장비 전부. 방장이 확정해 전원에게 같은 상자로 만든다(복제 방지) */
+var WHO={};
+function plLoot(){
+  var l=[];
+  ['helmet','armor','pack','rig'].forEach(function(t){if(P.eq[t])l.push(gearItem(t,P.eq[t]))});
+  for(var i=0;i<3;i++)if(P.w[i])l.push({k:'weapon',w:P.w[i],r:WEAP[P.w[i].id].rar,n:1});
+  l=l.concat(P.inv);
+  Object.keys(P.ga||{}).forEach(function(c){var g=P.ga[c],left=g.n;while(left>0){var q=Math.min(60,left);l.push({k:'ammo',cal:c,c:g.c,n:q});left-=q}});
+  MEDNAMES.forEach(function(m){if(P.pouch&&P.pouch[m]>0)l.push({k:'med',id:m,n:P.pouch[m]})});
+  return l.map(function(it){var o=bcopy(it);delete o.uid;delete o.start;if(o.w)delete o.w.uid;return o}).sort(function(a,b){return itemValue(b)-itemValue(a)});
+}
+function corpseAdd(m){
+  if(BOX[m.k])return;
+  var w=WHO[m.who]||{name:'플레이어',col:'#a0a0e0'};
+  var c={corpse:true,pc:w.col,name:w.name+' 시체',x:m.x,y:m.y,w:30,h:22,tier:0,items:m.items,ang:m.ang||0,bk:m.k};
+  BOX[m.k]=c;if(R&&R.mpAll)conts.push(c);
+}
+function corpseMake(who,x,y,ang,loot){
+  if(!BHOST||BOX['pc:'+who]||!Array.isArray(loot))return;
+  var items=loot.map(function(it){var o=bcopy(it);o._u=++BSEQ;return o}),m={t:'cc',id:me,k:'pc:'+who,who:who,x:x,y:y,ang:ang,items:items};
+  out(m);corpseAdd(JSON.parse(JSON.stringify(m)));
+}
+/* v194: 레이드 중에 생기는 상자(은행 금고·크레인 화물·유물 상자)도 공유. 방장에게 처음 도착한 내용물이 모두의 기준
+   메시지: co(참가자→방장 '이 상자가 생겼다') · cl(방장→전원 확정 내용). 아직 상자가 안 생긴 기기는 내용만 보관해 둔다 */
+function boxLate(k,c){
+  if(!R||!R.mpAll)return;
+  var h=BOX[k];c.bk=k;BOX[k]=c;
+  if(h){c.items=h.items;return}
+  if(BHOST){c.items.forEach(function(it){it._u=++BSEQ});out({t:'cl',id:me,k:k,items:c.items});return}
+  var mine=c.items;c.items=[];out({t:'co',id:me,k:k,items:mine});
+}
+function boxLateRecv(o){
+  var h=BOX[o.k];
+  if(o.t==='co'){if(!BHOST)return;
+    if(!h){if(!Array.isArray(o.items))return;h=BOX[o.k]={bk:o.k,items:o.items.map(function(it){var x=bcopy(it);x._u=++BSEQ;return x})}}
+    out({t:'cl',id:me,k:o.k,items:h.items});return}
+  if(BHOST)return;
+  if(!h)h=BOX[o.k]={bk:o.k,items:[]};
+  h.items.length=0;o.items.forEach(function(it){h.items.push(it)});bshow(h);
+}
 /* 방장이 확정한 물건을 실제로 내 가방에 넣는다. 못 넣는 몫은 상자에 되돌린다 */
 function boxGot(k,item,swap){
   if(state!=='raid'||!P){boxPut(k,item);return}
-  var it=bcopy(item),before=it.n,nm=itemInfo(it).name+(it.n>1?' ×'+it.n:'');
+  var it=bcopy(item);
+  /* v193: 다른 기기에서 온 고유번호는 내 보관함 번호와 겹칠 수 있어 새로 매긴다 */
+  if(it.uid)it.uid=nid();if(it.w&&it.w.uid)it.w.uid=nid();
+  var before=it.n,nm=itemInfo(it).name+(it.n>1?' ×'+it.n:'');
   if(lootAdd(it)){toast(nm+' 획득','#79b665');sfxTick(600,.04,.05,'triangle')}
   else{
     var low=-1,lv=1e12;
@@ -8113,6 +8182,8 @@ function boxTake(c,it,swap){
   PEND[u]={swap:!!swap};out({t:'cq',id:me,k:k,u:u});
 }
 function boxRecv(o){
+  if(o.t==='co'||o.t==='cl'){boxLateRecv(o);return}
+  if(o.t==='cc'){if(!BHOST)corpseAdd(o);return}
   if(o.t==='cs'){if(BHOST)return;
     var by={};conts.forEach(function(c){if(bplain(c))by[bkey(c)]=c});
     o.l.forEach(function(e){var c=by[e[0]];if(!c)return;c.items.length=0;e[1].forEach(function(it){c.items.push(it)});c.bk=e[0];BOX[e[0]]=c;bshow(c)});return}
@@ -8145,7 +8216,7 @@ window.MPG={
     if(r.dn){out({t:'rv',id:me,to:t.id,hp:d.hp||0});toast(r.name+' 소생 · '+d.name,'#79b665')}
     else{out({t:'hl',id:me,to:t.id,m:id});toast(r.name+'에게 '+d.name+' 사용','#79b665')}
     sfxTick(700,.12,.07,'triangle')},
-  boxInit:boxInit,boxTake:boxTake,
+  boxInit:boxInit,boxTake:boxTake,boxLate:boxLate,
   clock:function(){if(BHOST&&R&&R.mpAll&&R.detT0!=null)out({t:'ck',id:me,el:Math.round(performance.now()-R.detT0)})},
   /* 멀티에서 아직 방장의 내용물을 못 받은 일반 상자 */
   boxWait:function(c){return !BHOST&&!c.bk&&bplain(c)},
@@ -8153,7 +8224,8 @@ window.MPG={
   boxAt:function(k){return BOX[k]},bagCount:function(){return P.inv.length}, /* 테스트용 */
   out:null,
   begin:function(myId,players){
-    RPL={};order=[];me=myId;feed=[];sendT=0;TEAM={};
+    RPL={};order=[];me=myId;feed=[];sendT=0;TEAM={};WHO={};
+    (players||[]).forEach(function(p,i){WHO[p.id]={name:p.name,col:COLS[i%COLS.length]}});
     if(R&&R.mpAll&&R.mpAll.teams)(players||[]).forEach(function(p,i){TEAM[p.id]=R.mpAll.teams[i]});BOX={};PEND={};BHOST=false;
     (players||[]).forEach(function(p,i){if(p.id===myId)return;RPL[p.id]={id:p.id,name:p.name,col:COLS[i%COLS.length],x:0,y:0,tx:0,ty:0,ang:0,ta:0,seen:false,dead:false,gone:false,wl:16,fl:0,kt:0,hc:'#d8b894',hp:100};order.push(p.id)});
     if(R)R.mpMe=myId;drawFeed();
@@ -8192,7 +8264,7 @@ window.MPG={
     var by=R.mpHitBy&&R.clock-(R.mpHitT||0)<10?R.mpHitBy:null;
     if(kind==='extract'){out({t:'ext',id:me});addFeed('탈출 성공','#79b665')}
     else if(kind==='mia'||kind==='quit'){out({t:'gone',id:me,why:kind})}
-    else{R.mpDeadAt={x:P.x,y:P.y};R.mpKillBy=by&&RPL[by]?RPL[by].name:null;out({t:'die',id:me,by:by,x:Math.round(P.x),y:Math.round(P.y)});addFeed(by?nm(by)+' → 나':'나 사망','#e0533f')}
+    else{R.mpDeadAt={x:P.x,y:P.y};R.mpKillBy=by&&RPL[by]?RPL[by].name:null;var loot=plLoot(),px=Math.round(P.x),py=Math.round(P.y),pa=Math.round(P.ang*100)/100;corpseMake(me,px,py,pa,loot);out({t:'die',id:me,by:by,x:px,y:py,a:pa,loot:loot});addFeed(by?nm(by)+' → 나':'나 사망','#e0533f')}
   },
   afterEnd:function(kind){
     var box=document.getElementById('resBox');if(!box)return;
@@ -8230,7 +8302,7 @@ window.MPG={
       if(P.downed){P.downed=false;P.noRescue=false;P.hp=Math.min(P.maxhp,Math.max(40,hmd.hp||0));applyMedFx(hmd,true)}else applyMedFx(hmd,false);
       P.burn=hmd.cure?0:P.burn;
       toast(r.name+'이(가) '+hmd.name+'을(를) 사용해 줬습니다'+(hmd.hp?' · 체력 '+Math.round(P.hp):''),'#79b665');sfxTick(700,.12,.07,'triangle');sendState()}
-    else if(o.t==='die'){r.dead=true;if(o.x!=null){r.x=r.tx=o.x;r.y=r.ty=o.y}
+    else if(o.t==='die'){r.dead=true;if(o.x!=null){r.x=r.tx=o.x;r.y=r.ty=o.y;corpseMake(o.id,o.x,o.y,o.a,o.loot)}
       addFeed((o.by?nm(o.by):'환경')+' → '+r.name,o.by===me?'#e8a33a':'#e4e1d3');if(o.by===me&&state==='raid'){toast(r.name+' 처치','#e8a33a')}}
     else if(o.t==='ext'){r.gone=true;r.ext=true;addFeed(r.name+' 탈출','#79b665')}
     else if(o.t==='gone'){if(r.gone||r.dead)return;r.gone=true;if(o.why==='drop')r.drop=true;addFeed(r.name+(o.why==='mia'?' 실종':' 나감'),'#9aa293')}
@@ -8263,10 +8335,10 @@ window.__xz={fire:function(w){fire(w)},knife:function(){knifeAttack()},get SAVE(
 'use strict';
 var AL='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 var ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]};
-var MAXP_DEF=6,TTL=12*36e5,GAME_T={s:1,b:1,hit:1,mel:1,die:1,ext:1,gone:1,cs:1,cq:1,cd:1,cn:1,cp:1,ca:1,ck:1,rv:1,hl:1};
+var MAXP_DEF=6,TTL=12*36e5,GAME_T={cc:1,co:1,cl:1,s:1,b:1,hit:1,mel:1,die:1,ext:1,gone:1,cs:1,cq:1,cd:1,cn:1,cp:1,ca:1,ck:1,rv:1,hl:1};
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-var M={phase:'idle',code:'',host:false,sid:'',name:'',uid:'',max:MAXP_DEF,map:'o',mode:'n',co:false,style:'solo',players:[],peers:{},unsubs:[],pc:null,dc:null,err:'',busy:false,seed:0,hostGone:false};
+var M={phase:'idle',code:'',host:false,sid:'',name:'',uid:'',max:MAXP_DEF,map:'o',mode:'n',co:false,style:'solo',rule:'friendly',rev:1,agreed:0,players:[],peers:{},unsubs:[],pc:null,dc:null,err:'',busy:false,seed:0,hostGone:false};
 
 /* ---------- 스타일 + 모달 ---------- */
 var css=document.createElement('style');
@@ -8305,7 +8377,7 @@ function reset(msg){
   Object.keys(M.peers).forEach(function(k){try{M.peers[k].dc.close()}catch(e){}try{M.peers[k].pc.close()}catch(e){}});
   try{if(M.dc)M.dc.close()}catch(e){}try{if(M.pc)M.pc.close()}catch(e){}
   try{if(window.MPG){MPG.out=null;MPG.stop()}}catch(e){}
-  M.phase='idle';M.code='';M.host=false;M.players=[];M.peers={};M.pc=null;M.dc=null;M.busy=false;M.hostGone=false;M.err=msg||'';
+  M.phase='idle';M.code='';M.host=false;M.agreed=0;M.rev=1;M.players=[];M.peers={};M.pc=null;M.dc=null;M.busy=false;M.hostGone=false;M.err=msg||'';
 }
 function dropRoomDoc(c){
   try{db().collection('rooms').doc(c).collection('sig').get().then(function(q){q.forEach(function(d){d.ref.delete().catch(function(){})})}).catch(function(){})}catch(e){}
@@ -8333,8 +8405,8 @@ setInterval(function(){
 window.addEventListener('beforeunload',function(){if(M.phase!=='idle'){if(M.host){Object.keys(M.peers).forEach(function(k){tx(M.peers[k].dc,{t:'end',why:'host-left'})});try{db().collection('rooms').doc(M.code).delete()}catch(e){}}else{tx(M.dc,{t:'bye'})}}});
 
 /* ---------- 방장 ---------- */
-function publicPlayers(){return M.players.map(function(p){return {id:p.id,name:p.name,host:!!p.host,team:p.team||1}})}
-function bcast(){var o={t:'lobby',players:publicPlayers(),max:M.max,map:M.map,mode:M.mode,host:M.sid,style:M.style};Object.keys(M.peers).forEach(function(k){if(M.peers[k].ready)tx(M.peers[k].dc,o)});view()}
+function publicPlayers(){return M.players.map(function(p){return {id:p.id,name:p.name,host:!!p.host,team:p.team||1,ok:!!p.host||p.agree===M.rev}})}
+function bcast(){var o={t:'lobby',players:publicPlayers(),max:M.max,map:M.map,mode:M.mode,host:M.sid,style:M.style,rule:M.rule,rev:M.rev};Object.keys(M.peers).forEach(function(k){if(M.peers[k].ready)tx(M.peers[k].dc,o)});view()}
 function uniqueName(n){var base=n,i=2,ex=function(x){return M.players.some(function(p){return p.name===x})};while(ex(n))n=base+'#'+(i++);return n}
 function createRoom(){
   if(M.busy)return;M.busy=true;M.err='';view();
@@ -8381,6 +8453,8 @@ function hostMsg(P,o){
     M.players.push({id:P.sid,name:P.name,host:false});
     tx(P.dc,{t:'welcome',id:P.sid,name:P.name});bcast();
     try{db().collection('rooms').doc(M.code).collection('sig').doc(P.sid).delete().catch(function(){})}catch(e){}
+  }else if(o.t==='agree'&&P.ready){
+    if(M.phase==='lobby'&&o.rev===M.rev){M.players.forEach(function(p){if(p.id===P.sid)p.agree=o.ok?M.rev:0});bcast()}
   }else if(o.t==='bye'){hostDrop(P)}
   else if(GAME_T[o.t]&&P.ready){o.id=P.sid;relay(o,P.sid);try{MPG.recv(o)}catch(e){}}
 }
@@ -8395,11 +8469,22 @@ function hostDrop(P){
   if(was&&M.phase==='playing'){relay({t:'gone',id:P.sid,why:'drop'},null);try{MPG.peerGone(P.sid)}catch(e){}}
   if(was)bcast();else view();
 }
+/* v192: 방 설정이 바뀌면 이전 실전 동의는 무효 */
+function changed(){M.rev++;M.err='';bcast()}
+function waiting(){return M.rule==='real'?M.players.filter(function(p){return !p.host&&p.agree!==M.rev}).length:0}
+function agree(){
+  if(M.host||M.phase!=='lobby'||M.rule!=='real')return;
+  var ok=M.agreed!==M.rev;
+  if(ok){var why=MPH.check(M.mode);if(why){M.err=why;return view()}}
+  M.err='';M.agreed=ok?M.rev:0;tx(M.dc,{t:'agree',ok:ok,rev:M.rev});view();
+}
 function hostStart(){
   if(!M.host||M.phase!=='lobby')return;
+  if(waiting()){M.err='모든 참가자가 실전 참가에 동의해야 시작할 수 있습니다';return view()}
+  if(M.rule==='real'){var why=MPH.check(M.mode);if(why){M.err=why;return view()}}
   var seed=(Math.random()*4294967296)>>>0;
   var pls=publicPlayers();
-  var o={t:'start',seed:seed,map:M.map,mode:M.mode,style:M.style,teams:pls.map(function(p,i){return M.style==='coop'?1:M.style==='team'?p.team:i+1}),players:pls};
+  var o={t:'start',seed:seed,map:M.map,mode:M.mode,style:M.style,rule:M.rule,teams:pls.map(function(p,i){return M.style==='coop'?1:M.style==='team'?p.team:i+1}),players:pls};
   M.phase='playing';updRoom({state:'playing'});
   Object.keys(M.peers).forEach(function(k){if(M.peers[k].ready)tx(M.peers[k].dc,o)});
   runGame(o);
@@ -8438,7 +8523,7 @@ function joinRoom(code){
 }
 function guestMsg(o){
   if(o.t==='welcome'){M.phase='lobby';M.busy=false;M.sid=o.id;M.name=o.name;unsubAll();view()}
-  else if(o.t==='lobby'){M.players=o.players||[];M.max=o.max;M.map=o.map;M.mode=o.mode;M.style=o.style||'solo';view()}
+  else if(o.t==='lobby'){M.players=o.players||[];M.max=o.max;M.map=o.map;M.mode=o.mode;M.style=o.style||'solo';M.rule=o.rule==='real'?'real':'friendly';if(M.rev!==o.rev){M.rev=o.rev;M.err=''}view()}
   else if(o.t==='start'){M.phase='playing';runGame(o)}
   else if(o.t==='end'){hostEnded(o.why)}
   else if(GAME_T[o.t]){try{MPG.recv(o)}catch(e){}}
@@ -8455,17 +8540,20 @@ function guestLost(){if(M.host||M.hostGone||M.phase==='idle')return;hostEnded('h
 function runGame(o){
   close();
   var pl=o.players||[],idx=0;for(var i=0;i<pl.length;i++)if(pl[i].id===M.sid)idx=i;
-  var ok=false;try{ok=MPH.start({seed:o.seed,map:o.map,mode:o.mode,teams:o.teams,n:pl.length,idx:idx})}catch(e){ok=false}
+  var real=o.rule==='real',why=real?MPH.check(o.mode):'';M.rule=real?'real':'friendly';
+  var ok=false;if(!why)try{ok=MPH.start({seed:o.seed,map:o.map,mode:o.mode,teams:o.teams,n:pl.length,idx:idx,real:real})}catch(e){ok=false}
   M.seed=o.seed;
-  if(!ok){showEnd('출격에 실패했습니다 (메인 화면에서만 시작할 수 있습니다)');return}
+  if(!ok){tx(M.dc,{t:'bye'});showEnd('출격에 실패했습니다 ('+(why||'메인 화면에서만 시작할 수 있습니다')+')');return}
   try{MPG.out=gameSend;MPG.begin(M.sid,pl);MPG.boxInit(M.host)}catch(e){}
-  banner('멀티플레이 · 방 '+M.code+' · '+o.players.length+'명 · 다른 플레이어는 이름표가 붙은 색깔 병사로 보입니다');
+  banner((real?'⚔ 실전':'🤝 친선')+' · 방 '+M.code+' · '+o.players.length+'명 · 다른 플레이어는 이름표가 붙은 색깔 병사로 보입니다');
 }
 function banner(t){
   var b=$('mpBanner');if(!b){b=document.createElement('div');b.id='mpBanner';b.style.cssText='position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:9000;background:rgba(16,19,15,.82);border:1px solid #4a5246;color:#9fe08a;font:700 11px "Noto Sans KR",sans-serif;padding:4px 10px;pointer-events:none';document.body.appendChild(b)}
   b.textContent=t;b.hidden=false;setTimeout(function(){if(b)b.hidden=true},6000)}
 function showEnd(txt){
-  try{MPH.abort()}catch(e){}
+  var back=false;try{back=MPH.voidRaid()}catch(e){}
+  if(back){txt+=' · 실전 라운드는 무효 처리되어 들고 나간 장비를 돌려받았습니다 (라운드 중 얻은 물품은 사라집니다)';try{MPG.out=null;MPG.stop()}catch(e){}}
+  else try{MPH.abort()}catch(e){}
   var e=$('mpEnd');if(e)e.remove();
   e=document.createElement('div');e.id='mpEnd';e.style.cssText='position:fixed;inset:0;z-index:99997;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:16px';
   e.innerHTML='<div style="background:#161a15;border:1px solid #4a5246;padding:18px;color:#e4e1d3;font:700 14px/1.5 \'Noto Sans KR\',sans-serif;text-align:center;max-width:340px">'+esc(txt)+'<div style="margin-top:14px"><button id="mpEndOk" type="button" style="font:700 13px \'Noto Sans KR\',sans-serif;padding:9px 18px;border:1px solid #79b665;background:#79b665;color:#10130f;cursor:pointer">확인</button></div></div>';
@@ -8477,6 +8565,9 @@ function showEnd(txt){
 function mapOpts(sel){return MPH.maps().map(function(m){return '<option value="'+m.id+'"'+(m.id===sel?' selected':'')+'>'+esc(m.name)+(m.big?' · 확장':' · 기본 크기')+'</option>'}).join('')}
 var STYLES={solo:'개인전 (서로 공격 가능)',coop:'협동 (모두 한 팀)',team:'팀전 (방장이 팀 지정)'};
 function coOpts(st,off){return '<label>방식</label><select id="mpCo"'+(off?' disabled':'')+'>'+Object.keys(STYLES).map(function(k){return '<option value="'+k+'"'+(k===st?' selected':'')+'>'+STYLES[k]+'</option>'}).join('')+'</select>'}
+var RULES={friendly:'🤝 친선 (아이템 돌려받음)',real:'⚔ 실전 (아이템을 쓰고, 얻음)'};
+function ruleOpts(r,off){return '<label>아이템 정산</label><select id="mpRule"'+(off?' disabled':'')+'>'+Object.keys(RULES).map(function(k){return '<option value="'+k+'"'+(k===r?' selected':'')+'>'+RULES[k]+'</option>'}).join('')+'</select>'+ruleNote(r)}
+function ruleNote(r){return r==='real'?'<div class="note" style="color:#e8a33a">실전: 쓴 탄약·치료템은 없어지고, 탈출하면 얻은 물품이 보관함에 들어옵니다. 사망·실종·포기하면 들고 나간 장비를 잃습니다. 작전 모드의 최소 장비 가치가 적용됩니다. 죽은 플레이어의 장비는 시체를 뒤져 가져갈 수 있습니다.</div>':'<div class="note">친선: 결과와 상관없이 라운드가 끝나면 보관함이 출격 전 상태로 돌아갑니다. 얻은 물품은 남지 않습니다.</div>'}
 function teamTag(p){
   if(M.style!=='team')return '';
   if(!M.host||M.phase!=='lobby')return '<i>팀 '+(p.team||1)+'</i>';
@@ -8489,8 +8580,8 @@ function view(){
   if(M.phase==='idle'){
     h='<h3>🌐 멀티플레이</h3>';
     if(!u)h+='<div class="note">멀티플레이는 ☁ 로그인 후 이용할 수 있습니다. 메인 화면의 ☁ 버튼으로 먼저 로그인하세요.</div>';
-    h+='<div class="note">구조 작전지를 뺀 모든 맵에서 함께 출격합니다. 멀티 맵은 가로·세로 1.4배로 커지고(지하 연구소·병원은 구조상 기본 크기), 사람마다 출발 지점과 탈출 지점 2곳이 따로 정해집니다. 시험판이라 출격은 보관함에 영향을 주지 않습니다.</div>'+
-      '<label>맵</label><select id="mpMap">'+mapOpts(M.map)+'</select><label>작전 모드</label><select id="mpMode">'+modeOpts(M.mode)+'</select>'+coOpts(M.style)+
+    h+='<div class="note">구조 작전지를 뺀 모든 맵에서 함께 출격합니다. 멀티 맵은 가로·세로 1.4배로 커지고(지하 연구소·병원은 구조상 기본 크기), 사람마다 출발 지점과 탈출 지점 2곳이 따로 정해집니다. 아이템 정산(친선·실전)은 방장이 정합니다.</div>'+
+      '<label>맵</label><select id="mpMap">'+mapOpts(M.map)+'</select><label>작전 모드</label><select id="mpMode">'+modeOpts(M.mode)+'</select>'+coOpts(M.style)+ruleOpts(M.rule)+
       '<label>최대 인원 (방장 포함)</label><select id="mpMax">'+[2,3,4,5,6,7,8,10].map(function(n){return '<option'+(n===M.max?' selected':'')+'>'+n+'</option>'}).join('')+'</select>'+
       '<div class="row"><button class="pri" id="mpMake" type="button"'+(M.busy||!u?' disabled':'')+'>'+(M.busy?'만드는 중…':'방 만들기')+'</button></div>'+
       '<label>방 코드로 참가</label><input id="mpIn" maxlength="6" placeholder="ABC123" autocomplete="off">'+
@@ -8500,23 +8591,27 @@ function view(){
     var isH=M.host,pl=M.players;
     h='<h3>대기실</h3><div class="note">방 코드를 친구에게 알려 주세요</div><div id="mpCode">'+esc(M.code)+'</div>'+
       '<div class="note">참가자 '+pl.length+' / '+M.max+'</div>'+
-      pl.map(function(p){return '<div class="pl"><b>'+esc(p.name)+(p.id===M.sid?' (나)':'')+'</b>'+(p.host?'<i>방장</i>':'')+teamTag(p)+'</div>'}).join('');
+      pl.map(function(p){return '<div class="pl"><b>'+esc(p.name)+(p.id===M.sid?' (나)':'')+'</b>'+(p.host?'<i>방장</i>':'')+(M.rule==='real'&&!p.host&&M.phase==='lobby'?'<i style="color:'+((isH?p.agree===M.rev:p.ok)?'#79b665':'#9aa293')+'">'+((isH?p.agree===M.rev:p.ok)?'✔ 동의':'동의 대기')+'</i>':'')+teamTag(p)+'</div>'}).join('');
     if(isH){
-      h+='<label>맵</label><select id="mpMap"'+(M.phase!=='lobby'?' disabled':'')+'>'+mapOpts(M.map)+'</select><label>작전 모드</label><select id="mpMode"'+(M.phase!=='lobby'?' disabled':'')+'>'+modeOpts(M.mode)+'</select>'+coOpts(M.style,M.phase!=='lobby');
-      h+='<div class="row"><button class="pri" id="mpStart" type="button"'+(M.phase!=='lobby'?' disabled':'')+'>'+(pl.length<2?'혼자 시작 (시험용)':'게임 시작')+'</button></div>';
+      h+='<label>맵</label><select id="mpMap"'+(M.phase!=='lobby'?' disabled':'')+'>'+mapOpts(M.map)+'</select><label>작전 모드</label><select id="mpMode"'+(M.phase!=='lobby'?' disabled':'')+'>'+modeOpts(M.mode)+'</select>'+coOpts(M.style,M.phase!=='lobby')+ruleOpts(M.rule,M.phase!=='lobby');
+      h+='<div class="row"><button class="pri" id="mpStart" type="button"'+(M.phase!=='lobby'||waiting()?' disabled':'')+'>'+(waiting()?'참가자 동의 대기 ('+waiting()+'명)':pl.length<2?'혼자 시작 (시험용)':'게임 시작')+'</button></div>';
     }else{
       var mn=(MPH.maps().filter(function(m){return m.id===M.map})[0]||{}).name||M.map,mo=(MPH.modes().filter(function(m){return m.id===M.mode})[0]||{}).name||M.mode;
-      h+='<div class="note">맵: <b>'+esc(mn)+'</b> · 모드: <b>'+esc(mo)+'</b> · 방식: <b>'+(STYLES[M.style]||'').split(' (')[0]+'</b></div><div class="note">방장이 시작하기를 기다리는 중…</div>';
+      h+='<div class="note">맵: <b>'+esc(mn)+'</b> · 모드: <b>'+esc(mo)+'</b> · 방식: <b>'+(STYLES[M.style]||'').split(' (')[0]+'</b> · 정산: <b>'+RULES[M.rule].split(' (')[0]+'</b></div>'+ruleNote(M.rule);
+      if(M.rule==='real'&&M.phase==='lobby')h+='<div class="row"><button id="mpAgree" type="button"'+(M.agreed===M.rev?'':' class="pri"')+'>'+(M.agreed===M.rev?'동의 취소':'실전 참가 동의')+'</button></div>';
+      h+='<div class="note">'+(M.rule==='real'&&M.agreed!==M.rev?'출격 장비를 확인한 뒤 동의해 주세요 (숨기기를 눌러 장비를 바꿀 수 있습니다)':'방장이 시작하기를 기다리는 중…')+'</div>';
     }
     if(M.phase==='playing')h+='<div class="note">진행 중인 방입니다.</div>';
     h+='<div class="msg">'+esc(M.err)+'</div><div class="row"><button id="mpLeave" type="button">'+(isH?'방 닫기 (모두 종료)':'방 나가기')+'</button><button id="mpClose" type="button">숨기기</button></div>';
   }
   b.innerHTML=h;
   var g=function(id){return $(id)};
-  if(g('mpMap'))g('mpMap').onchange=function(){M.map=this.value;if(M.host&&M.phase==='lobby'){updRoom({map:M.map});bcast()}};
-  if(g('mpMode'))g('mpMode').onchange=function(){M.mode=this.value;if(M.host&&M.phase==='lobby'){updRoom({mode:M.mode});bcast()}};
-  if(g('mpCo'))g('mpCo').onchange=function(){M.style=this.value;if(M.host&&M.phase==='lobby')bcast();else view()};
-  Array.prototype.forEach.call(b.querySelectorAll('.mpTeam'),function(el){el.onchange=function(){var id=el.getAttribute('data-id'),t=+el.value;M.players.forEach(function(p){if(p.id===id)p.team=t});bcast()}});
+  if(g('mpMap'))g('mpMap').onchange=function(){M.map=this.value;if(M.host&&M.phase==='lobby'){updRoom({map:M.map});changed()}};
+  if(g('mpMode'))g('mpMode').onchange=function(){M.mode=this.value;if(M.host&&M.phase==='lobby'){updRoom({mode:M.mode});changed()}};
+  if(g('mpCo'))g('mpCo').onchange=function(){M.style=this.value;if(M.host&&M.phase==='lobby')changed();else view()};
+  if(g('mpRule'))g('mpRule').onchange=function(){M.rule=this.value;if(M.host&&M.phase==='lobby')changed();else view()};
+  if(g('mpAgree'))g('mpAgree').onclick=agree;
+  Array.prototype.forEach.call(b.querySelectorAll('.mpTeam'),function(el){el.onchange=function(){var id=el.getAttribute('data-id'),t=+el.value;M.players.forEach(function(p){if(p.id===id)p.team=t});changed()}});
   if(g('mpMax'))g('mpMax').onchange=function(){M.max=+this.value};
   if(g('mpMake'))g('mpMake').onclick=createRoom;
   if(g('mpJoin'))g('mpJoin').onclick=function(){joinRoom(g('mpIn').value)};
@@ -8529,33 +8624,36 @@ function view(){
 /* ---------- 연결 ---------- */
 M.map=MPH.curMap();M.mode=MPH.curMode();
 $('mpBtn').addEventListener('click',function(){if(MPH.state()==='menu'||M.phase!=='idle')open()});
-window.MPX={M:M,open:open,createRoom:createRoom,joinRoom:joinRoom,hostStart:hostStart,leave:leave,view:view};
+window.MPX={M:M,agree:agree,open:open,createRoom:createRoom,joinRoom:joinRoom,hostStart:hostStart,leave:leave,view:view};
 })();
 </script>
 
 </body></html>
 
 <script>
-/* v175: 새 버전 안내 — 접속 직후와 탭으로 돌아올 때(최소 3분 간격) 서버의 최신 파일 제목(버전)을 캐시 없이 확인해, 지금 실행 중인 버전과 다르면 새로고침 안내를 띄운다.
+/* v175: 새 버전 안내 — 접속 직후, 켜 둔 동안 3분마다, 탭·창으로 돌아올 때(최소 3분 간격) 서버의 최신 파일 제목(버전)을 캐시 없이 확인해, 지금 실행 중인 버전과 다르면 새로고침 안내를 띄운다.
    로컬 파일(file://)이나 네트워크 오류일 땐 조용히 넘어간다. 레이드 중에는 안내만 하고 강제 새로고침은 하지 않는다 */
 (function(){
   if(!/^https?:$/.test(location.protocol))return;
   var cur=(document.title.match(/v\d+/)||[''])[0],last=0,shown=false;
   if(!cur)return;
   function check(){
-    var now=Date.now();if(shown||now-last<180000)return;last=now;
+    var now=Date.now();if(shown||document.hidden||now-last<180000)return;last=now;
     fetch(location.pathname+location.search+(location.search?'&':'?')+'_vchk='+now,{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
-      var m=t.slice(0,6000).match(/<title>[^<]*?(v\d+)/);if(!m||m[1]===cur||shown)return;
+      var m=t.slice(0,30000).match(/<title>[^<]*?(v\d+)/);if(!m||m[1]===cur||shown)return;
       shown=true;
       var d=document.createElement('div');
       d.style.cssText='position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99999;background:#e8a33a;color:#10130f;font:700 14px/1.5 sans-serif;padding:8px 12px;box-shadow:0 4px 18px rgba(0,0,0,.5);max-width:calc(100% - 20px);text-align:center';
       d.innerHTML='새 버전('+m[1]+')이 올라왔어요. <button type="button" id="ezNewReload" style="margin:0 4px;padding:3px 10px;font:700 13px sans-serif;cursor:pointer">새로고침</button> <button type="button" id="ezNewClose" style="padding:3px 10px;font:700 13px sans-serif;cursor:pointer">나중에</button><div style="font:500 11px sans-serif;margin-top:2px">레이드 중이면 끝난 뒤에 눌러 주세요 (새로고침하면 진행 중인 레이드가 사라질 수 있어요)</div>';
       document.body.appendChild(d);
-      document.getElementById('ezNewReload').onclick=function(){location.reload()};
+      /* 그냥 새로고침하면 브라우저에 남은 옛 파일이 다시 뜰 수 있어, 버전을 붙인 주소로 연다 */
+      document.getElementById('ezNewReload').onclick=function(){var q=new URLSearchParams(location.search);q.set('v',m[1]);location.replace(location.pathname+'?'+q.toString()+location.hash)};
       document.getElementById('ezNewClose').onclick=function(){d.remove()};
     }).catch(function(){});
   }
   setTimeout(check,2500);
+  setInterval(check,30000);
+  window.addEventListener('focus',check);
   document.addEventListener('visibilitychange',function(){if(!document.hidden)check()});
 })();
 </script>
