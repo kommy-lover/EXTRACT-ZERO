@@ -26,7 +26,7 @@ window.addEventListener('unhandledrejection',function(e){show('promise: '+(e.rea
 .slotstrip span.thr{border-color:#e8583f;color:#ffb09a;margin-left:8px}
 .slotstrip span.mine{border-color:#e8a33a;color:#f2c880}
 </style></head><body>
-<title>Extract Zero v200</title>
+<title>Extract Zero v202</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>[hidden]{display:none!important}
 .zoomrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px;border:1px solid var(--line);background:var(--panel2)}
@@ -5370,7 +5370,26 @@ function cycleHealItem(){
   toast('팀원 치료템: '+MEDS[P.hSel].name+' ×'+medCount(P.hSel)+(l.length>1?' · U 로 변경':''),'#79b665');
   if(!$('inv').hidden)renderInv();
 }
+/* v202: 구조 작전지 AI 동료도 같은 키(Y)·치료템(U)으로 치료 */
+function allyNear(rad){
+  if(!R||!R.allies||R.mpAll)return null;
+  var b=null,bd=rad;R.allies.forEach(function(a){if(a.dead)return;var d=dist(P.x,P.y,a.x,a.y);if(d<bd&&los(P.x,P.y,a.x,a.y)){bd=d;b=a}});
+  return b?{ai:b,name:'동료',dn:b.down,hp:b.hp,x:b.x,y:b.y}:null;
+}
 function healMate(){
+  if(R&&R.allies&&!R.mpAll&&state==='raid'&&!paused&&P&&!P.downed){
+    if(P.heal||P.rel){toast('지금은 다른 동작 중입니다');return}
+    var ta=allyNear(100);
+    if(!ta){toast('가까운 동료가 없습니다 (약 8m 이내 · 시야가 닿아야 함)','#e8a33a');return}
+    var ida=selHeal();if(!ida){toast('동료에게 쓸 치료 아이템이 없습니다','#e0533f');return}
+    var mda=MEDS[ida];
+    if(!ta.dn&&ta.ai.hp>=ta.ai.maxhp){toast('동료의 체력이 가득 찼습니다');return}
+    if(!(mda.hp>0)){toast('동료에게는 체력 회복 아이템만 쓸 수 있습니다','#e8a33a');return}
+    if(!takeMed(ida))return;
+    P.heal={id:ida,t:0,dur:Math.max(1,mda.t),ally:ta.ai};
+    toast('동료에게 '+mda.name+' 사용 중…','#79b665');
+    if(!$('inv').hidden)renderInv();
+    return}
   if(!R||!R.mpAll||!window.MPG||state!=='raid'||R.spec||paused||!P||P.downed)return;
   if(P.heal||P.rel){toast('지금은 다른 동작 중입니다');return}
   var t=MPG.mateNear(100);
@@ -6155,12 +6174,13 @@ function update(dt){
         else if(tg.dur>=tg.max)P.heal.t=P.heal.dur+1;
       }
     }
-    if(P.heal.t>=P.heal.dur&&P.heal.ally){var amd=MEDS[P.heal.id];if(P.heal.ally.coop)MPG.heal(P.heal.ally,P.heal.id);else reviveAlly(P.heal.ally,amd.hp||0);P.heal=null}
+    if(P.heal.t>=P.heal.dur&&P.heal.ally){var amd=MEDS[P.heal.id];if(P.heal.ally.coop)MPG.heal(P.heal.ally,P.heal.id);else if(P.heal.ally.down)reviveAlly(P.heal.ally,amd.hp||0);else{var ha=P.heal.ally;ha.hp=Math.min(ha.maxhp,ha.hp+(amd.hp||0));ha.hpShow=2.5;addFloater(ha.x,ha.y-18,'+'+Math.round(amd.hp||0),'#79b665');toast('동료 치료 · '+amd.name+' · 체력 '+Math.round(ha.hp),'#79b665');sfxTick(700,.12,.07,'triangle')}P.heal=null}
     else if(P.heal.t>=P.heal.dur){var md=MEDS[P.heal.id];if(md.hot)P.hot={rate:md.hp/md.hot,t:md.hot};else P.hp=Math.min(P.maxhp,P.hp+md.hp);if(md.boost){P.boost=md.boost;P.sta=100;P.exhaust=false}if(md.filt)P.filtT=Math.max(P.filtT||0,md.filt);if(md.spdT){P.spdM=Math.max(P.spdT>0?P.spdM:1,md.spdM);P.spdT=Math.max(P.spdT||0,md.spdT)}if(md.visT){P.visM=Math.max(P.visT>0?P.visM:1,md.visM);P.visT=Math.max(P.visT||0,md.visT)}if(md.anti){P.tox=0;P.rad=0}if(md.flatRed){P.guardRed=Math.max(P.guard>0?P.guardRed:0,md.flatRed);P.guard=Math.max(P.guard,md.guardTime)}
       if(md.upT){if(md.upA){P.upA=Math.max(P.upAT>0?P.upA:0,md.upA);P.upAT=Math.max(P.upAT,md.upT)}if(md.upH){P.upH=Math.max(P.upHT>0?P.upH:0,md.upH);P.upHT=Math.max(P.upHT,md.upT)}}
       if(md.rep){var eg=P.eq[md.repT],kl=P.kitRem[P.heal.id]||0;toast(md.name+' 사용 · '+(md.repT==='helmet'?'헬멧 ':'방탄복 ')+(eg?Math.ceil(eg.dur)+'/'+eg.max:'-')+(kl>0?' · 키트 잔량 '+Math.ceil(kl)+'/'+md.rep:''),'#79b665')}
       P.burn=0;if(!md.rep)toast((md.upT||md.filt||md.spdT||md.visT)?md.name+' 사용 · '+medDesc(md):md.flatRed?md.name+' 사용 · 피해 −'+md.flatRed+' / '+md.guardTime+'초':MEDS[P.heal.id].name+' 사용 · 체력 '+Math.round(P.hp),'#79b665');P.heal=null;sfxTick(700,.12,.07,'triangle')}
   }
+  if(P.heal&&P.heal.ally&&!P.heal.ally.coop&&P.heal.ally.ally&&(P.heal.ally.dead||dist(P.x,P.y,P.heal.ally.x,P.heal.ally.y)>150)){var rf2={k:'med',id:P.heal.id,n:1};if(!lootAdd(rf2))dropItem(rf2);toast('동료가 멀어져 치료가 취소됐습니다 · 아이템 반환','#e8a33a');P.heal=null;if(!$('inv').hidden)renderInv()}
   if(P.heal&&P.heal.ally&&P.heal.ally.coop&&window.MPG){var mt0=MPG.mateById(P.heal.ally.id);if(!mt0||dist(P.x,P.y,mt0.x,mt0.y)>150){var rf={k:'med',id:P.heal.id,n:1};if(!lootAdd(rf))dropItem(rf);toast('팀원이 멀어져 치료가 취소됐습니다 · 아이템 반환','#e8a33a');P.heal=null;if(!$('inv').hidden)renderInv()}}
   if(P.downed){P.downT-=dt;if(P.downT<=0){P.downed=false;P.noRescue=true;P.hp=0;endRaid('dead');return}}
   if(P.hurt>0)P.hurt-=dt;if(P.hitT>0)P.hitT-=dt;
@@ -6215,7 +6235,7 @@ function update(dt){
     if(R.dc>=defT(R.dm))defuseMine(R.dm);
   }else{R.dc=0;R.dcM=null}
   updAllyIx(dt,best,bd);updPlant(dt);
-  R.mt=(R.mpAll&&window.MPG&&!lootC&&!paused&&!P.downed&&!P.heal)?MPG.mateNear(100):null;
+  R.mt=(R.mpAll&&window.MPG&&!lootC&&!paused&&!P.downed&&!P.heal)?MPG.mateNear(100):(!R.mpAll&&R.allies&&!lootC&&!paused&&!P.downed&&!P.heal&&!R.da)?allyNear(100):null;
   if(lootC&&(dist(P.x,P.y,lootC.x,lootC.y)>120)){closeLoot();$('inv').hidden=true}
   /* scavs */
   if(R.prison)updPrison(dt);
