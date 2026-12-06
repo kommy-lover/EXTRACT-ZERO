@@ -26,7 +26,7 @@ window.addEventListener('unhandledrejection',function(e){show('promise: '+(e.rea
 .slotstrip span.thr{border-color:#e8583f;color:#ffb09a;margin-left:8px}
 .slotstrip span.mine{border-color:#e8a33a;color:#f2c880}
 </style></head><body>
-<title>Extract Zero v199</title>
+<title>Extract Zero v200</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>[hidden]{display:none!important}
 .zoomrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px;border:1px solid var(--line);background:var(--panel2)}
@@ -753,7 +753,7 @@ function startUser(){
     useCloud(x)},function(){});
   if(unsub)unsub();
   unsub=S.db.collection('inbox').doc(uid).collection('items').onSnapshot(function(q){
-    MB=[];q.forEach(function(d){var x=d.data();x.id=d.id;MB.push(x)});
+    MB=[];q.forEach(function(d){var x=d.data();x.id=d.id;if(x.type!=='inv'||!PR[x.id])MB.push(x)});
     MB.sort(function(a,b){return (b.ts||0)-(a.ts||0)});procInbox();btn();rerender()},function(){})
 }
 function stopUser(){if(unsub){unsub();unsub=null}if(unsubS){unsubS();unsubS=null}F={m:{},loaded:false};MB=[];GF=null;TAB='info'}
@@ -761,6 +761,9 @@ function mbDoc(id){return S.db.collection('inbox').doc(S.user.uid).collection('i
 function procInbox(){
   if(!S.user||!F.loaded)return;
   MB.forEach(function(x){
+    /* v200: 친구 방 초대 — 받으면 바로 지우고, 10분 안의 초대만 알림으로 띄운다 */
+    if(x.type==='inv'&&!PR[x.id]){PR[x.id]=1;mbDoc(x.id).delete().catch(function(){});
+      if(Date.now()-(x.ts||0)<6e5&&/^[A-Z0-9]{6}$/.test(x.code||'')&&window.MPX&&MPX.gotInvite)try{MPX.gotInvite(x.from,x.fromName,x.code)}catch(e){}}
     if(x.type==='accept'&&!PR[x.id]){PR[x.id]=1;
       var o={};o[x.from]=String(x.fromName||'').slice(0,20);F.m[x.from]=o[x.from];
       S.db.collection('friends').doc(S.user.uid).set({m:o},{merge:true}).then(function(){return mbDoc(x.id).delete()}).catch(function(){})}
@@ -769,7 +772,7 @@ function procInbox(){
 function rerender(){if(!(S.open&&S.user&&!S.choosing))return;var a=document.activeElement;if(a&&a.tagName==='INPUT'&&$('cloudBody').contains(a))return;renderMain()}
 function friendList(){return Object.keys(F.m).map(function(u){return {uid:u,name:F.m[u]}}).sort(function(a,b){return a.name<b.name?-1:1})}
 function sendMail(toUid,o){
-  var d={type:o.type,from:S.user.uid,fromName:myId(),item:o.item||'',cash:o.cash||0,ts:Date.now()};
+  var d={type:o.type,from:S.user.uid,fromName:myId(),item:o.item||'',cash:o.cash||0,ts:Date.now()};if(o.code)d.code=String(o.code).slice(0,6);
   return S.db.collection('inbox').doc(toUid).collection('items').add(d)
 }
 function addFriend(){
@@ -1205,6 +1208,7 @@ function mount(){
     init(function(e){if(e){$('cloudBody').innerHTML='<h3>계정 로그인</h3><div class="note">서버에 연결할 수 없습니다. 인터넷 연결을 확인하세요.</div><div class="row"><button id="cmClose">닫기</button></div>';$('cmClose').onclick=closeMod;return}view()})}
 }
 setInterval(function(){if(S.pendAdm&&S.user&&!(window.XZG&&XZG.inRaid())){var x=S.pendAdm;S.pendAdm=null;useCloud(x)}},4000);
+window.XZF={list:function(){return (S.user&&F.loaded)?friendList():[]},invite:function(uid,code){if(!S.user)return Promise.reject({code:'login'});return sendMail(uid,{type:'inv',code:code})},ready:function(){return !!(S.user&&F.loaded)}};
 window.XZC={queue:queue,flush:function(){if(S.user&&cl().dirty)push()}};
 function boot(){mount();if(S.cfg)init(function(){})}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
@@ -8587,6 +8591,7 @@ var ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.g
 var MAXP_DEF=6,TTL=12*36e5,GAME_T={w:1,z:1,zf:1,zm:1,zd:1,za:1,cc:1,cy:1,cz:1,co:1,cl:1,s:1,b:1,hit:1,mel:1,die:1,ext:1,gone:1,cs:1,cq:1,cd:1,cn:1,cp:1,ca:1,ck:1,rv:1,hl:1};
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+var IV=null,SENT={};
 var M={phase:'idle',code:'',host:false,sid:'',name:'',uid:'',max:MAXP_DEF,map:'o',mode:'n',co:false,style:'solo',rule:'friendly',rev:1,agreed:0,players:[],peers:{},unsubs:[],pc:null,dc:null,err:'',busy:false,seed:0,hostGone:false};
 
 /* ---------- 스타일 + 모달 ---------- */
@@ -8841,6 +8846,10 @@ function view(){
     h='<h3>대기실</h3><div class="note">방 코드를 친구에게 알려 주세요</div><div id="mpCode">'+esc(M.code)+'</div>'+
       '<div class="note">참가자 '+pl.length+' / '+M.max+'</div>'+
       pl.map(function(p){return '<div class="pl"><b>'+esc(p.name)+(p.id===M.sid?' (나)':'')+'</b>'+(p.host?'<i>방장</i>':'')+(M.rule==='real'&&!p.host&&M.phase==='lobby'?'<i style="color:'+((isH?p.agree===M.rev:p.ok)?'#79b665':'#9aa293')+'">'+((isH?p.agree===M.rev:p.ok)?'✔ 동의':'동의 대기')+'</i>':'')+teamTag(p)+'</div>'}).join('');
+    if(isH&&M.phase==='lobby'&&window.XZF){
+      var fl=XZF.list();
+      h+='<label>친구 초대 (방 코드 없이)</label>'+(fl.length?fl.map(function(f){return '<div class="pl"><b>'+esc(f.name)+'</b><button class="mpInv" data-u="'+esc(f.uid)+'" type="button" style="padding:3px 10px"'+(SENT[f.uid]?' disabled':'')+'>'+(SENT[f.uid]==='ok'?'초대함':SENT[f.uid]==='err'?'실패':'초대')+'</button></div>'}).join(''):'<div class="note">친구가 없습니다. ☁ 메뉴에서 친구를 추가하세요.</div>');
+    }
     if(isH){
       h+='<label>맵</label><select id="mpMap"'+(M.phase!=='lobby'?' disabled':'')+'>'+mapOpts(M.map)+'</select><label>작전 모드</label><select id="mpMode"'+(M.phase!=='lobby'?' disabled':'')+'>'+modeOpts(M.mode)+'</select>'+coOpts(M.style,M.phase!=='lobby')+ruleOpts(M.rule,M.phase!=='lobby');
       h+='<div class="row"><button class="pri" id="mpStart" type="button"'+(M.phase!=='lobby'||waiting()?' disabled':'')+'>'+(waiting()?'참가자 동의 대기 ('+waiting()+'명)':pl.length<2?'혼자 시작 (시험용)':'게임 시작')+'</button></div>';
@@ -8861,6 +8870,8 @@ function view(){
   if(g('mpRule'))g('mpRule').onchange=function(){M.rule=this.value;if(M.host&&M.phase==='lobby')changed();else view()};
   if(g('mpAgree'))g('mpAgree').onclick=agree;
   Array.prototype.forEach.call(b.querySelectorAll('.mpTeam'),function(el){el.onchange=function(){var id=el.getAttribute('data-id'),t=+el.value;M.players.forEach(function(p){if(p.id===id)p.team=t});changed()}});
+  Array.prototype.forEach.call(b.querySelectorAll('.mpInv'),function(el){el.onclick=function(){var u=el.getAttribute('data-u');SENT[u]='ok';view();
+    XZF.invite(u,M.code).catch(function(e){SENT[u]='err';M.err=(e&&e.code==='permission-denied')?'서버 규칙이 초대(inbox type inv)를 막고 있습니다':'초대를 보내지 못했습니다';view()})}});
   if(g('mpMax'))g('mpMax').onchange=function(){M.max=+this.value};
   if(g('mpMake'))g('mpMake').onclick=createRoom;
   if(g('mpJoin'))g('mpJoin').onclick=function(){joinRoom(g('mpIn').value)};
@@ -8873,7 +8884,19 @@ function view(){
 /* ---------- 연결 ---------- */
 M.map=MPH.curMap();M.mode=MPH.curMode();
 $('mpBtn').addEventListener('click',function(){if(MPH.state()==='menu'||M.phase!=='idle')open()});
-window.MPX={M:M,agree:agree,open:open,createRoom:createRoom,joinRoom:joinRoom,hostStart:hostStart,leave:leave,view:view};
+/* v200: 친구가 보낸 방 초대 알림 */
+function gotInvite(uid,name,code){
+  if(M.phase!=='idle'||(window.MPH&&MPH.state()!=='menu'))return;
+  var e=$('mpInv');if(e)e.remove();
+  e=document.createElement('div');e.id='mpInv';
+  e.style.cssText='position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99996;background:#161a15;border:1px solid #79b665;color:#e4e1d3;font:700 13px/1.5 "Noto Sans KR",sans-serif;padding:10px 14px;max-width:calc(100% - 20px);text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.6)';
+  e.innerHTML='<div>🌐 <b>'+esc(name||'친구')+'</b> 님이 방에 초대했습니다</div><div style="margin-top:8px"><button id="mpInvY" type="button" style="padding:6px 14px;margin-right:6px;border:1px solid #79b665;background:#79b665;color:#10130f;font:700 13px sans-serif;cursor:pointer">참가</button><button id="mpInvN" type="button" style="padding:6px 14px;border:1px solid #4a5246;background:#1d231c;color:#cfe3c4;font:700 13px sans-serif;cursor:pointer">거절</button></div>';
+  document.body.appendChild(e);
+  var t=setTimeout(function(){e.remove()},60000);
+  $('mpInvN').onclick=function(){clearTimeout(t);e.remove()};
+  $('mpInvY').onclick=function(){clearTimeout(t);e.remove();if(M.phase!=='idle')return;open();joinRoom(code)};
+}
+window.MPX={gotInvite:gotInvite,M:M,agree:agree,open:open,createRoom:createRoom,joinRoom:joinRoom,hostStart:hostStart,leave:leave,view:view};
 })();
 </script>
 
