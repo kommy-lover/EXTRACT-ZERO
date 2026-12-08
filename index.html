@@ -26,7 +26,7 @@ window.addEventListener('unhandledrejection',function(e){show('promise: '+(e.rea
 .slotstrip span.thr{border-color:#e8583f;color:#ffb09a;margin-left:8px}
 .slotstrip span.mine{border-color:#e8a33a;color:#f2c880}
 </style></head><body>
-<title>Extract Zero v219</title>
+<title>Extract Zero v226</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>[hidden]{display:none!important}
 .zoomrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px;border:1px solid var(--line);background:var(--panel2)}
@@ -148,6 +148,7 @@ body.tm .radhd{font-size:13px}body.tm .bar.rad{height:8px}
 .cell .nm{position:absolute;left:4px;right:4px;top:14px;font:500 9px/1.15 var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.8}
 .cell .v{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font:900 20px/1 var(--f-display);letter-spacing:.02em;color:var(--rc,var(--fg));text-shadow:0 1px 3px #000,0 0 6px rgba(0,0,0,.7)}
 .cell .ct{position:absolute;right:4px;bottom:4px;font:700 10px var(--f-mono)}
+.cell.wp::after{content:'';position:absolute;top:0;right:0;width:34%;height:34%;border-top:2px solid var(--cc);border-right:2px solid var(--cc);pointer-events:none;z-index:2}
 .cell .sb{position:absolute;left:4px;bottom:4px;font:400 9px var(--f-mono);color:var(--mute);max-width:70%;overflow:hidden;white-space:nowrap}
 .hint{font:400 11px var(--f-body);color:var(--mute);margin-top:10px}
 .rows{display:grid;gap:5px}
@@ -1868,7 +1869,7 @@ function itemInfo(it){
     case 'mat':{var mt=MATS[it.id];return {name:mt.name,sub:mt.src+' 전용 · ₩'+fmt(it.v),ico:'재료',det:mt.src+'에서만 얻는 제작 재료 · 메인 메뉴 제작소에서 소모품으로 제작'}}
     case 'part':return {name:'지뢰 부품',sub:'제작소 재료 · ₩'+fmt(it.v),ico:'부품',det:'지뢰 해체로 얻는 부품 · 메인 메뉴 제작소에서 부품 n개로 위력 n 지뢰 제작'};
     case 'pick':return {name:'락픽',sub:'설치형 · 잠긴 보안문을 10초 후 개방',ico:'락픽',det:'잠긴 보안문에서 E를 눌러 설치 · 10초 후 문 개방 · 출격 시 원하는 만큼 휴대'};
-    case 'weapon':{var d=WEAP[it.w.id],pl=CAL[d.cal].pel;return {name:d.name,sub:d.free?'탄약 불필요':it.w.mag.n+'/'+d.mag,ico:'총',det:(d.free?'탄약 불필요':CAL[d.cal].name)+' · 피해 '+Math.round(calDmg(d.cal,it.w.sel||1)*d.mul)+(pl>1?'×'+pl:'')+' · '+Math.round(60/d.delay)+'RPM · '+(d.free?'탄창 없음':'탄창 '+d.mag)+(CAL[d.cal].note?' · '+CAL[d.cal].note+'탄':'')+(d.slow?' · 이동 −'+Math.round(d.slow*100)+'%':'')}}
+    case 'weapon':{var d=WEAP[it.w.id],pl=CAL[d.cal].pel;return {name:d.name,sub:d.free?'탄약 불필요':it.w.mag.n+'/'+d.mag,ico:'총',det:(d.free?'탄약 불필요':CAL[d.cal].name)+' · 피해 '+Math.round(calDmg(d.cal,it.w.sel||1)*d.mul)+(pl>1?'×'+pl:'')+' · '+Math.round(60/d.delay)+'RPM · '+(d.free?'탄창 없음':'탄창 '+it.w.mag.n+'/'+d.mag)+(CAL[d.cal].note?' · '+CAL[d.cal].note+'탄':'')+(d.slow?' · 이동 −'+Math.round(d.slow*100)+'%':'')}}
     default:return it.pkx?{name:it.name,sub:'락픽실 전용 · ₩'+fmt(it.v),ico:'물품',det:'이 맵의 락픽 전용 방에서만 나오는 고유 물품 · ₩'+fmt(it.v)}:{name:it.name,sub:'₩'+fmt(it.v),ico:'물품'};
   }
 }
@@ -6039,10 +6040,15 @@ function toast(msg,col){
   setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d)},2600);
 }
 function fmtK(v){v=Math.round(v);if(v>=1e6)return (v/1e6).toFixed(1).replace(/\.0$/,'')+'M';if(v>=1000)return (v/1000).toFixed(v<10000?1:0).replace(/\.0$/,'')+'K';return String(v)}
+function rarTxt(it,rar){
+  if(it&&it.k==='weapon'&&it.w&&WEAP[it.w.id]){var wc=it.w.sel||1;return '<b style="color:'+RC[rar]+'">'+RN[rar]+'</b>'+(WEAP[it.w.id].free?'':' · <b style="color:'+RC[wc]+'">'+ROMAN[wc]+'급</b>')}
+  return RN[rar]}
 function itemTile(it,i,attr){
   var inf=itemInfo(it),rar=itemRar(it);if(it.k==='mine'&&P&&P.mSel===mkey(it))inf=Object.assign({},inf,{sub:'선택됨 · G 설치'});
   var gold=!!(P&&attr==='data-t'&&((it.k==='ammo'&&P.w.some(function(w){return w&&WEAP[w.id].cal===it.cal}))||pouchRoom(it)>0));
-  return '<div class="cell f'+(gold?' gold':'')+'" '+attr+'="'+i+'" style="--rc:'+RC[rar]+'" title="'+inf.name+' · '+RN[rar]+'"><span class="t">'+inf.ico+'</span><span class="nm">'+inf.name+'</span><span class="v">'+fmtK(itemValue(it))+'</span>'+(it.n>1?'<span class="ct">×'+it.n+'</span>':'')+'<span class="sb">'+inf.sub+'</span></div>';
+  var wpc='',wcc='';
+  if(it.k==='weapon'&&it.w&&WEAP[it.w.id]){var wc=it.w.sel||1;wpc=' wp';wcc=';--cc:'+RC[wc]}
+  return '<div class="cell f'+(gold?' gold':'')+wpc+'" '+attr+'="'+i+'" style="--rc:'+RC[rar]+wcc+'" title="'+inf.name+' · '+RN[rar]+'"><span class="t">'+inf.ico+'</span><span class="nm">'+inf.name+'</span><span class="v">'+fmtK(itemValue(it))+'</span>'+(it.n>1?'<span class="ct">×'+it.n+'</span>':'')+'<span class="sb">'+inf.sub+'</span></div>';
 }
 function renderInv(){
   var el=$('inv');if(!P)return;
@@ -7222,7 +7228,7 @@ function renderStash(){
   h+='<div class="pane"><h4>다음 탐사 장비<small>출격하면 보관함에서 반출</small></h4><div class="rows" style="margin-bottom:8px">';
   SLOTS.forEach(function(s){
     var it=LD[s[0]]?stashFind(LD[s[0]]):null,inf=it?itemInfo(it):null;
-    h+='<div class="sr slot" style="--rc:'+(it?RC[itemRar(it)]:'#2b342a')+'"><span class="t">'+s[1]+'</span><span class="n">'+(it?inf.name+'<small>'+RN[itemRar(it)]+' · '+(inf.det||inf.sub)+'</small>':'<small>비어 있음 · 오른쪽 창고에서 장착</small>')+'</span><span class="btns">'+(it?'<button type="button" class="btn sm" data-act="sel" data-k="'+s[0]+'" data-v="0">해제</button>':'')+'</span></div>';
+    h+='<div class="sr slot" style="--rc:'+(it?RC[itemRar(it)]:'#2b342a')+'"><span class="t">'+s[1]+'</span><span class="n">'+(it?inf.name+'<small>'+rarTxt(it,itemRar(it))+' · '+(inf.det||inf.sub)+'</small>':'<small>비어 있음 · 오른쪽 창고에서 장착</small>')+'</span><span class="btns">'+(it?'<button type="button" class="btn sm" data-act="sel" data-k="'+s[0]+'" data-v="0">해제</button>':'')+'</span></div>';
   });
   h+='<div class="sr slot'+(LD.pick?' eq':'')+'" style="--rc:'+(LD.pick?RC[PICK_RECIPE.rar]:'#2b342a')+'"><span class="t">락픽</span><span class="n">'+(LD.pick?'락픽 '+LD.pick+'개':'락픽 미지참')+'<small>잠긴 문에 설치 후 10초 · 개당 가방 1칸 · 보유 '+stashPickCount()+'개</small></span><span class="btns"><button type="button" class="btn sm" data-act="loadPick" data-v="'+Math.max(0,(LD.pick|0)-1)+'"'+(!LD.pick?' disabled':'')+'>−1</button><button type="button" class="btn sm primary" data-act="loadPick" data-v="'+((LD.pick|0)+1)+'"'+((LD.pick|0)>=stashPickCount()?' disabled':'')+'>+1</button><button type="button" class="btn sm" data-act="loadPick" data-v="'+stashPickCount()+'"'+((LD.pick|0)>=stashPickCount()?' disabled':'')+'>전부</button></span></div>';
   h+='</div>';
@@ -7318,7 +7324,7 @@ function renderStash(){
         b+='<button type="button" class="btn sm primary" data-act="pack" data-k="'+it.uid+'">+1 담기</button>';
         if(LD.pick){b+='<button type="button" class="btn sm" data-act="loadPick" data-v="0">해제</button>';tag=' · 출격 '+LD.pick+'개'}
       }
-      return '<div class="sr'+(tag?' eq':'')+'" data-uid="'+it.uid+'" style="--rc:'+RC[rar]+'"><span class="t">'+inf.ico+'</span><span class="n">'+inf.name+(it.n>1?' ×'+it.n:'')+'<small>'+RN[rar]+' · '+(inf.det||inf.sub)+tag+'</small></span><span class="btns">'+b+'</span></div>';
+      return '<div class="sr'+(tag?' eq':'')+'" data-uid="'+it.uid+'" style="--rc:'+RC[rar]+'"><span class="t">'+inf.ico+'</span><span class="n">'+inf.name+(it.n>1?' ×'+it.n:'')+'<small>'+rarTxt(it,rar)+' · '+(inf.det||inf.sub)+tag+'</small></span><span class="btns">'+b+'</span></div>';
     }).join('')+'</div>';
   }
   h+='</div></div>';
@@ -7364,7 +7370,7 @@ function renderSell(){
       var inf=itemInfo(it),rar=itemRar(it),eq=isEquipped(it.uid),on=!!HUB.sel[it.uid];
       var b='<button type="button" class="btn sm'+(on?' primary':'')+'" data-act="ssel" data-k="'+it.uid+'" aria-pressed="'+on+'">'+(on?'✓ 선택됨':'선택')+'</button>';
       b+=(it.n>1?sellBtn(it,'one'):'')+sellBtn(it,'all');
-      return '<div class="sr'+(on?' eq':'')+'" style="--rc:'+RC[rar]+'"><span class="t">'+inf.ico+'</span><span class="n">'+inf.name+(it.n>1?' ×'+it.n:'')+'<small>'+RN[rar]+' · '+(inf.det||inf.sub)+(eq?' · <b style="color:#e8a33a">출격 예정</b>':'')+'</small></span><span class="btns">'+b+'</span></div>';
+      return '<div class="sr'+(on?' eq':'')+'" style="--rc:'+RC[rar]+'"><span class="t">'+inf.ico+'</span><span class="n">'+inf.name+(it.n>1?' ×'+it.n:'')+'<small>'+rarTxt(it,rar)+' · '+(inf.det||inf.sub)+(eq?' · <b style="color:#e8a33a">출격 예정</b>':'')+'</small></span><span class="btns">'+b+'</span></div>';
     }).join('')+'</div>';
   }
   h+='</div>';
@@ -7382,7 +7388,7 @@ function renderShop(){
   }else h+='<div class="hint" style="margin:0 0 8px">무기 피해는 Ⅰ급 탄 기준이며 탄 등급이 오를수록 올라갑니다.</div>';
   h+='<div class="rows list">'+list.map(function(it,i){
     var inf=itemInfo(it),rar=itemRar(it),p=shopPrice(it),equipped=it.k==='ammo'&&it.cal===equippedCal();
-    return '<div class="sr" style="--rc:'+RC[rar]+'"><span class="t">'+inf.ico+'</span><span class="n">'+inf.name+(it.n>1?' ×'+it.n:'')+'<small>'+RN[rar]+' · '+(inf.det||inf.sub)+(equipped?' · 장착 무기 탄종':'')+'</small></span><span class="btns"><button type="button" class="btn sm primary" data-act="buy" data-k="'+i+'"'+(SAVE.cash<p?' disabled':'')+'>구매 ₩'+fmt(p)+'</button></span></div>';
+    return '<div class="sr" style="--rc:'+RC[rar]+'"><span class="t">'+inf.ico+'</span><span class="n">'+inf.name+(it.n>1?' ×'+it.n:'')+'<small>'+rarTxt(it,rar)+' · '+(inf.det||inf.sub)+(equipped?' · 장착 무기 탄종':'')+'</small></span><span class="btns"><button type="button" class="btn sm primary" data-act="buy" data-k="'+i+'"'+(SAVE.cash<p?' disabled':'')+'>구매 ₩'+fmt(p)+'</button></span></div>';
   }).join('')+'</div>';
   return h;
 }
