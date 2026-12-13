@@ -26,7 +26,7 @@ window.addEventListener('unhandledrejection',function(e){show('promise: '+(e.rea
 .slotstrip span.thr{border-color:#e8583f;color:#ffb09a;margin-left:8px}
 .slotstrip span.mine{border-color:#e8a33a;color:#f2c880}
 </style></head><body>
-<title>Extract Zero v230</title>
+<title>Extract Zero v232</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>[hidden]{display:none!important}
 .zoomrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px;border:1px solid var(--line);background:var(--panel2)}
@@ -501,6 +501,7 @@ body.tm .eq{padding:10px}
         <button type="button" class="btn primary quick-start" id="quickStart">&#xBC14;&#xB85C; &#xCD9C;&#xACA9;</button>
         <button type="button" class="btn" id="setBtn">⚙ 설정</button>
         <button type="button" class="btn" id="tutMapBtn">🎯 연습 맵</button>
+        <button type="button" class="btn" id="rangeBtn">🔫 사격장</button>
         <button type="button" class="btn" id="tutBtn">📖 튜토리얼</button>
         <button type="button" class="btn" id="mpBtn">🌐 멀티플레이</button>
         
@@ -645,7 +646,7 @@ function rkTotal(j){try{var o=JSON.parse(j),st=Array.isArray(o.stash)?o.stash:[]
 /* v128: 오늘의 순위 — 한국 시간 오늘(0시 초기화) 탈출 성공한 출격 중 최고 이익(출격 후 - 출격 전). 같은 ranks 문서에 day·best 로 함께 저장 (쓰기 횟수 그대로) */
 function rkToday(){return new Date(Date.now()+9*36e5).toISOString().slice(0,10)}
 function rkBest(j){try{var o=JSON.parse(j),rl=Array.isArray(o.runlog)?o.runlog:[],d=rkToday(),b=0;
-  rl.forEach(function(r){if(r&&r.res==='extract'&&new Date((r.ts||0)+9*36e5).toISOString().slice(0,10)===d)b=Math.max(b,(r.v1||0)-(r.v0||0))});return Math.round(b)}catch(e){return 0}}
+  rl.forEach(function(r){if(r&&!r.adm&&r.res==='extract'&&new Date((r.ts||0)+9*36e5).toISOString().slice(0,10)===d)b=Math.max(b,(r.v1||0)-(r.v0||0))});return Math.round(b)}catch(e){return 0}}
 function rkPush(j){
   if(!S.user||!S.db)return;var id=myId();if(RK_SKIP[id.toLowerCase()])return;
   var t=rkTotal(j);if(t==null||!isFinite(t))return;
@@ -1014,6 +1015,7 @@ function giftForm(){
 /* ===== v73: 관리자 도구 (서버 규칙이 admin 계정만 허용) ===== */
 var AD={dt:null,tg:'me',mode:'item',cat:'all',q:'',sel:null,who:'',names:null,cat0:null,pl:null};
 function isAdm(){return !!S.user&&idFrom(S.user)==='admin'}
+window.xzIsAdm=isAdm;
 function adNames(cb){
   S.db.collection('names').get().then(function(q){var a=[];q.forEach(function(d){a.push({name:d.id,uid:d.data().uid})});a.sort(function(x,y){return x.name<y.name?-1:1});AD.names=a;cb&&cb()}).catch(function(e){msg(errTxt(e))})
 }
@@ -3628,7 +3630,7 @@ function glBlast(x,y,dmg,rem){
   for(i=0;i<scavs.length;i++){var s=scavs[i];if(s.dead)continue;
     var ds=dist(x,y,s.x,s.y);if((rem&&R.mpAll&&window.MPG&&MPG.zFollow(s))||ds>=GL_R+s.r||(ds>30&&!los(x,y,s.x,s.y)))continue;
     var sd=Math.round(dmg*(1-clamp((ds-18)/(GL_R-18),0,1)*.7));
-    s.hp-=sd;s.hpShow=2.5;addFloater(s.x,s.y-18,'유탄 -'+sd,'#ffb347');
+    s.hp-=sd;s.hpShow=2.5;if(s.rng)rgHit(s,'body',sd);addFloater(s.x,s.y-18,'유탄 -'+sd,'#ffb347');
     if(s.state!=='combat'){s.lastKnown=(rem&&window.MPG&&MPG.zPos(rem))||{x:P.x,y:P.y}}
     if(s.hp<=0)killScav(s,rem?'r':undefined)}
   barrBlast(x,y,GL_R+12,dmg);
@@ -5633,7 +5635,7 @@ function hatchBlock(){
   var t=performance.now();if(!P.hatchMsg||t-P.hatchMsg>1500){P.hatchMsg=t;toast('정비 통로 안에서는 총과 칼을 쓸 수 없습니다','#e0533f')}
   return true;
 }
-function fire(w){var n0=bullets.length;fire0(w);if(R&&R.mpAll&&window.MPG&&bullets.length>n0)MPG.shot(bullets.slice(n0),w.id)}
+function fire(w){var n0=bullets.length;fire0(w);if(R&&R.range&&bullets.length>n0)RG.st.shots++;if(R&&R.mpAll&&window.MPG&&bullets.length>n0)MPG.shot(bullets.slice(n0),w.id)}
 function fire0(w){
   if(hatchBlock())return;
   var d=WEAP[w.id],cal=CAL[d.cal];
@@ -5693,7 +5695,7 @@ function hitScav(s,dmg,cls,zoneForce,src,hx,hy,rear,fx,suppressed,by){
   var zone=zoneForce||hitZone(s,hx,hy);
   if(s.dummy&&TP){if(src==='knife')TP.c.kh++;else{TP.c.hits++;if(zone==='head')TP.c.head++}}
   var r=resolveHit(dmg,cls,zone,s.helmet,s.armor,fx);
-  s.hp-=r.d;s.hpShow=2.5;
+  s.hp-=r.d;s.hpShow=2.5;if(s.rng)rgHit(s,zone,r.d);
   var lbl=(zone==='head'?'머리 ':'')+(r.had?(r.pen?'관통 ':'방어 '):'')+'-'+Math.round(r.d);
   addFloater(s.x,s.y-18,lbl,r.had&&!r.pen?'#8fb4d9':zone==='head'?'#e8a33a':'#f0efe6');
   spark(s.x,s.y,r.had&&!r.pen?'#bcd3ea':'#b8362a',5);
@@ -5716,7 +5718,7 @@ function hurtPlayer(dmg,cls,fromAng,melee,hx,hy,fx,zf){
   var g=zone==='head'?P.eq.helmet:P.eq.armor;
   if(g&&g.dur<=0&&!g.warned){g.warned=true;toast((zone==='head'?'헬멧':'방탄복')+' 파손','#e0533f')}
   if(fx==='inc'&&P.hp>0){if(!(P.burn>0))toast('화상! 치료로 진화','#e8a33a');P.burn=3.5;P.burnT=0}
-  if(R.tut&&P.hp<20){P.hp=20}
+  if(R.tut&&!R.range&&P.hp<20){P.hp=20}
   if(P.hp<=0){P.hp=0;endRaid('dead')}
 }
 function medCount(id){var n=P.pouch?(P.pouch[id]||0):0;P.inv.forEach(function(s){if(s.k==='med'&&s.id===id)n+=s.n});return n}
@@ -5979,8 +5981,13 @@ function updScav(s,dt){
   if(s.frostT>0){s.frostT-=dt;dt*=.28}
   if(s.cage&&s.cage.locked){s.spd=0;s.aimT=0;s.exposed=false;s.state='patrol';if(s.hpShow>0)s.hpShow-=dt;return}
   if(s.dummy){s.spd=0;s.aimT=0;s.exposed=false;if(s.hpShow>0)s.hpShow-=dt;if(s.flash>0)s.flash-=dt;return}
+  if(s.noAI){ /* 관리자 소환: AI 없음 — 감지·이동·공격 없이 서 있기만 한다. 피격·화상·기절·사망은 그대로 */
+    s.state='patrol';s.spd=0;s.aimT=0;s.exposed=false;s.react=0;s.lastKnown=null;s.burst=0;
+    if(s.hpShow>0)s.hpShow-=dt;if(s.flash>0)s.flash-=dt;if(s.stunT>0)s.stunT=Math.max(0,s.stunT-dt);
+    if(s.burn>0){s.burn-=dt;s.burnT=(s.burnT||0)+dt;if(s.burnT>=.5){s.burnT=0;s.hp-=BURN_TICK;if(s.rng)rgDmg(s,BURN_TICK);s.hpShow=2;addFloater(s.x,s.y-18,'-'+BURN_TICK,'#ff8a3a');if(s.hp<=0)killScav(s)}}
+    return}
   s.noise=s.spd>110?300:s.spd>40?150:40;
-  if(s.burn>0){s.burn-=dt;s.burnT=(s.burnT||0)+dt;if(s.burnT>=.5){s.burnT=0;s.hp-=BURN_TICK;s.hpShow=2;addFloater(s.x,s.y-18,'-'+BURN_TICK,'#ff8a3a');if(s.hp<=0){killScav(s);return}}}
+  if(s.burn>0){s.burn-=dt;s.burnT=(s.burnT||0)+dt;if(s.burnT>=.5){s.burnT=0;s.hp-=BURN_TICK;if(s.rng)rgDmg(s,BURN_TICK);s.hpShow=2;addFloater(s.x,s.y-18,'-'+BURN_TICK,'#ff8a3a');if(s.hp<=0){killScav(s);return}}}
   var T=(R.mpAll&&s.sk!=null&&window.MPG)?MPG.zTarget(s):P;if(R.allies){var at=null,bd=1e9;for(var ai=0;ai<R.allies.length;ai++){var al=R.allies[ai];if(al.dead||al.down)continue;var ad=dist(s.x,s.y,al.x,al.y);if(ad<s.vis&&ad<bd&&los(s.x,s.y,al.x,al.y)&&angDiff(Math.atan2(al.y-s.y,al.x-s.x),s.ang)<s.fov/2+.4){at=al;bd=ad}}if(at&&(P.downed||!los(s.x,s.y,P.x,P.y)||bd<dist(s.x,s.y,P.x,P.y)*.85))T=at}if(cdrones.length){var cb=null,cbd=1e9,dpl=dist(s.x,s.y,P.x,P.y),plSee=los(s.x,s.y,P.x,P.y);for(var ci=0;ci<cdrones.length;ci++){var cdr=cdrones[ci];if(cdr.hp<=0)continue;var cdd=dist(s.x,s.y,cdr.x,cdr.y);if(cdd<s.vis*.9&&cdd<cbd&&los(s.x,s.y,cdr.x,cdr.y)&&angDiff(Math.atan2(cdr.y-s.y,cdr.x-s.x),s.ang)<s.fov/2+.4){cb=cdr;cbd=cdd}}if(cb&&(!plSee||cbd<dpl*.85||T!==P))T=cb}T=prisonFoe(s,dt,T);var dx=T.x-s.x,dy=T.y-s.y,d=Math.hypot(dx,dy),wd=WEAP[s.w.id];
   if(s.fireT>0)s.fireT-=dt;if(s.hpShow>0)s.hpShow-=dt;if(s.flash>0)s.flash-=dt;
   if(s.sndT>0)s.sndT-=dt;
@@ -5996,7 +6003,7 @@ function updScav(s,dt){
   var heard=!grace&&!behind&&d<T.noise&&(d<T.noise*.55||clear);
   if(s.guardian&&s.altRef&&s.altRef.on){seen=true;s.lastKnown={x:T.x,y:T.y};s.lostT=0}
   /* 플레이어 화면에 보이는 상태에서만 사격 허용 */
-  s.tgv=T;s.exposed=T.rid?(clear&&d<Math.min(VIS_BASE,560)):T.faction?(clear&&d<wd.range*.9):(clear&&d<VIS_R&&onScreen(s.x,s.y,40)&&((!R.map.lab&&!R.map.port)||canSee(s.x,s.y)));
+  s.tgv=T;s.exposed=R.range?clear&&d<wd.range*.9:T.rid?(clear&&d<Math.min(VIS_BASE,560)):T.faction?(clear&&d<wd.range*.9):(clear&&d<VIS_R&&onScreen(s.x,s.y,40)&&((!R.map.lab&&!R.map.port)||canSee(s.x,s.y)));
   if(seen){s.react+=dt;s.lastKnown={x:T.x,y:T.y};if(s.react>=s.reactT&&s.state!=='combat'){s.state='combat';s.lostT=0}}
   else if(heard){s.react+=dt*.8;s.lastKnown={x:T.x+rnd(-60,60),y:T.y+rnd(-60,60)};if(s.state==='patrol'&&s.react>=s.reactT*.7){s.state='search';s.target=s.lastKnown;s.searchT=0}}
   else s.react=Math.max(0,s.react-dt*.5);
@@ -6065,6 +6072,7 @@ function updScav(s,dt){
 }
 function killScav(s,by){
   if(s.dummy){s.dead=true;s.rsT=3;s.hpShow=0;return}
+  if(s.rng){rgKill(s);return}
   if(s.guardian){s.dead=true;if(!by)P.kills++;if(decals.length<90)decals.push({x:s.x,y:s.y,r:rnd(16,24)});spark(s.x,s.y,'#a566e0',14);if(s.sk!=null)mpEv({k:'gd',sk:s.sk});if(s.altRef)altCheck(s.altRef);return}
   s.dead=true;if(!by)P.kills++;if(s.tutFoe&&TP)TP.c.foeKill++;
   var items=[];
@@ -6459,7 +6467,9 @@ function bankRaid(){
   list.sort(function(a,b){return itemRar(b)-itemRar(a)});
   return {list:list,sold:sold,soldN:soldN};
 }
-function endRaid(kind){if(R&&R.tut&&state==='raid'){tutFinish(kind);return}
+function endRaid(kind){if(R&&R.range&&state==='raid'){if(kind==='quit'||kind==='extract')rangeFinish();else rangeDown();return}
+  if(R&&R.tut&&state==='raid'){tutFinish(kind);return}
+  if(kind!=='extract'&&kind!=='quit'&&kind!=='mia'&&admOn('god')){P.hp=P.maxhp;return}
   if(state==='raid'&&(kind==='dead'||kind==='gas'||kind==='mine'||kind==='rad'||kind==='steam'||kind==='crane')&&tryAllyRescue(kind))return;
   if(state!=='raid')return;
   if(R.mpAll&&window.MPG)MPG.ended(kind);
@@ -6487,7 +6497,7 @@ function endRaid(kind){if(R&&R.tut&&state==='raid'){tutFinish(kind);return}
       '<div class="btns"><button class="btn primary" id="again" type="button">보관함으로</button></div>';
   }
   if(!SAVE.runlog)SAVE.runlog=[];
-  SAVE.runlog.push({ts:Date.now(),map:R.map.name,mode:m.name,res:kind,sec:secs,kills:P.kills|0,v0:Math.round(R.startVal),v1:Math.round(val),loot:lootL,lootN:lootA.length,kit:kit});
+  SAVE.runlog.push({ts:Date.now(),map:R.map.name,mode:m.name,res:kind,sec:secs,kills:P.kills|0,v0:Math.round(R.startVal),v1:Math.round(val),loot:lootL,lootN:lootA.length,kit:kit,adm:R.admUsed?1:undefined});
   if(SAVE.runlog.length>30)SAVE.runlog=SAVE.runlog.slice(-30);
   box.innerHTML=h;var kb=box.querySelector('.btns');if(kb)kb.insertAdjacentHTML('beforebegin',kitFold(kit,kind,true));persist();try{if(window.XZC)XZC.flush()}catch(e){}
   $('result').hidden=false;
@@ -6497,8 +6507,9 @@ function endRaid(kind){if(R&&R.tut&&state==='raid'){tutFinish(kind);return}
 /* ============ UPDATE ============ */
 function update(dt){
   if(paused)return;
+  admTick();
   R.time-=dt;if(R.time<=0){R.time=0;endRaid('mia');return}
-  R.clock+=dt;updEnv(dt);updThrow(dt);if(R.tut)tutTick(dt);
+  R.clock+=dt;updEnv(dt);updThrow(dt);if(R.range)rangeTick(dt);else if(R.tut)tutTick(dt);
   if(R.pickJobs)for(var pj=R.pickJobs.length-1;pj>=0;pj--){var job=R.pickJobs[pj];job.t-=dt;if(job.target)job.target.pickT=Math.max(0,job.t);if(job.t<=0){openLock(job.target||{cell:job.cell},'락픽 완료');R.pickJobs.splice(pj,1)}}
   var i;
   /* aim & camera */
@@ -6526,6 +6537,7 @@ function update(dt){
   var camLd=.12+.23*clamp(((P.scopeM||1)-1)/.9,0,1);
   cam.x+=((P.x+(mouse.wx-P.x)*camLd)-cam.x)*Math.min(1,dt*9);
   cam.y+=((P.y+(mouse.wy-P.y)*camLd)-cam.y)*Math.min(1,dt*9);
+  if(R.range)rangeCam();
   /* weapons */
   if(P.fireT>0)P.fireT-=dt;
   P.recoil=Math.max(0,P.recoil-dt*.12);
@@ -6745,6 +6757,7 @@ function darkCone(c,base){
   c.fillStyle='rgba(0,0,0,1)';c.beginPath();c.moveTo(P.x,P.y);c.arc(P.x,P.y,reach,P.ang-half,P.ang+half);c.closePath();c.fill();
 }
 function canSee(x,y){
+  if(admOn('see')||(R&&R.range))return true;
   if(R.rv)for(var q=0;q<R.rv.length;q++){var rs=R.rv[q];if(Math.abs(rs.x-x)<=rs.r&&Math.abs(rs.y-y)<=rs.r&&dist(x,y,rs.x,rs.y)<=rs.r&&los(rs.x,rs.y,x,y,rs.cand))return true}
 var d=dist(x,y,P.x,P.y);if(d>VIS_R)return false;if(R.map.lab&&d>darkReach(LAB_R,x,y)&&!labLit(x,y))return false;if(R.map.port&&d>darkReach(PORT_R,x,y)&&!portLit(x,y))return false;if(thrZ.length&&d>0&&smokeCut(P.x,P.y,(x-P.x)/d,(y-P.y)/d,d)<d)return false;return los(P.x,P.y,x,y,R.cand)}
 function drawHuman(x,y,ang,body,head,wlen,flash,isP){
@@ -6792,7 +6805,7 @@ function render(){
     ctx.strokeStyle=off?'#e0533f':'#79b665';ctx.lineWidth=3;ctx.setLineDash([14,10]);ctx.lineDashOffset=-now*20;ctx.beginPath();ctx.arc(ex.x,ex.y,ex.r,0,TAU);ctx.stroke();ctx.setLineDash([]);
     ctx.fillStyle=off?'#f0a090':'#b9e0a6';ctx.font='900 20px "Big Shoulders Display","Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.fillText('탈출 '+ex.id+(off?' · 정전':''),ex.x,ex.y+7)}
   if(R.hosp)drawStairs(now,vx,vy,vw,vh);
-  if(R.tut)drawTutWorld(now);
+  if(R.range)drawRangeWorld();else if(R.tut)drawTutWorld(now);
   if(R.map.snow)drawSnowGround(now,vx,vy,vw,vh);
   /* footprints (snow) */
   for(i=0;i<prints.length;i++){var fp=prints[i],fage=R.clock-fp.t;if(fage>fp.life)continue;
@@ -6895,7 +6908,7 @@ function render(){
   ctx.globalAlpha=1;
   drawThrow(now,vx,vy,vw,vh);drawClus(now);drawThrowAim();drawCmdAim();drawDrones(now);drawScouts(now);drawCombat(now);
   /* fog of war */
-  if(R.rv&&R.rv.length){drawFogMulti(z,vx,vy)}else{
+  if(admOn('see')||R.range){}else if(R.rv&&R.rv.length){drawFogMulti(z,vx,vy)}else{
   var poly=R.visPoly;
   ctx.beginPath();ctx.rect(vx-60,vy-60,vw+120,vh+120);
   ctx.moveTo(poly[0],poly[1]);for(i=2;i<poly.length;i+=2)ctx.lineTo(poly[i],poly[i+1]);ctx.closePath();
@@ -6903,7 +6916,7 @@ function render(){
   ctx.save();ctx.beginPath();ctx.moveTo(poly[0],poly[1]);for(i=2;i<poly.length;i+=2)ctx.lineTo(poly[i],poly[i+1]);ctx.closePath();ctx.clip();
   ctx.restore();
   }
-  if(R.map.lab)drawLabDark(z,vx,vy,now);if(R.map.port)drawPortDark(z,vx,vy,now);
+  if(!admOn('see')){if(R.map.lab)drawLabDark(z,vx,vy,now);if(R.map.port)drawPortDark(z,vx,vy,now)}
   if(R.barr&&R.barr.length)drawBarrUp(now);
   drawSeenConts(now,vx,vy,vw,vh);drawScoutDet(now,vx,vy,vw,vh);if(R.sh)drawBuried(now);
   drawRanges(vx,vy,vw,vh);
@@ -7001,6 +7014,7 @@ function drawMini(){
   if(R.prison)R.prison.pings.forEach(function(g){var pa=clamp(g.t/7,0,1);mctx.strokeStyle='rgba(224,83,63,'+pa+')';mctx.lineWidth=2;mctx.beginPath();mctx.arc(g.x*k,g.y*k,6+(1-pa)*20,0,TAU);mctx.stroke()});
   if(R.allies)R.allies.forEach(function(a){if(a.dead)return;mctx.fillStyle=a.down?'#e8a33a':'#79b665';mctx.beginPath();mctx.arc(a.x*k,a.y*k,3,0,TAU);mctx.fill()});
   conts.forEach(function(c){if(!c.sp||!c.items.length)return;var mp=.5+.5*Math.sin(performance.now()/200);mctx.fillStyle=c.spc;mctx.save();mctx.translate(c.x*k,c.y*k);mctx.rotate(Math.PI/4);mctx.fillRect(-3.5,-3.5,7,7);mctx.restore();mctx.strokeStyle=c.spc;mctx.globalAlpha=.4+.5*mp;mctx.lineWidth=1.5;mctx.beginPath();mctx.arc(c.x*k,c.y*k,6+3*mp,0,TAU);mctx.stroke();mctx.globalAlpha=1});
+  if(admOn('see'))scavs.forEach(function(s){if(s.dead)return;mctx.fillStyle='#e0533f';mctx.fillRect(s.x*k-2,s.y*k-2,4,4)});
   mctx.save();mctx.translate(P.x*k,P.y*k);mctx.rotate(P.ang);
   mctx.fillStyle='#e8a33a';mctx.beginPath();mctx.moveTo(6,0);mctx.lineTo(-4,-4);mctx.lineTo(-4,4);mctx.closePath();mctx.fill();mctx.restore();
   mctx.strokeStyle='rgba(232,163,58,.35)';mctx.lineWidth=1;mctx.beginPath();mctx.arc(P.x*k,P.y*k,VIS_R*k,0,TAU);mctx.stroke();
@@ -7010,10 +7024,10 @@ function drawMini(){
 /* ============ HUD ============ */
 function updateHUD(){
   var t=Math.max(0,R.time),m=Math.floor(t/60),s=Math.floor(t%60);
-  setTxt('timer',R.tut?'연습':(m<10?'0':'')+m+':'+(s<10?'0':'')+s);
+  setTxt('timer',R.range?'사격장':R.tut?'연습':(m<10?'0':'')+m+':'+(s<10?'0':'')+s);
   var tm=$('timer');if(t<180&&!tm.classList.contains('low'))tm.classList.add('low');else if(t>=180&&tm.classList.contains('low'))tm.classList.remove('low');
   var nearest=null,nd=1e9;extracts.forEach(function(e){var d=dist(P.x,P.y,e.x,e.y);if(d<nd){nd=d;nearest=e}});
-  var otx='가장 가까운 탈출 지점 '+nearest.id+' · '+Math.round(nd/12)+'m';
+  var otx=!nearest?'':'가장 가까운 탈출 지점 '+nearest.id+' · '+Math.round(nd/12)+'m';
   if(R.map.snow){var bzz=R.bliz;otx+=bzz.on?' · [눈보라 '+Math.ceil(bzz.end-R.clock)+'초]':(bzz.next-R.clock<12?' · [눈보라 임박 '+Math.ceil(bzz.next-R.clock)+'초]':'');if(P.temp!=null)otx+=' · [체온 '+Math.ceil(P.temp)+'%'+(P.wet?' · 물에 빠짐':'')+']'}
   if(R.alarm.t>0)otx+=' · [경보 '+Math.ceil(R.alarm.t)+'초]';
   if(R.map.mines)otx+=' · [지뢰 지대 '+R.mineZ.length+'곳'+(R.mdef?' · 해체 '+R.mdef:'')+']';
@@ -7023,7 +7037,7 @@ function updateHUD(){
   if(R.map.rad){otx+=' · [방사선 '+(R.rl*10).toFixed(1)+']';if(P.filtT>0)otx+=' · [정화 '+Math.ceil(P.filtT)+'초]';else if((P.rad||0)>.5)otx+=' · [피폭 '+Math.round(P.rad)+'%]'}
   if(R.hosp)otx+=' · ['+(P.x>HX2?'2층':'1층')+']';if(R.pickRoom)otx+=' · [락픽실 '+(R.pickRoom.open?'개방':'잠김')+']';
   if(drones.length)otx+=' · [치료 드론 '+drones.length+'기]';
-  setTxt('obj',R.tut?'연습 맵 · 탈출 지점 '+Math.round(nd/12)+'m':otx);
+  setTxt('obj',R.range?'':R.tut?'연습 맵 · 탈출 지점 '+Math.round(nd/12)+'m':otx);
   var hpf=$('hpFill');hpf.style.width=clamp(P.hp/(P.downed?DOWN_HP:P.maxhp)*100,0,100)+'%';hpf.style.background=P.hp>60?'#79b665':P.hp>30?'#e8a33a':'#e0533f';
   setTxt('hpTxt',String(Math.ceil(P.hp)));
   var hpt=$('hpTrail');if(hpt)hpt.style.width=clamp((P.hpTrail==null?P.hp:P.hpTrail)/(P.downed?DOWN_HP:P.maxhp)*100,0,100)+'%';
@@ -7985,7 +7999,7 @@ function onKey(code){
 }
 function syncZoomUI(){var p=Math.round(ZM*100);$('zRange').value=p;$('zVal').textContent=p+'%'}
 function setZoom(v){ZM=clamp(Math.round(v*20)/20,.25,1.8);SC=BASE*ZM;SAVE.zoom=ZM;persist();syncZoomUI()}
-function setPause(v){paused=v;$('pause').hidden=!v;if(v){syncZoomUI();var tq=!!(R&&R.tut);$('pQuit').textContent=tq?'연습 나가기':'포기 (장비 전부 상실)';var pw=$('pause').querySelector('.why');if(pw)pw.textContent=tq?'Esc 로 돌아갑니다. 연습 맵은 장비·돈에 영향이 없습니다.':'Esc 로 돌아갑니다. 포기하면 가진 모든 것을 잃습니다.'}else{SAVE.zoom=ZM;persist();$('stage').focus()}}
+function setPause(v){paused=v;$('pause').hidden=!v;if(v){syncZoomUI();var tq=!!(R&&R.tut);$('pQuit').textContent=tq?(R.range?'사격장 나가기':'연습 나가기'):'포기 (장비 전부 상실)';var pw=$('pause').querySelector('.why');if(pw)pw.textContent=tq?'Esc 로 돌아갑니다. 연습은 장비·돈에 영향이 없습니다.':'Esc 로 돌아갑니다. 포기하면 가진 모든 것을 잃습니다.'}else{SAVE.zoom=ZM;persist();$('stage').focus()}}
 $('zOut').addEventListener('click',function(){setZoom(ZM-.05)});
 $('zIn').addEventListener('click',function(){setZoom(ZM+.05)});
 $('zReset').addEventListener('click',function(){setZoom(1)});
@@ -9134,6 +9148,314 @@ window.MPG={
   }
 };
 })();
+/* ===== 사격장: 총·탄·표적(거리·방어구·AI)을 골라서 쏴 보는 연습 공간. 저장·장비·돈에는 영향 없음 ===== */
+var RMAP={id:'range',name:'사격장',col:'#e8a33a',W:2600,H:1100,time:36000,sm:0,
+  g:'#25301f',pc:['#1d2618','#222c1c','#1a2215','#262f1f','#1f2819'],tf:'#33402b',mg:'#1a2118',fc:['#3a3d34','#35382f','#3d3f36'],desc:'사격장'};
+var RG_X=260,RG_Y=550,RG_M=12; /* 사격선 x, 중심 y, 1m = 12 (화면의 m 표시와 같은 단위) */
+var RGC={gun:'ar',cls:3,dist:30,cnt:3,tier:2,helm:2,armor:2,ai:'off',sgod:false,nrl:false,god:true,fit:true};
+try{var rgs=JSON.parse(localStorage.getItem('xz.range')||'null');if(rgs)Object.keys(RGC).forEach(function(k){if(typeof rgs[k]===typeof RGC[k])RGC[k]=rgs[k]})}catch(e){}
+if(!WEAP[RGC.gun])RGC.gun='ar';
+var RG={open:true,st:null};
+function rgSave(){try{localStorage.setItem('xz.range',JSON.stringify(RGC))}catch(e){}}
+function rgStatsReset(){RG.safe=0;RG.burst=null;RG.st={shots:0,hits:0,head:0,dmg:0,kills:0,downs:0,last:null}}
+function rgGear(t,c){return c>0?mkGear(t,c):null}
+function rgPlayer(){
+  P.w=[newW(RGC.gun,RGC.cls),null,null];P.cur=0;P.rel=null;P.fireT=0;P.recoil=0;P.ga={};
+  rgAmmo();rgHeal();
+}
+function rgAmmo(){var d=WEAP[RGC.gun];if(!d.free)P.ga[d.cal]={c:RGC.cls,n:999}}
+function rgHeal(){P.hp=P.maxhp;P.burn=0}
+function rgRevive(s){
+  s.dead=false;s.hp=s.maxhp;s.hpShow=0;s.burn=0;s.stunT=0;s.stunImm=0;s.frostT=0;s.x=s.hx;s.y=s.hy;s.sh0=null;
+  s.helmet=rgGear('helmet',RGC.helm);s.armor=rgGear('armor',RGC.armor);s.ang=Math.atan2(P.y-s.y,P.x-s.x);
+  s.w.mag.n=WEAP[s.w.id].mag;s.relT=0;s.burst=0;s.pauseT=0;s.aimT=0;
+  var ai=RGC.ai==='hold'||RGC.ai==='full';
+  s.noAI=!ai;s.state=ai?'combat':'patrol';s.react=ai?9:0;s.lostT=0;s.vis=3000;
+  s.lastKnown=ai?{x:P.x,y:P.y}:null;s.target={x:P.x,y:P.y};
+}
+function rgTargets(){
+  scavs=[];bullets=[];conts=[];
+  for(var i=0;i<RGC.cnt;i++){
+    var y=clamp(RG_Y+(i-(RGC.cnt-1)/2)*84,60,H-60),s=spawnScav(RG_X+RGC.dist*RG_M,y,RGC.tier);
+    s.rng=true;s.hx=s.x;s.hy=s.y;s.ph=i*1.3;rgRevive(s);scavs.push(s);
+  }
+}
+function rgHit(s,zone,d){
+  var t=RG.st;t.hits++;if(zone==='head')t.head++;t.dmg=Math.round(d);
+  if(s.sh0==null){s.sh0=Math.max(0,t.shots-1);s.t0=R.clock}
+  rgDmg(s,d);
+}
+/* DPS: 첫 명중부터 마지막 명중까지의 피해 ÷ 시간. 재장전보다 오래 쉬면 새로 잰다 */
+function rgDmg(s,d){
+  var b=RG.burst,now=R.clock;
+  if(!b||now-b.last>Math.max(2,WEAP[RGC.gun].reload+1))b=RG.burst={t0:now,last:now,sum:0,first:0};
+  b.sum+=d;b.last=now;if(now===b.t0)b.first+=d;
+  if(RGC.sgod){s.hp=s.maxhp;s.sh0=null} /* 표적 무적: 죽지 않고 체력이 바로 찬다 */
+}
+function rgKill(s){
+  if(RGC.sgod){s.hp=s.maxhp;return}
+  var t=RG.st;s.dead=true;s.hpShow=0;s.rsT=1.5;t.kills++;
+  if(s.sh0!=null)t.last={n:Math.max(1,t.shots-s.sh0),t:R.clock-s.t0};
+  if(decals.length<90)decals.push({x:s.x,y:s.y,r:rnd(12,18)});
+}
+function rangeTick(dt){
+  rgAmmo();
+  if(RGC.nrl&&P.w[0]){P.w[0].mag.n=WEAP[RGC.gun].mag;P.rel=null} /* 재장전 없음: 탄창이 줄지 않는다 */
+  if(RG.safe>0){RG.safe-=dt;P.hp=P.maxhp;P.burn=0}
+  if(RGC.god){P.hp=P.maxhp;P.burn=0;}
+  P.sta=100;P.exhaust=false;
+  for(var i=0;i<scavs.length;i++){var s=scavs[i];
+    if(s.dead){s.rsT-=dt;if(s.rsT<=0)rgRevive(s);continue}
+    if(RGC.sgod){s.hp=s.maxhp;[s.helmet,s.armor].forEach(function(g){if(g)g.dur=g.max})} /* 방어구도 닳지 않아 DPS 가 일정 */
+    if(RGC.ai==='move'&&!(s.stunT>0)){s.ph+=dt*1.1;var ny=clamp(s.hy+Math.sin(s.ph)*110,40,H-40);s.y=ny;s.ang=Math.atan2(P.y-s.y,P.x-s.x)}
+    else if(RGC.ai==='hold'){s.x=s.hx;s.y=s.hy}
+    if(!s.noAI&&!s.melee){s.ammo=200;s.state='combat';s.lostT=0;s.lastKnown={x:P.x,y:P.y}}
+  }
+  rgDrawStats();
+}
+/* 표적이 화면 밖이면 배율을 줄여 사수와 표적이 함께 보이게 */
+function rangeCam(){
+  var want=BASE*ZM;
+  if(!RGC.fit){SC=want;return}
+  var far=P.x;scavs.forEach(function(s){if(Math.abs(s.x-P.x)>Math.abs(far-P.x))far=s.x});
+  var side=RG.open&&CW>700?270:0,need=Math.abs(far-P.x)+200,sc=Math.min(want,(CW-side)/need);
+  SC=sc;
+  if(sc<want){cam.x=(P.x+far)/2-side/2/sc;cam.y=P.y}
+}
+function drawRangeWorld(){
+  ctx.save();ctx.textAlign='center';ctx.font='700 13px "Noto Sans KR",sans-serif';
+  for(var m=0;RG_X+m*RG_M<=W-20;m+=10){
+    var x=RG_X+m*RG_M;ctx.strokeStyle=m?'rgba(217,214,195,.16)':'rgba(232,163,58,.6)';ctx.lineWidth=m?2:4;
+    ctx.beginPath();ctx.moveTo(x,60);ctx.lineTo(x,H-60);ctx.stroke();
+    ctx.fillStyle='rgba(232,163,58,.8)';ctx.fillText(m?m+'m':'사격선',x,48);
+  }
+  ctx.fillStyle='#d9d6c3';
+  scavs.forEach(function(s){if(!s.dead)ctx.fillText(Math.round(dist(P.x,P.y,s.x,s.y)/RG_M)+'m',s.x,s.y+34)});
+  ctx.restore();
+}
+var rgBox=document.createElement('div');rgBox.id='rgBox';rgBox.hidden=true;
+var rgCss=document.createElement('style');
+rgCss.textContent='#rgBox{position:fixed;left:10px;top:10px;bottom:10px;width:min(250px,calc(100% - 20px));z-index:9600;display:flex;flex-direction:column;align-items:flex-start;gap:5px;pointer-events:none;font:700 12px "Noto Sans KR",sans-serif;color:#e4e1d3}#rgBox[hidden],#rgPan[hidden]{display:none}'+
+'#rgBox>*{pointer-events:auto;box-sizing:border-box}#rgBtn{font:700 12px "Noto Sans KR",sans-serif;padding:5px 9px;background:#2a1d10;border:1px solid #e8a33a;color:#e4e1d3;cursor:pointer}'+
+'#rgStat{padding:4px 8px;background:rgba(16,19,15,.88);border:1px solid #2c332a;font-weight:500;line-height:1.5}'+
+'#rgPan{width:100%;min-height:0;overflow:auto;background:rgba(16,19,15,.95);border:1px solid #e8a33a;padding:8px}#rgPan h5{margin:8px 0 0;color:#e8a33a;font-size:12px}#rgPan h5:first-child{margin-top:0}'+
+'#rgPan .r{display:flex;gap:5px;margin-top:4px}#rgPan label{flex:1;min-width:0;color:#9aa293;font-weight:500}#rgPan label.c{display:flex;gap:6px;align-items:center;margin-top:6px;color:#e4e1d3}'+
+'#rgPan select,#rgPan input[type=number]{width:100%;box-sizing:border-box;margin-top:2px;font:500 16px "Noto Sans KR",sans-serif;padding:3px 4px;background:#10130f;color:#e4e1d3;border:1px solid #4a5246}#rgPan input[type=range]{width:100%}'+
+'#rgPan button{width:100%;margin-top:6px;font:700 12px "Noto Sans KR",sans-serif;padding:7px 4px;background:#1d231c;color:#cfe3c4;border:1px solid #4a5246;cursor:pointer}'+
+/* 터치 모드: 왼쪽 위 터치 버튼을 가리지 않게 가운데, 두 칸 */
+'body.tm #rgBox{left:50%;transform:translateX(-50%);top:50px;width:min(470px,62%);align-items:center;text-align:center}body.tm #rgPan{text-align:left}body.tm #rgCols{column-count:2;column-gap:10px}body.tm #rgCols>*{break-inside:avoid}';
+document.head.appendChild(rgCss);
+(function(){
+  function sel(id,label,list){return '<label>'+label+'<select data-rg="'+id+'">'+list.map(function(x){return '<option value="'+x[0]+'">'+x[1]+'</option>'}).join('')+'</select></label>'}
+  function row(a){return '<div class="r">'+a+'</div>'}
+  var grade=[1,2,3,4,5,6].map(function(c){return [c,c+'등급']}),gear=[[0,'없음']].concat(grade);
+  rgBox.innerHTML='<button type="button" id="rgBtn"></button><div id="rgStat"></div><div id="rgPan"><div id="rgCols">'+
+    '<h5>내 총기</h5>'+row(sel('gun','총기',Object.keys(WEAP).map(function(k){return [k,WEAP[k].name]})))+row(sel('cls','탄 등급',grade))+'<div id="rgInfo" style="margin-top:3px;font-weight:500;color:#9aa293"></div>'+
+    '<label class="c"><input type="checkbox" data-rg="nrl">재장전 없음</label>'+
+    '<h5>표적 스캐브</h5>'+row('<label>거리 <b id="rgDv"></b><input type="range" data-rg="dist" min="5" max="150" step="1"></label>')+
+    row(sel('helm','헬멧',gear)+sel('armor','방탄복',gear))+row(sel('cnt','마릿수',[1,2,3,4,5,6,8,10].map(function(n){return [n,n]}))+sel('tier','스캐브 등급',[1,2,3,4,5].map(function(n){return [n,n]})))+
+    row(sel('ai','AI',[['off','가만히 서 있음'],['move','좌우 이동 (공격 안 함)'],['hold','제자리에서 사격'],['full','움직이며 교전']]))+
+    '<label class="c"><input type="checkbox" data-rg="sgod">표적 무적 (DPS 측정)</label>'+
+    '<label class="c"><input type="checkbox" data-rg="god">나 무적</label><label class="c"><input type="checkbox" data-rg="fit">멀면 화면 자동 축소</label>'+
+    '<button type="button" data-rgb="reset">표적·기록 새로</button><button type="button" data-rgb="exit">사격장 나가기</button></div></div>';
+})();
+document.body.appendChild(rgBox);
+function rgSync(){
+  Array.prototype.forEach.call(rgBox.querySelectorAll('[data-rg]'),function(e){var k=e.getAttribute('data-rg');if(e.type==='checkbox')e.checked=RGC[k];else e.value=RGC[k]});
+  rgOpen(RG.open);rgInfo();
+}
+function rgOpen(v){RG.open=v;$('rgPan').hidden=!v;$('rgBtn').textContent=v?'✕ 설정 닫고 쏘기':'🎯 사격장 설정'}
+function rgInfo(){
+  var d=WEAP[RGC.gun],c=CAL[d.cal];
+  $('rgDv').textContent=RGC.dist+'m';
+  $('rgInfo').textContent=c.name+' · 기본 피해 '+Math.round(calDmg(d.cal,RGC.cls)*d.mul)+(c.pel>1?' ×'+c.pel:'')+' · 사거리 '+Math.round(d.range/RG_M)+'m';
+}
+function rgDpsText(){
+  var b=RG.burst;if(!b)return '<br>DPS -';
+  var sec=b.last-b.t0;
+  return '<br><b style="color:#e8a33a;font-size:15px">DPS '+(sec>=.3?Math.round((b.sum-b.first)/sec):'-')+'</b> · 누적 '+Math.round(b.sum)+' ('+sec.toFixed(1)+'초)';
+}
+function rgDrawStats(){
+  var t=RG.st,d=WEAP[RGC.gun],pel=CAL[d.cal].pel,el=$('rgStat');
+  var txt='발사 '+t.shots+' · 명중 '+t.hits+(t.shots?' ('+Math.min(100,Math.round(t.hits/(t.shots*pel)*100))+'%)':'')+' · 머리 '+t.head+
+    '<br>마지막 피해 '+t.dmg+' · 처치 '+t.kills+(RGC.god?'':' · 쓰러짐 '+t.downs)+
+    rgDpsText()+
+    (t.last?'<br>최근 처치: '+t.last.n+'발 · '+t.last.t.toFixed(2)+'초':'');
+  if(el.xz!==txt){el.xz=txt;el.innerHTML=txt}
+}
+rgBox.addEventListener('input',function(e){
+  var k=e.target.getAttribute('data-rg');if(!k||!R||!R.range||state!=='raid')return;
+  RGC[k]=e.target.type==='checkbox'?e.target.checked:typeof RGC[k]==='number'?+e.target.value:e.target.value;
+  rgSave();rgInfo();
+  if(k==='gun'||k==='cls'){rgPlayer();rgStatsReset()}
+  else if(k==='nrl')rgStatsReset();
+  else if(k!=='god'&&k!=='fit'){rgTargets();rgStatsReset()}
+  rgDrawStats();
+});
+rgBox.addEventListener('change',function(e){e.target.blur()});
+rgBox.addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;b.blur();
+  if(b.id==='rgBtn'){rgOpen(!RG.open);return}
+  var a=b.getAttribute('data-rgb');
+  if(a==='reset'){rgPlayer();rgTargets();rgStatsReset();rgDrawStats()}
+  else if(a==='exit'){paused=false;$('pause').hidden=true;endRaid('quit')}
+});
+['keydown','keyup'].forEach(function(n){rgBox.addEventListener(n,function(e){e.stopPropagation()})});
+function startRange(){
+  if(state!=='menu')return;
+  if(tutI>=0){tutI=-1;tutClear();$('tutCard').hidden=true}
+  if($('tutAsk'))$('tutAsk').hidden=true;
+  var mp=RMAP;W=mp.W;H=mp.H;MF=Math.hypot(W,H)/Math.hypot(3600,2800);
+  mmc.width=240;mmc.style.width=mmc.width+'px';mmc.height=Math.round(mmc.width*H/W);
+  R={time:mp.time,total:mp.time,start:performance.now(),spIdx:0,near:null,visPoly:[],cand:[],mode:MODES.n,map:mp,clock:0,alarm:{t:0,x:0,y:0,cd:0},bliz:{on:false,next:1e9,end:0,k:0},bz:1,bk:1,capKeys:[],safeKeys:[],mines:[],mineZ:[],radZ:[],rl:0,mdef:0,pt:0,myAmmo:[],tut:true,range:true,comps:[]};
+  sneakOn=false;NAV=null;TP=null;
+  bullets=[];parts=[];floaters=[];ghosts=[];blasts=[];scavs=[];thrown=[];thrZ=[];covW=[];drones=[];scouts=[];cdrones=[];clusQ=[];thrCdT=0;lootC=null;txtCache={};prints=[];VIS_R=VIS_BASE;
+  solids=[];floors=[];blds=[];conts=[];wps=[];patches=[];tufts=[];decals=[];reserved=[];alarms=[];gasZ=[];extracts=[];
+  spawns=[{x:RG_X-40,y:RG_Y}];
+  for(var i=0;i<150;i++)patches.push({x:rnd(0,W),y:rnd(0,H),rx:rnd(60,200),ry:rnd(40,140),c:pick(mp.pc)});
+  for(i=0;i<420;i++)tufts.push([rnd(0,W),rnd(0,H),rnd(0,1)]);
+  wps.push({x:W/2,y:RG_Y});
+  P=tutNewPlayer(spawns[0]);P.pouch.bandage=0;
+  rgStatsReset();rgPlayer();rgTargets();RG.open=true;
+  buildMiniStatic();
+  cam.x=P.x;cam.y=P.y;
+  state='raid';paused=false;if(TI.on)tuiEnter();
+  ['menu','result','pause'].forEach(function(id){$(id).hidden=true});
+  $('hud').hidden=false;$('loot').hidden=true;$('inv').hidden=true;$('tutHud').hidden=true;
+  $('toasts').innerHTML='';
+  resize();rgSync();rgDrawStats();rgBox.hidden=false;$('stage').focus();
+  toast('사격장입니다 · 탄은 무한이고 장비와 돈은 소모되지 않습니다','#e8a33a');
+}
+function rangeDown(){rgHeal();if(RG.safe>0)return;RG.safe=1.5;RG.st.downs++;toast('쓰러졌습니다 · 바로 회복합니다 (1.5초 보호)','#e0533f')} /* 탄 처리 중에 불리므로 bullets 는 건드리지 않는다 */
+function rangeFinish(){
+  var t=RG.st;
+  state='result';closeLoot();$('inv').hidden=true;$('hud').hidden=true;rgBox.hidden=true;SC=BASE*ZM;
+  $('resBox').innerHTML='<h2>사격 종료</h2><p class="why">장비와 돈은 그대로입니다.</p><div class="sum"><span>발사</span><b>'+t.shots+'</b><span>명중</span><b>'+t.hits+'</b><span>머리 명중</span><b>'+t.head+'</b><span>처치</span><b>'+t.kills+'</b></div>'+
+    '<div class="btns"><button class="btn" id="rgAgain" type="button">사격장 다시</button><button class="btn primary" id="again" type="button">보관함으로</button></div>';
+  $('result').hidden=false;
+}
+$('rangeBtn').addEventListener('click',startRange);
+$('resBox').addEventListener('click',function(e){if(e.target.id==='rgAgain'){state='menu';startRange()}});
+
+/* ===== v231: 관리자 인게임 도구 — admin 계정, 혼자 하는 레이드에서만. ` 키 또는 🛠 버튼 ===== */
+var ADM={god:false,ammo:false,see:false,tp:false,sp:false,noai:false,open:false,run:null};
+function admOk(){return state==='raid'&&!!R&&!R.tut&&!R.mpAll&&!R.spec&&!!(window.xzIsAdm&&window.xzIsAdm())}
+function admOn(k){return ADM[k]&&admOk()}
+function admUsed(){if(R)R.admUsed=true}
+function admTick(){
+  if(!admOk())return;
+  if(ADM.god){P.hp=P.maxhp;P.sta=100;P.exhaust=false;P.burn=0;P.tox=0;P.rad=0;P.downed=false;if(P.temp!=null)P.temp=100}
+  if(ADM.ammo){var w=curW();if(w&&!WEAP[w.id].free){w.mag.n=WEAP[w.id].mag;P.rel=null}}
+}
+var admCss=document.createElement('style');
+admCss.textContent='#admBtn,#admPan{position:fixed;z-index:9600;font:700 12px "Noto Sans KR",sans-serif;color:#e4e1d3}#admBtn{left:10px;top:10px;padding:5px 9px;background:#2a1d10;border:1px solid #e8a33a;cursor:pointer}'+
+'#admPan{left:10px;top:46px;width:min(250px,calc(100% - 20px));max-height:calc(100% - 56px);overflow:auto;box-sizing:border-box;background:rgba(16,19,15,.95);border:1px solid #e8a33a;padding:8px}#admPan[hidden],#admBtn[hidden]{display:none}'+
+'#admPan .g{display:grid;grid-template-columns:1fr 1fr;gap:5px}#admPan button{font:700 12px "Noto Sans KR",sans-serif;padding:7px 4px;background:#1d231c;color:#cfe3c4;border:1px solid #4a5246;cursor:pointer}#admPan button.on{background:#e8a33a;color:#10130f;border-color:#e8a33a}'+
+'#admPan input,#admPan select{width:100%;box-sizing:border-box;margin-top:5px;font:500 16px "Noto Sans KR",sans-serif;padding:4px 6px;background:#10130f;color:#e4e1d3;border:1px solid #4a5246}#admPan .r{display:flex;gap:5px}#admPan .r label{flex:1;color:#9aa293;font-weight:500}';
+document.head.appendChild(admCss);
+var admBtn=document.createElement('button');admBtn.id='admBtn';admBtn.type='button';admBtn.textContent='🛠 관리자';admBtn.hidden=true;document.body.appendChild(admBtn);
+var ADM_SK=[['gun','총기'],['melee','근접'],['bank','은행 경비'],['cap','경비대장'],['cop','교도 경비'],['riot','진압대'],['warden','소장'],['pris','죄수 (총기)'],['prism','죄수 (근접)'],['boss','수감자 두목'],['guardian','제단 수호자']];
+var admPan=document.createElement('div');admPan.id='admPan';admPan.hidden=true;document.body.appendChild(admPan);
+admPan.innerHTML='<div class="g">'+
+  [['god','무적'],['ammo','탄약 무한'],['see','전체 시야'],['tp','지도 순간이동']].map(function(x){return '<button type="button" data-t="'+x[0]+'">'+x[1]+'</button>'}).join('')+
+  [['kill','스캐브 전부 제거'],['time','시간 +5분'],['out','즉시 탈출']].map(function(x){return '<button type="button" data-a="'+x[0]+'">'+x[1]+'</button>'}).join('')+
+  '</div><div style="margin-top:8px;color:#e8a33a">스캐브 소환</div>'+
+  '<div class="r"><label style="flex:1.7">종류<select id="admSk">'+ADM_SK.map(function(x){return '<option value="'+x[0]+'">'+x[1]+'</option>'}).join('')+'</select></label><label>등급 1~5<input id="admSt" type="number" min="1" max="5" value="2"></label><label>마릿수<input id="admSn" type="number" min="1" max="20" value="1"></label></div>'+
+  '<div class="r">'+[['admHm','헬멧'],['admAm','방탄복']].map(function(x){return '<label>'+x[1]+'<select id="'+x[0]+'"><option value="">종류 기본값</option><option value="0">없음</option>'+[1,2,3,4,5,6].map(function(c){return '<option value="'+c+'">'+c+'등급</option>'}).join('')+'</select></label>'}).join('')+'</div>'+
+  '<div class="g" style="margin-top:6px;grid-template-columns:1fr"><button type="button" data-t="noai">AI 없이 소환 (가만히 서 있음)</button></div>'+
+  '<div class="g" style="margin-top:6px"><button type="button" data-a="spawn">주변에 소환</button><button type="button" data-t="sp">누른 곳에 소환</button></div>'+
+  '<input id="admQ" placeholder="아이템 이름 검색" autocomplete="off"><select id="admSel" size="5" aria-label="소환할 아이템"></select>'+
+  '<div class="r"><label>수량<input id="admN" type="number" min="1" value="1"></label><label>등급 1~6<input id="admC" type="number" min="1" max="6" value="6"></label></div>'+
+  '<div class="g" style="margin-top:6px;grid-template-columns:1fr"><button type="button" data-a="give">발밑에 소환 (E 로 줍기)</button></div>';
+var admCat=null;
+function admList(){
+  if(!admCat)admCat=window.XZG.catalog();
+  var q=$('admQ').value.trim().toLowerCase();
+  $('admSel').innerHTML=admCat.map(function(x,i){return !q||x.name.toLowerCase().indexOf(q)>=0?'<option value="'+i+'">'+String(x.name).replace(/[<>&]/g,'')+'</option>':''}).join('');
+}
+function admDraw(){
+  Array.prototype.forEach.call(admPan.querySelectorAll('[data-t]'),function(e){e.className=ADM[e.getAttribute('data-t')]?'on':''});
+  $('mm').style.pointerEvents=admOn('tp')?'auto':'';$('mm').style.cursor=admOn('tp')?'crosshair':'';
+}
+function admSync(){
+  /* 새 레이드가 시작되면 모든 기능을 끈 상태에서 시작 */
+  if(R!==ADM.run){ADM.run=R;ADM.god=ADM.ammo=ADM.see=ADM.tp=ADM.sp=ADM.noai=ADM.open=false}
+  var ok=admOk();admBtn.hidden=!ok;admPan.hidden=!(ok&&ADM.open);admDraw();
+}
+function admToggle(){if(!admOk())return;ADM.open=!ADM.open;if(ADM.open)admList();admSync()}
+/* 종류별 스캐브 한 마리 — 실제 맵에서 나오는 것과 같은 능력치 */
+function admMelee(s,tier){if(!s.melee){s.melee=true;s.noGun=true;s.ammo=0;s.w.mag.n=0;s.mdmg=18+tier*5;s.msp=235;s.vis=380+tier*30}}
+function admMake(kind,x,y,tier){
+  if(kind==='cop'||kind==='riot'||kind==='warden')return mkGuard(x,y,tier,kind==='cop'?'patrol':kind);
+  if(kind==='guardian')return mkGuardian(null,x,y);
+  var s=spawnScav(x,y,tier);
+  if(kind==='melee')admMelee(s,tier);
+  else if(kind==='bank')s.guard=true;
+  else if(kind==='cap'){s.captain=true;s.hp=s.maxhp=Math.round(s.maxhp*1.5);s.helmet=mkGear('helmet',tier);s.armor=mkGear('armor',tier)}
+  else if(kind==='pris'||kind==='prism'||kind==='boss'){
+    var ac=clamp(tier+1,2,4);s.helmet=null;s.armor=null;s.pris=true;s.faction='p';s.ac=ac;s.w.mag.cls=ac;s.hp=s.maxhp=Math.round(s.maxhp*1.3);
+    if(kind==='prism')admMelee(s,tier);
+    if(kind==='boss'){s.boss=true;s.hp=s.maxhp=Math.round(s.maxhp*1.7);s.armor=mkGear('armor',R.mode.id==='t'?5:4);s.helmet=mkGear('helmet',R.mode.id==='t'?4:3);s.vis+=40}
+  }
+  return s;
+}
+/* (x,y) 근처의 빈 자리에 n 마리 */
+function admSpawn(x,y,near){
+  var kind=$('admSk').value,tier=clamp(Math.round(+$('admSt').value)||1,1,5),n=clamp(Math.round(+$('admSn').value)||1,1,20),made=0;
+  var hm=$('admHm').value,am=$('admAm').value;
+  for(var i=0;i<n;i++)for(var tr=0;tr<80;tr++){
+    var a=rnd(0,TAU),d=near?rnd(220,380)+tr*3:(i||tr?rnd(20,60)+tr*3:0),px=x+Math.cos(a)*d,py=y+Math.sin(a)*d;
+    if(px<20||py<20||px>W-20||py>H-20||!pointFree(px,py,18)||(near&&tr<60&&!los(x,y,px,py)))continue;
+    var s=admMake(kind,px,py,tier);
+    if(hm!=='')s.helmet=+hm?mkGear('helmet',+hm):null;
+    if(am!=='')s.armor=+am?mkGear('armor',+am):null;
+    if(ADM.noai){s.noAI=true;s.ang=Math.atan2(P.y-py,P.x-px)}else pickWaypoint(s);
+    scavs.push(s);made++;break;
+  }
+  if(made)admUsed();
+  var nm=ADM_SK.filter(function(q){return q[0]===kind})[0];
+  toast(made?(nm?nm[1]:'스캐브')+' '+made+'명 소환'+(ADM.noai?' · AI 없음':''):'소환할 빈 자리가 없습니다','#e8a33a');
+}
+/* '누른 곳에 소환'이 켜져 있으면 화면 클릭·터치는 사격 대신 소환 */
+function admPoint(e){
+  if(e.target!==cv||!admOn('sp')||(e.type==='mousedown'&&e.button!==0))return;
+  e.stopImmediatePropagation();e.preventDefault();
+  if(e.type==='pointerdown'){var rc=cv.getBoundingClientRect();admSpawn(cam.x+((e.clientX-rc.left)-CW/2)/SC,cam.y+((e.clientY-rc.top)-CH/2)/SC,false)}
+}
+window.addEventListener('pointerdown',admPoint,true);
+function admDo(a){
+  if(!admOk())return;
+  if(a==='spawn'){admSpawn(P.x,P.y,true);return}
+  admUsed();
+  if(a==='kill'){var n=0;scavs.forEach(function(s){if(!s.dead){killScav(s);n++}});toast('스캐브 '+n+'명 제거','#e8a33a')}
+  else if(a==='time'){R.time+=300;R.total+=300;toast('남은 시간 +5분','#e8a33a')}
+  else if(a==='out'){R.exitId=R.exitId||(extracts[0]&&extracts[0].id);ADM.open=false;endRaid('extract');admSync()}
+  else if(a==='give'){
+    var x=admCat&&admCat[$('admSel').value];if(!x){toast('소환할 아이템을 고르세요','#e8a33a');return}
+    var num=Math.max(1,Math.round(+$('admN').value)||1),stack=['ammo','med','mine','thr','mat','part'].indexOf(x.t)>=0,times=stack?1:Math.min(20,num);
+    for(var i=0;i<times;i++){var it=window.XZG.make(x,stack?num:1,+$('admC').value||6,12);if(!it)break;it.uid=nid();if(it.w)it.w.uid=nid();dropItem(it)}
+    toast(x.name+' 소환 · E 로 주우세요','#e8a33a');
+  }
+}
+admBtn.addEventListener('click',function(){admBtn.blur();admToggle()});
+admPan.addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;b.blur();
+  var t=b.getAttribute('data-t');
+  if(t){if(!admOk())return;ADM[t]=!ADM[t];if(ADM[t])admUsed();admDraw()}else admDo(b.getAttribute('data-a'));
+});
+$('admQ').addEventListener('input',admList);
+['keydown','keyup','keypress'].forEach(function(t){admPan.addEventListener(t,function(e){e.stopPropagation();if(t==='keydown'&&(e.key==='Escape'||e.code==='Backquote')){e.preventDefault();e.target.blur();admToggle()}})});
+window.addEventListener('keydown',function(e){if(e.code==='Backquote'&&!e.repeat&&admOk()){e.preventDefault();window.dispatchEvent(new Event('blur'));admToggle()}});
+function admWarp(e){
+  if(!admOn('tp'))return;e.preventDefault();e.stopPropagation();
+  var rc=$('mm').getBoundingClientRect(),x=clamp((e.clientX-rc.left)/rc.width*W,20,W-20),y=clamp((e.clientY-rc.top)/rc.height*H,20,H-20);
+  for(var d=0;d<=400;d+=20)for(var a=0;a<12;a++){var px=x+Math.cos(a/12*TAU)*d,py=y+Math.sin(a/12*TAU)*d;
+    if(px>15&&py>15&&px<W-15&&py<H-15&&pointFree(px,py,P.r+2)){P.x=px;P.y=py;cam.x=px;cam.y=py;return}}
+  toast('그곳에는 이동할 수 없습니다','#e8a33a');
+}
+$('mm').addEventListener('pointerdown',admWarp);
+setInterval(admSync,300);
+
 window.__xz={fire:function(w){fire(w)},knife:function(){knifeAttack()},get SAVE(){return SAVE},renderHub:renderHub,stashAdd:stashAdd,mineItem:mineItem,matItem:matItem,barrHit:barrHit,barrBlast:barrBlast,get bullets(){return bullets},defuseMine:defuseMine,doRepairBarr:doRepairBarr,doCraftBarr:doCraftBarr,barrHubHtml:barrHubHtml,get cam(){return cam},get SC(){return SC},get CW(){return CW},get CH(){return CH},startTutorialRaid:startTutorialRaid,get TP(){return TP},TPS:TPS,startRaid:startRaid,update:update,render:render,updateHUD:updateHUD,drawMini:drawMini,get P(){return P},get scavs(){return scavs},get conts(){return conts},get R(){return R},get state(){return state},keys:keys,mouse:mouse,openLoot:openLoot,autoLoot:autoLoot,invClick:invClick,endRaid:endRaid,takeLoot:takeLoot,renderInv:renderInv,renderLoot:renderLoot,quickHeal:quickHeal,WEAP:WEAP,shopList:shopList,itemInfo:itemInfo,startReload:startReload,fire:fire,cycleAmmo:cycleAmmo,extracts:function(){return extracts},prints:function(){return prints},alarms:function(){return alarms},solids:function(){return solids},tryUnlock:tryUnlock,triggerAlarm:triggerAlarm,killScav:killScav,getVis:function(){return VIS_R},gasZ:function(){return gasZ},startHeal:startHeal,allies:function(){return R&&R.allies},reviveAlly:reviveAlly,tryAllyRescue:tryAllyRescue,hitAlly:hitAlly,allyMed:allyMed};
 })();
 </script>
