@@ -26,7 +26,7 @@ window.addEventListener('unhandledrejection',function(e){show('promise: '+(e.rea
 .slotstrip span.thr{border-color:#e8583f;color:#ffb09a;margin-left:8px}
 .slotstrip span.mine{border-color:#e8a33a;color:#f2c880}
 </style></head><body>
-<title>Extract Zero v229</title>
+<title>Extract Zero v230</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>[hidden]{display:none!important}
 .zoomrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px;border:1px solid var(--line);background:var(--panel2)}
@@ -866,13 +866,23 @@ function loadLogs(){
   var col=S.db.collection('logs'),q=LG.all&&isAdm()?(col.orderBy?col.orderBy('ts','desc').limit(200):col):col.where('uid','==',S.user.uid);
   q.get().then(function(r){var a=[];r.forEach(function(d){a.push(d.data())});a.sort(function(x,y){return y.ts-x.ts});LG.rows=a.slice(0,200)}).catch(function(e){LG.rows=[];msg(errTxt(e))}).then(function(){LG.busy=false;if(TAB==='log')renderMain()})
 }
+/* v230: 출격 기록은 한 줄(결과·시간)로 보여 주고, 누르면 그 판의 상세 화면 */
+function runTime(r){return Math.floor(r.sec/60)+'분 '+(r.sec%60)+'초'}
+function runLabel(r){return r.res==='extract'?'<b style="color:#79b665">탈출</b>':'<b style="color:#e0533f">실패</b>'}
+function runDetail(r){
+  var ok=r.res==='extract',why=r.res==='mia'?'실종':r.res==='quit'?'포기':'사망',df=r.v1-r.v0;
+  return '<button type="button" data-runback="1" style="margin-bottom:8px">← 기록 목록</button>'+
+    '<h3 style="margin:0 0 6px;font-size:15px">'+runLabel(r)+(ok?'':' ('+why+')')+' · '+runTime(r)+'</h3>'+
+    '<div style="color:#aab3a2;font-size:12px;line-height:1.7">'+when(r.ts)+'<br>'+esc(r.map)+' · '+esc(r.mode)+' · 처치 '+r.kills+'<br>출격 전 ₩'+fmt(r.v0)+(ok?' → 출격 후 ₩'+fmt(r.v1)+' ('+(df>=0?'+':'−')+'₩'+fmt(Math.abs(df))+')':' → 잃음 −₩'+fmt(r.v1))+'</div>'+
+    (r.kit&&window.xzKit?xzKit(r.kit,r.res,true):'<div class="note">'+(r.loot&&r.loot.length?'얻은 물품: '+esc(r.loot.join(', '))+(r.lootN>r.loot.length?' 외 '+(r.lootN-r.loot.length)+'개':''):'얻은 물품 없음')+'<br>예전 기록이라 출격 전 · 후 물품 표는 없습니다.</div>')
+}
 function logHtml(){
   var rl=window.XZG?XZG.runlog():[];
+  var sel=rl.filter(function(r){return r.ts===LG.sel})[0];
+  if(sel)return runDetail(sel);
   var h='<h3 style="margin:0 0 6px;font-size:15px">출격 기록 <small style="color:#8d9685">최근 '+rl.length+'회</small></h3>';
   h+=rl.length?rl.slice().reverse().map(function(r){
-    var ok=r.res==='extract',col=ok?'#79b665':'#e0533f',lab=ok?'탈출':r.res==='mia'?'실종':r.res==='quit'?'포기':'사망',df=r.v1-r.v0;
-    return '<div class="li" style="display:block"><b style="color:'+col+'">'+lab+'</b> · '+esc(r.map)+' · '+esc(r.mode)+' · '+Math.floor(r.sec/60)+'분 '+(r.sec%60)+'초<br><span style="color:#aab3a2;font-size:12px">'+when(r.ts)+' · 처치 '+r.kills+'<br>출격 전 ₩'+fmt(r.v0)+(ok?' → 출격 후 ₩'+fmt(r.v1)+' ('+(df>=0?'+':'−')+'₩'+fmt(Math.abs(df))+')':' → 잃음 −₩'+fmt(r.v1))+
-      (r.loot&&r.loot.length?'<br>얻은 물품: '+esc(r.loot.join(', '))+(r.lootN>r.loot.length?' 외 '+(r.lootN-r.loot.length)+'개':''):'<br>얻은 물품 없음')+'</span>'+(window.xzKit?xzKit(r.kit,r.res,false):'')+'</div>'}).join(''):'<div class="note">출격 기록이 없습니다.</div>';
+    return '<button type="button" class="li" data-run="'+(+r.ts)+'" style="display:flex;width:100%;box-sizing:border-box;justify-content:space-between;align-items:center;text-align:left;cursor:pointer"><span>'+runLabel(r)+' · '+runTime(r)+'</span><span style="color:#8d9685;flex:0 0 auto;min-width:0">›</span></button>'}).join(''):'<div class="note">출격 기록이 없습니다.</div>';
   h+='<h3 style="margin:14px 0 6px;font-size:15px">선물·우편 기록</h3>';
   if(isAdm())h+='<div class="chips"><button data-lgs="me" class="'+(LG.all?'':'cur')+'">내 기록</button><button data-lgs="all" class="'+(LG.all?'cur':'')+'">전체 기록 (관리자)</button></div>';
   if(LG.rows==null){h+='<div class="note">불러오는 중…</div>';loadLogs()}
@@ -1228,7 +1238,7 @@ function renderMain(){
     window.__ms=ms
   }
   b.innerHTML=tabs+h+'<div class="row"><button id="cmClose">닫기</button></div><div class="msg" id="cloudMsg"></div>';
-  Array.prototype.forEach.call(b.querySelectorAll('[data-t]'),function(e){e.onclick=function(){TAB=this.getAttribute('data-t');if(TAB==='log')LG.rows=null;renderMain()}});
+  Array.prototype.forEach.call(b.querySelectorAll('[data-t]'),function(e){e.onclick=function(){TAB=this.getAttribute('data-t');LG.sel=null;if(TAB==='log')LG.rows=null;renderMain()}});
   if($('cmSync'))$('cmSync').onclick=function(){msg('저장 중…',true);var c=cl();c.dirty=true;setCl(c);push().then(function(){msg(cl().dirty?'저장 실패 · 연결 확인':'저장 완료',!cl().dirty)})};
   if($('cmOut'))$('cmOut').onclick=function(){
     var bt=this;
@@ -1242,6 +1252,8 @@ function renderMain(){
         location.reload()})
     }).catch(function(e){bt.disabled=false;bt.removeAttribute('data-c');bt.textContent='로그아웃';msg(errTxt(e))})};
   Array.prototype.forEach.call(b.querySelectorAll('[data-lgs]'),function(e){e.onclick=function(){LG.all=this.getAttribute('data-lgs')==='all';LG.rows=null;renderMain()}});
+  Array.prototype.forEach.call(b.querySelectorAll('[data-run]'),function(e){e.onclick=function(){LG.sel=+this.getAttribute('data-run');renderMain()}});
+  Array.prototype.forEach.call(b.querySelectorAll('[data-runback]'),function(e){e.onclick=function(){LG.sel=null;renderMain()}});
   if($('fdAdd'))$('fdAdd').onclick=addFriend;
   if($('pwBtn'))$('pwBtn').onclick=changePw;
   if($('dlBtn'))$('dlBtn').onclick=delAcct;
