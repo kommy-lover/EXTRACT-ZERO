@@ -26,7 +26,7 @@ window.addEventListener('unhandledrejection',function(e){show('promise: '+(e.rea
 .slotstrip span.thr{border-color:#e8583f;color:#ffb09a;margin-left:8px}
 .slotstrip span.mine{border-color:#e8a33a;color:#f2c880}
 </style></head><body>
-<title>Extract Zero v226</title>
+<title>Extract Zero v228</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>[hidden]{display:none!important}
 .zoomrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px;border:1px solid var(--line);background:var(--panel2)}
@@ -806,10 +806,17 @@ function procInbox(){
       S.db.collection('friends').doc(S.user.uid).set({m:o},{merge:true}).then(function(){return mbDoc(x.id).delete()}).catch(function(){})}
   })
 }
-function rerender(){if(!(S.open&&S.user&&!S.choosing))return;var a=document.activeElement;if(a&&a.tagName==='INPUT'&&$('cloudBody').contains(a))return;renderMain()}
+function rerender(){if(!(S.open&&S.user&&!S.choosing))return;var a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')&&$('cloudBody').contains(a))return;renderMain()}
 function friendList(){return Object.keys(F.m).map(function(u){return {uid:u,name:F.m[u]}}).sort(function(a,b){return a.name<b.name?-1:1})}
+/* v228: 우편 쪽지 — 400자, UTF-8 100바이트까지 무료, 넘는 부분은 10바이트마다 ₩15,000. 선물과 함께 보내면 서버 쓰기 1번 */
+var NOTE_MAX=400,NOTE_FREE=100,NOTE_UNIT=10,NOTE_PRICE=15000;
+function noteBytes(s){return new TextEncoder().encode(s).length}
+function noteFee(s){return Math.ceil(Math.max(0,noteBytes(s)-NOTE_FREE)/NOTE_UNIT)*NOTE_PRICE}
+function noteBox(label){return '<label for="gfNote">'+label+'</label><textarea id="gfNote" maxlength="'+NOTE_MAX+'" rows="3" placeholder="함께 보낼 말 (선택)" style="width:100%;box-sizing:border-box;resize:vertical;font:500 16px/1.5 \'Noto Sans KR\',sans-serif;padding:8px;border-radius:2px;border:1px solid #4a5246;background:#10130f;color:#e4e1d3"></textarea>'}
+function noteHtml(x){return x.text?'<div style="margin-top:4px;padding:5px 8px;border-left:2px solid #79b665;background:#12160f;color:#e4e1d3;white-space:pre-wrap;overflow-wrap:anywhere">'+esc(String(x.text).slice(0,NOTE_MAX))+'</div>':''}
+function isNote(x){return !!x.text&&!x.item&&!(x.cash>0)}
 function sendMail(toUid,o){
-  var d={type:o.type,from:S.user.uid,fromName:myId(),item:o.item||'',cash:o.cash||0,ts:Date.now()};if(o.code)d.code=String(o.code).slice(0,6);
+  var d={type:o.type,from:S.user.uid,fromName:myId(),item:o.item||'',cash:o.cash||0,ts:Date.now()};if(o.code)d.code=String(o.code).slice(0,6);if(o.text)d.text=String(o.text).slice(0,NOTE_MAX);
   return S.db.collection('inbox').doc(toUid).collection('items').add(d)
 }
 function addFriend(){
@@ -898,7 +905,7 @@ function claim(x){
     if(it)XZG.give(it);
     if(cash&&window.XZG)XZG.addCash(cash);
     var c2=rd('xz.claimed')||[];c2.push(x.id);wr('xz.claimed',c2.slice(-300));
-    LOG('recv',x.fromName,mailPlain(x));msg('선물을 받았습니다',true);push();
+    LOG('recv',x.fromName,isNote(x)?'쪽지':mailPlain(x)+(x.text?' + 쪽지':''));msg(isNote(x)?'쪽지를 확인했습니다':'선물을 받았습니다',true);push();
   }).catch(function(e){msg(errTxt(e))}).then(function(){S.claiming=false})
 }
 /* 받는 도중 앱이 꺼졌을 때 복구: 우편이 서버에서 지워졌고 아직 안 받았다면 지급 */
@@ -919,7 +926,8 @@ function mailText(x){
   if(x.type==='req')return '<b>'+esc(x.fromName)+'</b>님이 친구 요청을 보냈습니다';
   var t='';if(x.item){try{t=XZG.describe(JSON.parse(x.item))}catch(e){t='아이템'}}
   if(x.cash>0)t+=(t?' + ':'')+'₩'+fmt(x.cash);
-  return '<b>'+esc(x.fromName)+'</b>님의 선물<br><span style="color:#aab3a2">'+esc(t||'빈 선물')+'</span>'
+  if(isNote(x))return '<b>'+esc(x.fromName)+'</b>님의 쪽지'+noteHtml(x);
+  return '<b>'+esc(x.fromName)+'</b>님의 선물<br><span style="color:#aab3a2">'+esc(t||'빈 선물')+'</span>'+noteHtml(x)
 }
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 var RCOL=['#444','#9aa39a','#6fbf5a','#4aa3e0','#a566e0','#e8a33a','#e0533f','#ffffff'];
@@ -957,32 +965,38 @@ function giftForm(){
   (GF.mode==='item'?
     '<input id="gfQ" placeholder="이름으로 찾기" value="'+esc(GS.q)+'" autocomplete="off"><div class="chips" id="gfChips"></div><div class="plist" id="gfList"></div><div class="selbox" id="gfSelBox"></div>'
   :'<label for="gfAmt">금액 (보유 ₩'+fmt(window.XZG?XZG.cash():0)+')</label><input id="gfAmt" type="number" inputmode="numeric" min="1" value="1000">')+
+  noteBox('쪽지')+'<div class="note" id="gfFee"></div>'+
   '<div class="row"><button class="pri" id="gfSend">보내기</button><button id="gfBack">뒤로</button></div><div class="msg" id="cloudMsg"></div>'+
-  '<div class="note">친구가 다음에 접속하면 우편함에서 받을 수 있습니다. 보낸 선물은 되돌릴 수 없습니다.</div>';
+  '<div class="note">친구가 다음에 접속하면 우편함에서 받을 수 있습니다. 보낸 선물은 되돌릴 수 없습니다.'+(GF.mode==='item'?'':' 쪽지만 보내려면 금액을 0으로 두세요.')+'</div>';
+  var nt=$('gfNote');nt.value=GF.text||'';
+  nt.oninput=function(){GF.text=this.value;var f=noteFee(this.value.trim());$('gfFee').textContent=noteBytes(this.value.trim())+'바이트 · '+(f?'쪽지 비용 ₩'+fmt(f):'무료 ('+NOTE_FREE+'바이트까지)')};
+  nt.oninput();
   $('gfTc').onclick=function(){GF.mode='cash';giftForm()};
   $('gfTi').onclick=function(){GF.mode='item';giftForm()};
   if(GF.mode==='item'){$('gfQ').oninput=function(){GS.q=this.value;drawPick()};drawPick();drawSel()}
   $('gfBack').onclick=function(){GF=null;TAB='friends';renderMain()};
   $('gfSend').onclick=function(){
-    var btnS=this,toUid=GF.uid;
+    var btnS=this,toUid=GF.uid,form=GF,note=$('gfNote').value.trim(),fee=noteFee(note);
+    if(fee>XZG.cash()){msg('쪽지 비용 ₩'+fmt(fee)+'이 부족합니다');return}
     if(GF.mode!=='item'){
       var n=Math.floor(+$('gfAmt').value);
-      if(!(n>=1)||n>XZG.cash()){msg('금액을 확인하세요');return}
-      btnS.disabled=true;XZG.addCash(-n);
-      sendMail(toUid,{type:'gift',cash:n}).then(function(){LOG('send',F.m[toUid],'₩'+fmt(n));giftForm();msg('₩'+fmt(n)+' 선물을 보냈습니다',true)})
-        .catch(function(e){XZG.addCash(n);btnS.disabled=false;msg(errTxt(e)+' · 현금은 돌려받았습니다')})
+      if(!(n>=0)||(n===0&&!note)||n+fee>XZG.cash()){msg('금액을 확인하세요');return}
+      var what=n?'₩'+fmt(n)+(note?' + 쪽지':''):'쪽지';
+      btnS.disabled=true;XZG.addCash(-(n+fee));
+      sendMail(toUid,{type:'gift',cash:n,text:note}).then(function(){LOG('send',F.m[toUid],what);form.text='';giftForm();msg('보냈습니다 · '+what,true)})
+        .catch(function(e){XZG.addCash(n+fee);btnS.disabled=false;msg(errTxt(e)+' · 현금은 돌려받았습니다')})
     }else{
       if(!GS.sel){msg('보낼 아이템을 선택하세요');return}
       var q=$('gfQty')?Math.floor(+$('gfQty').value):1;
       if(!(q>=1)||q>GS.sel.n){msg('수량을 확인하세요');return}
       var out=XZG.take(GS.sel.uid,q);if(!out){msg('아이템을 찾을 수 없습니다');return}
-      btnS.disabled=true;var nm=XZG.describe(out);msg('서버에 먼저 저장하는 중…',true);
+      btnS.disabled=true;var nm=XZG.describe(out)+(note?' + 쪽지':'');if(fee)XZG.addCash(-fee);msg('서버에 먼저 저장하는 중…',true);
       var c1=cl();c1.dirty=true;setCl(c1);
       push().then(function(){
         if(cl().dirty)throw {code:'xz/unsynced'};
-        return sendMail(toUid,{type:'gift',item:JSON.stringify(out)})
-      }).then(function(){LOG('send',F.m[toUid],nm);giftForm();msg(nm+' 선물을 보냈습니다',true)})
-        .catch(function(e){XZG.give(out);btnS.disabled=false;msg((e&&e.code==='xz/unsynced'?'서버에 저장하지 못했습니다. 연결을 확인하세요':errTxt(e))+' · 아이템은 돌려받았습니다')})
+        return sendMail(toUid,{type:'gift',item:JSON.stringify(out),text:note})
+      }).then(function(){LOG('send',F.m[toUid],nm);form.text='';giftForm();msg(nm+' 선물을 보냈습니다',true)})
+        .catch(function(e){XZG.give(out);if(fee)XZG.addCash(fee);btnS.disabled=false;msg((e&&e.code==='xz/unsynced'?'서버에 저장하지 못했습니다. 연결을 확인하세요':errTxt(e))+' · 아이템은 돌려받았습니다')})
     }
   }
 }
@@ -1023,6 +1037,7 @@ function adHtml(){
   h+='<div class="chips"><button data-adm="item" class="'+(AD.mode==='item'?'cur':'')+'">아이템</button><button data-adm="cash" class="'+(AD.mode==='cash'?'cur':'')+'">현금</button></div>';
   if(AD.mode==='cash')h+='<label for="adAmt">금액</label><input id="adAmt" type="number" inputmode="numeric" min="1" value="1000000">';
   else h+='<input id="adQ" placeholder="이름으로 찾기" value="'+esc(AD.q)+'" autocomplete="off"><div class="chips" id="adChips"></div><div class="plist" id="adList"></div><div class="selbox" id="adSelBox"></div>';
+  if(AD.tg!=='me')h+=noteBox('쪽지 (관리자는 무료)').replace('id="gfNote"','id="adNote"').replace('for="gfNote"','for="adNote"');
   h+='<div class="row"><button class="pri" id="adGo">'+(AD.tg==='me'?'내 보관함에 지급':AD.tg==='all'?'모든 플레이어에게 보내기':'선택한 플레이어에게 보내기')+'</button></div>'+
   '<h3 style="margin:16px 0 6px;font-size:15px">플레이어 목록</h3><div class="row" style="margin-top:0"><button id="adLoad">불러오기</button></div><div id="adPl"></div>';
   return h
@@ -1043,8 +1058,9 @@ function adGo(){
   var targets=[];
   if(AD.tg==='one'){var w=$('adWho')?$('adWho').value:'';if(!w){msg('플레이어를 선택하세요');return}targets=[w]}
   else{(AD.names||[]).forEach(function(x){if(x.uid!==S.user.uid)targets.push(x.uid)});if(!targets.length){msg('보낼 플레이어가 없습니다');return}}
+  var note=$('adNote')?$('adNote').value.trim():'';
   msg('보내는 중… ('+targets.length+'명)',true);
-  Promise.all(targets.map(function(u){return sendMail(u,{type:'gift',item:item,cash:cash})})).then(function(){var what=cash?'₩'+fmt(cash):mailPlain({item:item});LOG('adm',AD.tg==='one'?(AD.names||[]).filter(function(n){return n.uid===targets[0]}).map(function(n){return n.name})[0]:'전체 '+targets.length+'명',what+' 선물');msg(targets.length+'명에게 보냈습니다',true)}).catch(function(e){msg(errTxt(e))})
+  Promise.all(targets.map(function(u){return sendMail(u,{type:'gift',item:item,cash:cash,text:note})})).then(function(){var what=cash?'₩'+fmt(cash):mailPlain({item:item});LOG('adm',AD.tg==='one'?(AD.names||[]).filter(function(n){return n.uid===targets[0]}).map(function(n){return n.name})[0]:'전체 '+targets.length+'명',what+' 선물');msg(targets.length+'명에게 보냈습니다',true)}).catch(function(e){msg(errTxt(e))})
 }
 /* v212: 관리자 — 보관함 용량(기본 100칸 + 확장) */
 function adCap(o){return Math.max(100,Math.round(+(o&&o.cap))||100)}
@@ -1208,7 +1224,7 @@ function renderMain(){
     h=adHtml()
   }else{
     var ms=MB.filter(function(x){return x.type==='req'||x.type==='gift'});
-    h=ms.length?ms.map(function(x,i){return '<div class="li"><span>'+mailText(x)+'</span>'+(x.type==='req'?'<button class="pri" data-ac="'+i+'">수락</button><button data-dc="'+i+'">거절</button>':'<button class="pri" data-cl="'+i+'">받기</button>')+'</div>'}).join(''):'<div class="note">받은 우편이 없습니다.</div>';
+    h=ms.length?ms.map(function(x,i){return '<div class="li"><span>'+mailText(x)+'</span>'+(x.type==='req'?'<button class="pri" data-ac="'+i+'">수락</button><button data-dc="'+i+'">거절</button>':'<button class="pri" data-cl="'+i+'">'+(isNote(x)?'확인':'받기')+'</button>')+'</div>'}).join(''):'<div class="note">받은 우편이 없습니다.</div>';
     window.__ms=ms
   }
   b.innerHTML=tabs+h+'<div class="row"><button id="cmClose">닫기</button></div><div class="msg" id="cloudMsg"></div>';
@@ -9109,7 +9125,7 @@ var mod=document.createElement('div');mod.id='mpMod';mod.innerHTML='<div id="mpB
 ['keydown','keyup','keypress'].forEach(function(t){mod.addEventListener(t,function(e){e.stopPropagation()})});
 mod.addEventListener('pointerdown',function(e){if(e.target===mod&&M.phase==='idle')close()});
 function open(){mod.classList.add('open');view()}
-function close(){mod.classList.remove('open')}
+function close(){mod.classList.remove('open');chSync()}
 
 /* ---------- Firebase 접근 ---------- */
 function fbReady(){return window.firebase&&firebase.apps&&firebase.apps.length}
@@ -9132,6 +9148,7 @@ function reset(msg){
   try{if(M.dc)M.dc.close()}catch(e){}try{if(M.pc)M.pc.close()}catch(e){}
   try{if(window.MPG){MPG.out=null;MPG.stop()}}catch(e){}
   M.phase='idle';M.code='';M.host=false;M.agreed=0;M.rev=1;M.players=[];M.peers={};M.pc=null;M.dc=null;M.busy=false;M.hostGone=false;M.err=msg||'';
+  chClear();
 }
 function dropRoomDoc(c){
   try{db().collection('rooms').doc(c).collection('sig').get().then(function(q){q.forEach(function(d){d.ref.delete().catch(function(){})})}).catch(function(){})}catch(e){}
@@ -9235,6 +9252,7 @@ function hostMsg(P,o){
     if(M.phase==='lobby'&&o.rev===M.rev){M.players.forEach(function(p){if(p.id===P.pid)p.agree=o.ok?M.rev:0});bcast()}
   }else if(o.t==='back'&&P.ready){M.backs[P.pid]=1}
   else if(o.t==='bye'){hostDrop(P)}
+  else if(o.t==='chat'&&P.ready){chHostRecv(P,o)}
   else if(GAME_T[o.t]&&P.ready){o.id=P.pid||P.sid;relay(o,P.sid);try{MPG.recv(o)}catch(e){}}
 }
 function relay(o,except){var js=JSON.stringify(o);Object.keys(M.peers).forEach(function(k){var q=M.peers[k];if(k!==except&&q.ready&&q.dc&&q.dc.readyState==='open')try{q.dc.send(js)}catch(e){}})}
@@ -9323,6 +9341,7 @@ function guestMsg(o){
   else if(o.t==='start'){M.phase='playing';M.backSent=false;runGame(o)}
   else if(o.t==='rend'){if(M.phase==='playing'){M.phase='lobby';M.backSent=false;M.agreed=0;try{MPG.out=null;MPG.stop()}catch(e){}banner('방이 유지됩니다 · 🌐 에서 다음 판을 기다리세요');view()}}
   else if(o.t==='end'){hostEnded(o.why)}
+  else if(o.t==='chat'){var ct=chClean(o.text);if(ct)chAdd(String(o.name||'?').slice(0,24),ct,false)}
   else if(GAME_T[o.t]){try{MPG.recv(o)}catch(e){}}
 }
 function hostEnded(why){
@@ -9378,6 +9397,86 @@ function resumeTry(){
   })
 }
 
+/* ===== v227: 멀티 채팅 — 대기실·인게임. 방장이 중계(WebRTC), 서버에는 저장하지 않는다.
+   Enter 열기/보내기 · Esc 닫기 · 폰은 💬 버튼 ===== */
+var CH_MAX=100,CH_KEEP=50,CH_SHOW=10000,chLog=[],chOpen=false,chSent=[];
+var chCss=document.createElement('style');
+chCss.textContent='#mpMod{flex-direction:column;gap:8px}#mpMod #mpBox{min-height:0;flex:0 1 auto}'+
+'#mpChat{width:min(400px,100%);flex:0 0 auto;box-sizing:border-box;color:#e4e1d3;font:500 12px/1.45 "Noto Sans KR",sans-serif}#mpChat[hidden]{display:none}'+
+'#mpChat .log{overflow-y:auto;overflow-wrap:anywhere}#mpChat .log div{padding:1px 0}#mpChat .log b{color:#9fe08a;margin-right:5px}#mpChat .log .mine b{color:#e8a33a}'+
+'#mpChat form{display:flex;gap:6px;margin:6px 0 0}#mpChat input{flex:1;min-width:0;font:500 16px "Noto Sans KR",sans-serif;padding:6px 8px;border-radius:2px;border:1px solid #4a5246;background:#10130f;color:#e4e1d3}'+
+'#mpChat button{font:700 12px "Noto Sans KR",sans-serif;padding:6px 10px;border-radius:2px;border:1px solid #4a5246;background:#1d231c;color:#cfe3c4;cursor:pointer;white-space:nowrap}'+
+'#mpChat.dock{background:#161a15;border:1px solid #4a5246;padding:10px}#mpChat.dock .log{height:min(130px,20vh)}#mpChat.dock .tg{display:none}'+
+'#mpChat.float{position:fixed;left:10px;top:42%;z-index:99990;width:min(300px,calc(100% - 20px));pointer-events:none}'+
+'#mpChat.float .log{max-height:min(150px,24vh)}#mpChat.float .log div{background:rgba(10,12,10,.72);padding:1px 6px;width:fit-content}#mpChat.float .log div.old{display:none}'+
+'#mpChat.float.on{background:rgba(16,19,15,.94);border:1px solid #4a5246;padding:8px;pointer-events:auto}#mpChat.float.on .log div.old{display:block}#mpChat.float.on .log div{background:none}'+
+'#mpChat.float form{display:none}#mpChat.float.on form{display:flex}#mpChat .tg{pointer-events:auto;margin-top:4px;opacity:.85}#mpChat.float.on .tg{display:none}';
+document.head.appendChild(chCss);
+var chEl=document.createElement('div');chEl.id='mpChat';chEl.hidden=true;
+chEl.innerHTML='<div class="log" aria-live="polite"></div><form autocomplete="off"><input maxlength="'+CH_MAX+'" placeholder="메시지 입력 (Enter 보내기)" aria-label="채팅 메시지" enterkeyhint="send"><button type="submit">보내기</button><button type="button" class="x" aria-label="채팅 닫기">✕</button></form><button type="button" class="tg">💬 채팅 (Enter)</button>';
+document.body.appendChild(chEl);
+var chBox=chEl.querySelector('.log'),chIn=chEl.querySelector('input'),chX=chEl.querySelector('.x');
+function chClean(s){return String(s==null?'':s).replace(/[\u0000-\u001f\u007f‪-‮⁦-⁩]/g,' ').trim().slice(0,CH_MAX)}
+function chBottom(){chBox.scrollTop=chBox.scrollHeight}
+function chAdd(name,text,mine){
+  var d=document.createElement('div'),b=document.createElement('b');if(mine)d.className='mine';
+  b.textContent=name;d.appendChild(b);d.appendChild(document.createTextNode(text));chBox.appendChild(d);
+  chLog.push({el:d,ts:Date.now()});if(chLog.length>CH_KEEP)chBox.removeChild(chLog.shift().el);
+  chBottom();chSync();
+}
+function chSys(t){chAdd('알림',t,false)}
+function chFloating(){return chEl.classList.contains('float')}
+/* 방에 있을 때만 보인다. 대기실 창이 열려 있으면 그 아래에 붙고, 닫히면 화면 왼쪽에 뜬다 */
+function chSync(){
+  if(M.phase==='idle'){chEl.hidden=true;return}
+  var dock=mod.classList.contains('open'),home=dock?mod:document.body;
+  if(chEl.parentNode!==home){home.appendChild(chEl);chOpen=false;chIn.blur()}
+  chEl.hidden=false;chEl.classList.toggle('dock',dock);chEl.classList.toggle('float',!dock);chEl.classList.toggle('on',!dock&&chOpen);
+  chX.hidden=dock;
+  var now=Date.now();chLog.forEach(function(m){m.el.classList.toggle('old',now-m.ts>CH_SHOW)});
+}
+function chClear(){chLog=[];chSent=[];chOpen=false;chBox.textContent='';chIn.value='';chIn.blur();chEl.hidden=true}
+function chShow(){
+  chOpen=true;chSync();
+  window.dispatchEvent(new Event('blur')); /* 누르고 있던 이동·사격 키를 풀어 준다 */
+  chIn.focus();chBottom();
+}
+function chHide(){chOpen=false;chIn.blur();chSync();var st=$('stage');if(st&&MPH.state()==='raid')st.focus()}
+/* 방장: 이름은 방장이 붙인다(사칭 방지). 5초에 5개까지 */
+function chHostRecv(P,o){
+  var t=chClean(o.text),now=Date.now();if(!t)return;
+  P.chat=(P.chat||[]).filter(function(x){return now-x<5000});if(P.chat.length>=5)return;P.chat.push(now);
+  relay({t:'chat',id:P.pid,name:P.name,text:t},P.sid);chAdd(P.name,t,false);
+}
+function chSend(){
+  var t=chClean(chIn.value);if(!t){if(chFloating())chHide();return}
+  var now=Date.now();chSent=chSent.filter(function(x){return now-x<5000});
+  if(chSent.length>=5){chSys('너무 빠르게 보내고 있습니다. 잠시 후 다시 보내세요');return}
+  var o={t:'chat',id:M.sid,name:M.name,text:t};
+  if(M.host)relay(o,null);
+  else if(M.dc&&M.dc.readyState==='open')tx(M.dc,o);
+  else{chSys('연결이 끊겨 보내지 못했습니다');return}
+  chSent.push(now);chIn.value='';chAdd(M.name,t,true);
+  if(chFloating())chHide();
+}
+chEl.querySelector('form').addEventListener('submit',function(e){e.preventDefault();chSend()});
+chEl.querySelector('.tg').addEventListener('click',chShow);
+chX.addEventListener('click',chHide);
+['keydown','keyup','keypress'].forEach(function(t){chIn.addEventListener(t,function(e){
+  e.stopPropagation(); /* 타자 치는 동안 게임 조작키가 눌리지 않게 */
+  if(t==='keydown'&&e.key==='Escape'){e.preventDefault();if(chFloating())chHide();else chIn.blur()}
+  if(t==='keydown'&&e.key==='Enter'&&(e.isComposing||e.keyCode===229))e.preventDefault(); /* 한글 조합 중 Enter 중복 전송 방지 */
+})});
+window.addEventListener('keydown',function(e){
+  if(e.key!=='Enter'||e.repeat||e.isComposing||M.phase==='idle'||chEl.hidden)return;
+  var a=document.activeElement,tag=a&&a.tagName;
+  if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT')return;
+  if(tag==='BUTTON'&&MPH.state()!=='raid')return;
+  e.preventDefault();e.stopPropagation();
+  if(chFloating())chShow();else chIn.focus();
+},true);
+setInterval(chSync,500);
+
 /* ---------- 게임 시작 ---------- */
 function runGame(o){
   close();
@@ -9417,6 +9516,7 @@ function teamTag(p){
 }
 function modeOpts(sel){return MPH.modes().map(function(m){return '<option value="'+m.id+'"'+(m.id===sel?' selected':'')+'>'+esc(m.name)+'</option>'}).join('')}
 function view(){
+  chSync();
   var b=$('mpBox');if(!b||!mod.classList.contains('open'))return;
   var h='',u=me();
   if(M.phase==='idle'){
