@@ -26,7 +26,7 @@ window.addEventListener('unhandledrejection',function(e){show('promise: '+(e.rea
 .slotstrip span.thr{border-color:#e8583f;color:#ffb09a;margin-left:8px}
 .slotstrip span.mine{border-color:#e8a33a;color:#f2c880}
 </style></head><body>
-<title>Extract Zero v228</title>
+<title>Extract Zero v229</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>[hidden]{display:none!important}
 .zoomrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px;border:1px solid var(--line);background:var(--panel2)}
@@ -872,7 +872,7 @@ function logHtml(){
   h+=rl.length?rl.slice().reverse().map(function(r){
     var ok=r.res==='extract',col=ok?'#79b665':'#e0533f',lab=ok?'탈출':r.res==='mia'?'실종':r.res==='quit'?'포기':'사망',df=r.v1-r.v0;
     return '<div class="li" style="display:block"><b style="color:'+col+'">'+lab+'</b> · '+esc(r.map)+' · '+esc(r.mode)+' · '+Math.floor(r.sec/60)+'분 '+(r.sec%60)+'초<br><span style="color:#aab3a2;font-size:12px">'+when(r.ts)+' · 처치 '+r.kills+'<br>출격 전 ₩'+fmt(r.v0)+(ok?' → 출격 후 ₩'+fmt(r.v1)+' ('+(df>=0?'+':'−')+'₩'+fmt(Math.abs(df))+')':' → 잃음 −₩'+fmt(r.v1))+
-      (r.loot&&r.loot.length?'<br>얻은 물품: '+esc(r.loot.join(', '))+(r.lootN>r.loot.length?' 외 '+(r.lootN-r.loot.length)+'개':''):'<br>얻은 물품 없음')+'</span></div>'}).join(''):'<div class="note">출격 기록이 없습니다.</div>';
+      (r.loot&&r.loot.length?'<br>얻은 물품: '+esc(r.loot.join(', '))+(r.lootN>r.loot.length?' 외 '+(r.lootN-r.loot.length)+'개':''):'<br>얻은 물품 없음')+'</span>'+(window.xzKit?xzKit(r.kit,r.res,false):'')+'</div>'}).join(''):'<div class="note">출격 기록이 없습니다.</div>';
   h+='<h3 style="margin:14px 0 6px;font-size:15px">선물·우편 기록</h3>';
   if(isAdm())h+='<div class="chips"><button data-lgs="me" class="'+(LG.all?'':'cur')+'">내 기록</button><button data-lgs="all" class="'+(LG.all?'cur':'')+'">전체 기록 (관리자)</button></div>';
   if(LG.rows==null){h+='<div class="note">불러오는 중…</div>';loadLogs()}
@@ -1086,7 +1086,7 @@ function adDetail(r){
   h+=rl.length?rl.slice().reverse().map(function(q){
     var ok=q.res==='extract',col=ok?'#79b665':'#e0533f',lab=ok?'탈출':q.res==='mia'?'실종':q.res==='quit'?'포기':'사망',df=q.v1-q.v0;
     return '<div style="margin-top:6px"><b style="color:'+col+'">'+lab+'</b> · '+esc(q.map)+' · '+esc(q.mode)+' · '+Math.floor(q.sec/60)+'분 '+(q.sec%60)+'초<br><span style="color:#aab3a2;font-size:12px">'+when(q.ts)+' · 처치 '+q.kills+' · 출격 전 ₩'+fmt(q.v0)+(ok?' → ₩'+fmt(q.v1)+' ('+(df>=0?'+':'−')+'₩'+fmt(Math.abs(df))+')':' → 잃음 −₩'+fmt(q.v1))+
-      (q.loot&&q.loot.length?'<br>얻은 물품: '+esc(q.loot.join(', '))+(q.lootN>q.loot.length?' 외 '+(q.lootN-q.loot.length)+'개':''):'')+'</span></div>'}).join(''):'<div class="note">출격 기록이 없습니다.</div>';
+      (q.loot&&q.loot.length?'<br>얻은 물품: '+esc(q.loot.join(', '))+(q.lootN>q.loot.length?' 외 '+(q.lootN-q.loot.length)+'개':''):'')+'</span>'+(window.xzKit?xzKit(q.kit,q.res,false):'')+'</div>'}).join(''):'<div class="note">출격 기록이 없습니다.</div>';
   return h+'</div>'
 }
 /* v215: 관리자 — 플레이어의 현금·보관함 물품 압수 */
@@ -5508,6 +5508,38 @@ function carriedValue(){
   for(i=0;i<3;i++)if(P.w[i])v+=itemValue({k:'weapon',w:P.w[i],n:1});
   return v;
 }
+/* v229: 출격 때 들고 간 것과 끝날 때 가진 것 — {이름: [수량, 내구]}. 총에 장전된 탄도 탄약으로 센다 */
+function kitSnap(){
+  var m={};
+  function add(it){
+    if(!it||!((it.n||1)>0))return;
+    var inf=itemInfo(it),k=inf.name,e=m[k]||(m[k]=[0,'']);e[0]+=it.n||1;
+    if(it.k==='gear'&&it.max)e[1]=Math.ceil(it.dur)+'/'+it.max;
+  }
+  ['helmet','armor','pack','rig'].forEach(function(t){if(P.eq[t])add(gearItem(t,P.eq[t]))});
+  for(var i=0;i<3;i++){var w=P.w[i];if(!w)continue;add({k:'weapon',w:w,n:1});var d=WEAP[w.id];if(!d.free&&w.mag.n>0)add({k:'ammo',cal:d.cal,c:w.mag.cls,n:w.mag.n})}
+  P.inv.forEach(add);
+  Object.keys(P.ga||{}).forEach(function(c){add({k:'ammo',cal:c,c:P.ga[c].c,n:P.ga[c].n})});
+  MEDNAMES.forEach(function(x){if(P.pouch&&P.pouch[x]>0)add({k:'med',id:x,n:P.pouch[x]})});
+  return m;
+}
+/* [이름, 출격 수량, 종료 수량, 출격 내구, 종료 내구] */
+function kitRows(a,b){
+  a=a||{};var seen={},rows=[];
+  Object.keys(a).concat(Object.keys(b)).forEach(function(k){if(seen[k])return;seen[k]=1;var x=a[k]||[0,''],y=b[k]||[0,''];rows.push([k,x[0],y[0],x[1],y[1]])});
+  return rows.slice(0,80);
+}
+function kitHtml(rows,res){
+  if(!rows||!rows.length)return '';
+  var ok=res==='extract';
+  function cell(n,d){return n?fmt(n)+(d?' <small style="color:#8d9685">내구 '+d+'</small>':''):'<span style="color:#6f776a">–</span>'}
+  var th='padding:3px 6px;border-bottom:1px solid #4a5246;color:#9aa293;font-weight:700',td='padding:3px 6px;border-bottom:1px solid #2c332a';
+  return '<table style="width:100%;border-collapse:collapse;margin-top:6px;font-size:12px;line-height:1.5;color:#e4e1d3"><tr><th style="'+th+';text-align:left">물품</th><th style="'+th+';text-align:right">들고 간 것</th><th style="'+th+';text-align:right">'+(ok?'들고 나온 것':'잃은 것')+'</th></tr>'+
+    rows.map(function(r){var c=!ok?'#e0533f':r[2]>r[1]?'#79b665':r[2]<r[1]?'#e8a33a':'#e4e1d3';
+      return '<tr><td style="'+td+';text-align:left">'+String(r[0]).replace(/[<>&]/g,'')+'</td><td style="'+td+';text-align:right">'+cell(r[1],r[3])+'</td><td style="'+td+';text-align:right;color:'+c+'">'+cell(r[2],r[4])+'</td></tr>'}).join('')+'</table>';
+}
+function kitFold(rows,res,open){var t=kitHtml(rows,res);return t?'<details'+(open?' open':'')+' style="margin:8px 0;text-align:left"><summary style="cursor:pointer;font-weight:700">출격 전 · 후 물품</summary>'+t+'</details>':''}
+window.xzKit=kitFold;
 function newPlayer(sp){
   var p={x:sp.x,y:sp.y,r:13,ang:0,hp:100,maxhp:100,guard:0,guardRed:0,upA:0,upAT:0,upH:0,upHT:0,eq:{helmet:null,armor:null,pack:null,rig:null},
     inv:[],w:[null,null,null],cur:3,fireT:0,recoil:0,sta:100,exhaust:false,rel:null,heal:null,exT:0,noise:40,spd:0,hurt:0,hitT:0,hitDir:0,kills:0,sneak:false,sprint:false,knifeAnim:0,flash:0,hpShow:0};
@@ -6331,7 +6363,7 @@ function startRaid(){
     }
   }
   poolBuild();
-  R.startVal=carriedValue();
+  R.startVal=carriedValue();R.kitIn=kitSnap();
   buildMiniStatic();
   cam.x=P.x;cam.y=P.y;
   state='raid';paused=false;if(TI.on)tuiEnter();try{if(window.XZC)XZC.flush()}catch(e){}
@@ -6422,7 +6454,7 @@ function endRaid(kind){if(R&&R.tut&&state==='raid'){tutFinish(kind);return}
   state='result';closeLoot();$('inv').hidden=true;$('hud').hidden=true;
   var secs=Math.round(R.total-R.time),mm=Math.floor(secs/60),ss=secs%60;
   var tm=mm+'분 '+ss+'초';
-  var val=carriedValue(),box=$('resBox'),h='',m=R.mode;
+  var val=carriedValue(),box=$('resBox'),h='',m=R.mode,kit=kitRows(R.kitIn,kitSnap());
   SAVE.raids++;
   var lootA=P.inv.filter(function(it){return !it.start}).sort(function(a,b){return itemValue(b)-itemValue(a)}),
       lootL=lootA.slice(0,25).map(function(it){var inf=itemInfo(it);return inf.name+(it.n>1?' ×'+it.n:'')});
@@ -6443,9 +6475,9 @@ function endRaid(kind){if(R&&R.tut&&state==='raid'){tutFinish(kind);return}
       '<div class="btns"><button class="btn primary" id="again" type="button">보관함으로</button></div>';
   }
   if(!SAVE.runlog)SAVE.runlog=[];
-  SAVE.runlog.push({ts:Date.now(),map:R.map.name,mode:m.name,res:kind,sec:secs,kills:P.kills|0,v0:Math.round(R.startVal),v1:Math.round(val),loot:lootL,lootN:lootA.length});
+  SAVE.runlog.push({ts:Date.now(),map:R.map.name,mode:m.name,res:kind,sec:secs,kills:P.kills|0,v0:Math.round(R.startVal),v1:Math.round(val),loot:lootL,lootN:lootA.length,kit:kit});
   if(SAVE.runlog.length>30)SAVE.runlog=SAVE.runlog.slice(-30);
-  box.innerHTML=h;persist();try{if(window.XZC)XZC.flush()}catch(e){}
+  box.innerHTML=h;var kb=box.querySelector('.btns');if(kb)kb.insertAdjacentHTML('beforebegin',kitFold(kit,kind,true));persist();try{if(window.XZC)XZC.flush()}catch(e){}
   $('result').hidden=false;
   if(R.mpAll&&window.MPG)MPG.afterEnd(kind);
 }
