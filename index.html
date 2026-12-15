@@ -26,7 +26,7 @@ window.addEventListener('unhandledrejection',function(e){show('promise: '+(e.rea
 .slotstrip span.thr{border-color:#e8583f;color:#ffb09a;margin-left:8px}
 .slotstrip span.mine{border-color:#e8a33a;color:#f2c880}
 </style></head><body>
-<title>Extract Zero v249 · 쉐이더</title>
+<title>Extract Zero v255 · 쉐이더</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>[hidden]{display:none!important}
 .zoomrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px;border:1px solid var(--line);background:var(--panel2)}
@@ -1621,7 +1621,7 @@ var PICK_RECIPE={mat:'cuff',n:2,val:4000,rar:4};
 /* 특수 지뢰: 대인지뢰 + 투척류 → 터질 때 투척 효과가 함께 발동 (폭발 피해는 MTY_DMG 배). 지뢰 종류 키 = 위력 + 100×종류번호 (0 = 일반) */
 var MTY=[null,'tGas','tRad','tFrost','tFlash','tSmoke','tScout'],MTY_NAME=['대인지뢰','독가스 지뢰','방사 지뢰','빙결 지뢰','섬광 지뢰','연막 지뢰','지뢰 살포 드론'],MTY_DMG=.6,C4_TY=6,C4_VIS=300,C4_HOVER=34;
 /* v105: 접이식 바리케이드 = 지뢰 종류 7번. 위력(pw) 자리에 내구(1~10)를 넣어 지뢰 보관·장비·선택(X)·설치(G) 시스템을 그대로 쓴다. 내구 1 이하 = 파손(수리 필요) */
-var BARR_TY=7,BARR_HP=50,BARR_LEN=130,BARR_TH=12,BARR_ARM=1,BARR_VAL=9000,BARR_FIX_PER=1200,BARR_MATERIAL='rebar',BARR_CRAFT_N=2;
+var BARR_TY=7,BARR_HP=200,BARR_LEN=130,BARR_TH=12,BARR_ARM=.5,BARR_VAL=9000,BARR_FIX_PER=1200,BARR_MATERIAL='rebar',BARR_CRAFT_N=2;
 function isBarr(k){return Math.floor((+k||0)/100)===BARR_TY}
 function mkPw(k){return (+k||MINE_PW_BASE)%100||MINE_PW_BASE}
 function mkTy(k){return Math.floor((+k||0)/100)}
@@ -5525,6 +5525,21 @@ function shRocks(){
   }
   R.sh.ed=ed;
 }
+/* v250: 채굴로 상자 중심의 바위가 열리면 매몰 상태를 해제해 즉시 수색 가능하게 한다.
+   총알·칼 채굴과 폭발물 채굴 양쪽에서 호출한다. */
+function revealBuriedChests(){
+  if(!R||!R.sh||!R.sh.f||!conts)return 0;
+  var found=0;
+  for(var i=0;i<conts.length;i++){
+    var c=conts[i];
+    if(!c.buried||shRockAt(c.x,c.y))continue;
+    c.buried=false;
+    if(c.name&&c.name.indexOf('매몰된 ')===0)c.name=c.name.slice(4);
+    found++;
+  }
+  if(found)toast('매몰 상자 '+found+'개 발견!','#e8c46a');
+  return found;
+}
 /* v141/v143: 방사능 폐광 — 폭발물(파편 수류탄·지뢰·유탄·살포 지뢰)이 반경 안의 바위를 10px 단위로 둥글게 파낸다. 맵 가장자리 100px 은 보호 */
 var SH_DIG=1.1;
 function shaftDig(x,y,rad){
@@ -5539,7 +5554,7 @@ function shaftDig(x,y,rad){
     if(dug%6===0)spark(cx,cy,'#7a7466',2);
   }
   if(!dug)return false;
-  shRocks();spark(sx/dug,sy/dug,'#5a5448',Math.min(14,4+dug/8|0));shake=Math.min(12,shake+1.5);
+  shRocks();revealBuriedChests();spark(sx/dug,sy/dug,'#5a5448',Math.min(14,4+dug/8|0));shake=Math.min(12,shake+1.5);
   return true;
 }
 /* v144: 총알·칼로 바위를 조금씩 깎는다 — 미세 칸마다 내구 SH_CELL_HP, 맞은 지점 주변 칸에 피해가 쌓여 다 닳은 칸만 열린다.
@@ -5559,7 +5574,7 @@ function shaftChip(x,y,dmg,r){
   }
   spark(x,y,'#7a7466',dug?5:2);
   if(!dug)return false;
-  shRocks();S.navT=SH_NAV_T;
+  shRocks();revealBuriedChests();S.navT=SH_NAV_T;
   return true;
 }
 function buildShaft(){
@@ -6370,10 +6385,14 @@ function updScav(s,dt){
   else if(heard){s.react+=dt*.8;s.lastKnown={x:T.x+rnd(-60,60),y:T.y+rnd(-60,60)};if(s.state==='patrol'&&s.react>=s.reactT*.7){s.state='search';s.target=s.lastKnown;s.searchT=0}}
   else s.react=Math.max(0,s.react-dt*.5);
 
-  if(T===P&&R.barr&&R.barr.length&&!s.melee&&!s.noGun&&!seen&&(s.state==='combat'||s.state==='search')&&s.lastKnown){
-    var bt2=barrTarget(s,s.lastKnown,wd);
+  /* v250: 바리케이드가 플레이어를 가리면, 아직 전투 상태가 아니거나 마지막 위치가 없어도
+     현재 플레이어 위치와 바리케이드의 직선 교차를 확인해 사격한다. */
+  if(T===P&&R.barr&&R.barr.length&&!s.melee&&!s.noGun&&!seen&&
+     d<Math.min(s.vis,wd.range*.9)&&angDiff(toP,s.ang)<s.fov/2){
+    var barrPt=s.lastKnown||P;
+    var bt2=barrTarget(s,barrPt,wd);
     if(bt2){
-      s.state='combat';s.lostT=0;
+      s.state='combat';s.lastKnown={x:P.x,y:P.y};s.lostT=0;
       s.ang=angToward(s.ang,bt2.ang,dt*(3.2+s.tier*.4));
       s.spd=0;s.exposed=onScreen(s.x,s.y,40);if(s.exposed)s.aimT+=dt;else s.aimT=0;
       if(s.pauseT>0)s.pauseT-=dt;
