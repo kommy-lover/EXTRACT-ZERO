@@ -26,7 +26,7 @@ window.addEventListener('unhandledrejection',function(e){show('promise: '+(e.rea
 .slotstrip span.thr{border-color:#e8583f;color:#ffb09a;margin-left:8px}
 .slotstrip span.mine{border-color:#e8a33a;color:#f2c880}
 </style></head><body>
-<title>Extract Zero v256 · 바닥템 공유</title>
+<title>Extract Zero v257 · 투척물 공유</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>[hidden]{display:none!important}
 .zoomrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px;border:1px solid var(--line);background:var(--panel2)}
@@ -2363,6 +2363,56 @@ function spawnPrisonCast(m){
 function mpOn(){return !!(R&&R.mpAll&&window.MPG)}
 function evAuth(){return !mpOn()||MPG.isAuth()}
 function mpEv(o){if(mpOn())MPG.world(o)}
+/* v257: 투척물 공유. 피해·방해는 적(과 던진 본인), 회복은 본인과 같은 팀만. 보이는 것은 모두에게.
+   스캐브 피해는 효과를 처음 만든 기기만 계산한다(rem 이 붙은 받은 효과는 스캐브를 건드리지 않음 → 중복 피해 방지) */
+function mpRel(by){return !mpOn()||!by||by===MPG.myId()?'self':MPG.mateId(by)?'mate':'foe'}
+function mpBy(by){return by||(mpOn()?MPG.myId():undefined)}
+/* 적의 효과로 내가 다침 (방어구 무시, 처치 기록은 던진 사람) */
+function foeHurt(by,pd,x,y,label){
+  if(state!=='raid'||R.spec||P.downed||!(pd>0))return;
+  R.mpHitBy=by;R.mpHitT=R.clock;MPG.hit(by,Math.min(pd,P.hp),false);
+  P.hp-=pd;P.hurt=.6;P.hitT=.7;P.hitDir=Math.atan2(P.y-y,P.x-x)+Math.PI;addFloater(P.x,P.y-20,label+' -'+pd,'#ff8a3a');
+  if(P.hp<=0){P.hp=0;endRaid('dead')}
+}
+function flashMe(t,x,y,by){
+  if(state!=='raid'||R.spec||mpRel(by)==='mate')return;
+  var dp=dist(x,y,P.x,P.y);if(dp<t.r+40&&los(x,y,P.x,P.y)){P.flashT=Math.max(P.flashT||0,clamp(2.4-dp/t.r*1.4,.8,2.4));toast('섬광탄에 눈이 멀었습니다','#e8a33a')}
+}
+function zoneAdd(z){
+  if(thrZ.some(function(q){return q.id===z.id&&q.t<1&&dist(q.x,q.y,z.x,z.y)<12}))return;
+  thrZ.push(z);
+}
+/* 적이 던진 분열탄: 스캐브에게 주는 것과 같은 거리별 피해. 본인은 기존처럼 고정, 팀원은 없음 */
+function clusRemote(o){
+  var T=THR[o.id];if(!T||!T.cr)return;
+  var x=+o.x,y=+o.y,gen=o.gen|0,R0=T.cr[gen]||60,D0=T.cd[gen]||25,rel=mpRel(o.by);
+  demolish(x,y,R0*.7,2);
+  blasts.push({x:x,y:y,t:0,r:R0});spark(x,y,'#ffb347',gen?7:18);if(!gen)spark(x,y,'#6b6258',8);
+  var dp=dist(x,y,P.x,P.y);sfxTick(gen?170:70,.2,clamp(.2-dp/6000,.02,.18),'square');
+  if(!R.spec)barrBlast(x,y,R0,D0);
+  (o.q||[]).forEach(function(q){clusQ.push({sx:x,sy:y,x:q[0],y:q[1],t:0,dur:q[2],gen:gen+1,T:T,vis:true})});
+  if(rel==='mate'||dp>=R0||!(dp<26||los(x,y,P.x,P.y)))return;
+  if(rel==='foe')foeHurt(o.by,Math.round(D0*(1-clamp((dp-14)/(R0-14),0,1)*.7)),x,y,'파편');
+  else if(state==='raid'&&!R.spec){P.hp-=BLAST_SELF;P.hurt=.5;addFloater(P.x,P.y-20,'파편 -'+BLAST_SELF,'#ff8a3a');if(P.hp<=0){P.hp=0;endRaid('dead')}}
+}
+function coverRemote(o){
+  var t=THR.tCover,pcs=[];
+  (o.p||[]).forEach(function(q){
+    var rc={x:q[0],y:q[1],w:q[2],h:q[3],kind:'cover',tmp:1};
+    if(state==='raid'&&!R.spec&&dist(clamp(P.x,rc.x,rc.x+rc.w),clamp(P.y,rc.y,rc.y+rc.h),P.x,P.y)<P.r+3)return;
+    pcs.push(rc)});
+  if(pcs.length){solids.push.apply(solids,pcs);covW.push({rects:pcs,t:0,life:t.life})}
+  zoneAdd({kind:'smoke',id:'tCover',x:+o.x,y:+o.y,r:t.r,t:0,dur:t.dur,tick:0,col:t.col,ph:rnd(0,6),by:o.by,rem:true});
+  spark(+o.x,+o.y,'#ff6a48',26);
+}
+/* 다른 기기에서 터진 '플레이어가 설치한' 지뢰 */
+function mineRemote(m){
+  if(!(m.own||m.rem)||(m.own&&m.rem)||state!=='raid'||R.spec)return; /* 맵 지뢰는 예전처럼, 팀원 지뢰는 피해 없음 */
+  var pw=mkey(m),BR=mineBlast(pw),dp=dist(m.x,m.y,P.x,P.y);
+  if(dp>=BR||!(dp<30||los(m.x,m.y,P.x,P.y)))return;
+  if(m.rem)foeHurt(m.oid,Math.min(Math.round(mineSelf(pw)*(1-clamp((dp-20)/(BR-20),0,1)*.8)),Math.floor(P.maxhp*.75)),m.x,m.y,'폭발');
+  else{P.hp-=BLAST_SELF;P.hurt=.6;addFloater(P.x,P.y-20,'폭발 -'+BLAST_SELF,'#ff8a3a');if(P.hp<=0){P.hp=0;endRaid('mine')}}
+}
 function poolBuild(){
   R.pool=[];if(!R.mpAll)return;
   var m=R.mode,i,k;
@@ -2393,6 +2443,11 @@ function poolArrive(a){
 }
 function mpWorld(o){
   var PRs=R.prison,B=R.bank;
+  if(o.k==='tf'){if(THR[o.id2]&&o.pts&&o.pts.length>=4)thrown.push({id:o.id2,x:o.pts[0],y:o.pts[1],sx:o.pts[0],sy:o.pts[1],tx:o.pts[o.pts.length-2],ty:o.pts[o.pts.length-1],t:0,pts:o.pts,len:+o.len,seg:0,dur:+o.dur,vis:true});return}
+  if(o.k==='tl'){if(THR[o.id2])landThr({id:o.id2,tx:+o.x,ty:+o.y,ang:0,by:o.by,rem:true});return}
+  if(o.k==='cb'){clusRemote({id:o.id2,x:o.x,y:o.y,gen:o.gen,q:o.q,by:o.by});return}
+  if(o.k==='cv'){coverRemote(o);return}
+  if(o.k==='db'){var q=o.b;bullets.push({x:q[0],y:q[1],vx:q[2],vy:q[3],dmg:q[4],cls:3,dist:0,maxD:360,rng:360,fall:.18,src:'r',owner:o.id});return}
   if(o.k==='dem'){
     var dx=+o.x,dy=+o.y,dr=+o.r;if(!(dr>0&&dr<400))return;
     demolish(dx,dy,dr,2);
@@ -2400,12 +2455,12 @@ function mpWorld(o){
     var dd=dist(dx,dy,P.x,P.y);sfxTick(70,.4,clamp(.2-dd/6000,.03,.2),'square');shake=Math.min(10,shake+clamp(8-dd/60,0,6));
     return}
   if(o.k==='mp'){
-    var mt=MPG.mateId(o.id),nm={x:+o.x,y:+o.y,r:o.drop?20:22,dead:false,fuse:-1,arm:o.drop?DROP_ARM:MINE_ARM_T,pw:+o.pw,ty:+o.ty||0,ph:rnd(0,6),rem:true};
+    var mt=MPG.mateId(o.id),nm={x:+o.x,y:+o.y,r:o.drop?20:22,dead:false,fuse:-1,arm:o.drop?DROP_ARM:MINE_ARM_T,pw:+o.pw,ty:+o.ty||0,ph:rnd(0,6),rem:true,oid:o.id};
     if(o.drop)nm.drop=true;
     if(mt){nm.own=true;nm.rev=true}else{nm.rev=false}
     R.mines.push(nm);return}
   if(o.k==='chip'){shaftChip(+o.x,+o.y,+o.d,+o.r);return}
-  if(o.k==='mx'){for(var mi=0;mi<R.mines.length;mi++){var mm=R.mines[mi];if(!mm.dead&&Math.abs(mm.x-o.x)<4&&Math.abs(mm.y-o.y)<4){mm.dead=true;break}}return}
+  if(o.k==='mx'){for(var mi=0;mi<R.mines.length;mi++){var mm=R.mines[mi];if(!mm.dead&&Math.abs(mm.x-o.x)<4&&Math.abs(mm.y-o.y)<4){mm.dead=true;if(o.boom)mineRemote(mm);break}}return}
   if(o.k==='dp'){(o.l||[]).forEach(poolArrive);return}
   if(o.k==='ice'){if(R.lake&&/^\d+,\d+$/.test(o.c))iceBreak(o.c,true);return}
   if(o.k==='fire'){lightDrum(o.i,true);return}
@@ -3559,7 +3614,8 @@ function updCombat(dt){
       if(d.fireT<=0&&Math.abs(df)<.25){
         d.fireT=.22;d.flash=.05;
         var an=d.ang+(Math.random()+Math.random()-1)*.06;
-        bullets.push({x:d.x+Math.cos(d.ang)*16,y:d.y+Math.sin(d.ang)*16,vx:Math.cos(an)*1000,vy:Math.sin(an)*1000,dmg:7,cls:3,dist:0,maxD:360,rng:360,src:'a',fall:.18});
+        bullets.push({x:d.x+Math.cos(d.ang)*16,y:d.y+Math.sin(d.ang)*16,vx:Math.cos(an)*1000,vy:Math.sin(an)*1000,dmg:7,cls:3,dist:0,maxD:360,rng:360,src:'a',fall:.18,dr:true});
+        mpEv({k:'db',b:[Math.round(d.x+Math.cos(d.ang)*16),Math.round(d.y+Math.sin(d.ang)*16),Math.round(Math.cos(an)*1000),Math.round(Math.sin(an)*1000),7]});
         sfxTick(1900,.04,.05,'square');alertScavs(d.x,d.y,450);
       }
     }
@@ -3775,7 +3831,7 @@ function glBlast(x,y,dmg,rem){
   barrBlast(x,y,GL_R+12,dmg);
   for(i=0;i<R.mines.length;i++){var o=R.mines[i];if(o.dead||o.fuse>=0)continue;if(dist(o.x,o.y,x,y)<GL_R*.7)o.fuse=.2+Math.random()*.2}
   alertScavs(x,y,1500);
-  if(dp<GL_R&&(dp<30||los(x,y,P.x,P.y))&&state==='raid'&&!R.spec){
+  if(dp<GL_R&&(dp<30||los(x,y,P.x,P.y))&&state==='raid'&&!R.spec&&!(rem&&mpRel(rem)==='mate')){
     var pd=rem?Math.round(dmg*(1-clamp((dp-18)/(GL_R-18),0,1)*.7)):BLAST_SELF;
     if(rem){R.mpHitBy=rem;R.mpHitT=R.clock;if(window.MPG)MPG.hit(rem,Math.min(pd,P.hp),false)}
     P.hp-=pd;P.hurt=.7;P.hitT=.9;P.hitDir=Math.atan2(P.y-y,P.x-x)+Math.PI;
@@ -3785,7 +3841,7 @@ function glBlast(x,y,dmg,rem){
 }
 function explodeMine(m,by){
   if(m.dead)return;m.dead=true;
-  if(mpOn())mpEv({k:'mx',x:Math.round(m.x),y:Math.round(m.y)});
+  if(mpOn())mpEv({k:'mx',x:Math.round(m.x),y:Math.round(m.y),boom:1});
   var pw=mkey(m),BR=mineBlast(pw);
   demolish(m.x,m.y,BR*.7);
   blasts.push({x:m.x,y:m.y,t:0,r:BR});spark(m.x,m.y,'#ffb347',18);spark(m.x,m.y,'#6b6258',10);
@@ -3799,9 +3855,10 @@ function explodeMine(m,by){
     if(s.hp<=0)killScav(s)}
   barrBlast(m.x,m.y,BR,mineDmg(pw));
   for(i=0;i<R.mines.length;i++){var o=R.mines[i];if(o.dead||o.fuse>=0)continue;if(dist(o.x,o.y,m.x,m.y)<Math.max(75,BR*.62))o.fuse=.2+Math.random()*.2}
-  if(m.ty&&m.ty!==C4_TY)landThr({id:MTY[m.ty],tx:m.x,ty:m.y,ang:0});
+  if(m.ty&&m.ty!==C4_TY)landThr({id:MTY[m.ty],tx:m.x,ty:m.y,ang:0,by:m.rem?m.oid:undefined});
   alertScavs(m.x,m.y,1700);
-  if(dp<BR&&(dp<30||los(m.x,m.y,P.x,P.y))){
+  if(!(m.rem&&m.own)&&dp<BR&&(dp<30||los(m.x,m.y,P.x,P.y))){
+    if(m.rem){R.mpHitBy=m.oid;R.mpHitT=R.clock}
     var pd=m.own?BLAST_SELF:Math.min(Math.round(mineSelf(pw)*(1-clamp((dp-20)/(BR-20),0,1)*.8)),Math.floor(P.maxhp*.75));
     P.hp-=pd;P.hurt=.7;P.hitT=.9;P.hitDir=Math.atan2(P.y-m.y,P.x-m.x)+Math.PI;
     addFloater(P.x,P.y-20,'폭발 -'+pd,'#ff8a3a');
@@ -5181,6 +5238,7 @@ function throwThr(){
   for(var i=0;i<P.inv.length;i++){var x=P.inv[i];if(x.k==='thr'&&x.id===id){x.n--;if(x.n<=0)P.inv.splice(i,1);break}}
   var aim=throwAimPoint(),tx=aim.x,ty=aim.y,ang=aim.ang;
   thrown.push({id:id,ang:ang,x:P.x,y:P.y,sx:P.x,sy:P.y,tx:tx,ty:ty,t:0,pts:aim.pts,len:aim.len,seg:0,dur:clamp(aim.len/700,.25,3.2)});
+  var fl=thrown[thrown.length-1];mpEv({k:'tf',id2:id,pts:aim.pts.map(Math.round),len:Math.round(aim.len),dur:fl.dur});
   thrCdT=.7;sfxTick(300,.08,.06,'triangle');
   if(!thrIds().length)toast(THR[id].name+' 투척 · 남은 투척류 없음');
   else{selThr();toast(THR[id].name+' 투척 · 남은 '+(thrInv()[id]||0)+'개','#4fd1c5')}
@@ -5201,6 +5259,7 @@ function deployCover(x,y,ang,t){
   if(pcs.length){solids.push.apply(solids,pcs);covW.push({rects:pcs,t:0,life:t.life});toast('엄폐벽 전개 · '+t.life+'초 · 신호 섬광에 스캐브가 반응합니다','#e8583f')}
   else toast('엄폐벽을 세울 공간이 없습니다 · 연막만 전개','#e8a33a');
   thrZ.push({kind:'smoke',id:'tCover',x:x,y:y,r:t.r,t:0,dur:t.dur,tick:0,col:t.col,ph:rnd(0,6)});
+  mpEv({k:'cv',x:Math.round(x),y:Math.round(y),by:mpBy(),p:pcs.map(function(q){return [q.x,q.y,q.w,q.h]})});
   spark(x,y,'#ff6a48',26);sfxTick(900,.3,.12,'sawtooth');shake=Math.min(12,shake+3);
   alertScavs(x,y,420);
 }
@@ -5238,8 +5297,8 @@ function demolish(x,y,rad,rem){
   if(hit){solids=out;wallDirty=true}
 }
 function clusBoom(x,y,gen,T){
-  var R0=T.cr[gen]||60,D0=T.cd[gen]||25,i,k;
-  demolish(x,y,R0*.7);
+  var R0=T.cr[gen]||60,D0=T.cd[gen]||25,i,k,kq=[],tid=Object.keys(THR).filter(function(q){return THR[q]===T})[0];
+  demolish(x,y,R0*.7,1);
   blasts.push({x:x,y:y,t:0,r:R0});spark(x,y,'#ffb347',gen?7:18);if(!gen)spark(x,y,'#6b6258',8);
   sfxTick(gen?170:70,.2,gen?.1:.18,'square');shake=Math.min(12,shake+(gen?1:4));
   for(i=0;i<scavs.length;i++){var s=scavs[i];if(s.dead)continue;
@@ -5253,21 +5312,23 @@ function clusBoom(x,y,gen,T){
   if(dp<R0&&(dp<26||los(x,y,P.x,P.y))){
     var pd=BLAST_SELF;
     P.hp-=pd;P.hurt=.5;P.hitT=.6;P.hitDir=Math.atan2(P.y-y,P.x-x)+Math.PI;addFloater(P.x,P.y-20,'파편 -'+pd,'#ff8a3a');
-    if(P.hp<=0){P.hp=0;endRaid('dead');return}}
+    if(P.hp<=0){P.hp=0;mpEv({k:'cb',id2:tid,x:Math.round(x),y:Math.round(y),gen:gen,q:[],by:mpBy()});endRaid('dead');return}}
   alertScavs(x,y,gen?450:900);
   if(gen<T.kids.length){
     var n=T.kids[gen];
     for(k=0;k<n;k++){
       var a=TAU*k/n+rnd(-.5,.5),d=rnd(55,115),nx=x,ny=y;
       for(;d>=20;d-=15){var cx=x+Math.cos(a)*d,cy=y+Math.sin(a)*d;if(pointFree(cx,cy,5)&&los(x,y,cx,cy)){nx=cx;ny=cy;break}}
-      clusQ.push({sx:x,sy:y,x:nx,y:ny,t:0,dur:rnd(.45,.65),gen:gen+1,T:T});
+      var kd=rnd(.45,.65);clusQ.push({sx:x,sy:y,x:nx,y:ny,t:0,dur:kd,gen:gen+1,T:T});kq.push([Math.round(nx),Math.round(ny),kd]);
     }
   }
+  mpEv({k:'cb',id2:tid,x:Math.round(x),y:Math.round(y),gen:gen,q:kq,by:mpBy()});
 }
 function landThr(g){
   var t=THR[g.id],x=g.tx,y=g.ty,i;
   if(t.kind==='cover'){deployCover(x,y,g.ang||0,t);return}
   if(t.kind==='cluster'){clusBoom(x,y,0,t);return}
+  if(!g.rem&&(t.kind==='flash'||t.kind==='smoke'||t.kind==='heal'||t.kind==='gas'||t.kind==='rad'||t.kind==='frost'))mpEv({k:'tl',id2:g.id,x:Math.round(x),y:Math.round(y),by:mpBy(g.by)});
   if(t.kind==='combat'){
     cdrones.push({x:x,y:y,r:13,hp:t.hp,mhp:t.hp,t:0,dur:t.dur,spd:t.spd,ang:0,fireT:0,flash:0,hit:0,ph:rnd(0,TAU),noise:130,sneak:false,sprint:false,drone:true});
     toast('전투 드론 전개 · 마우스를 따라다니며 스캐브를 자동 사격 · '+t.dur+'초','#ff9a3c');spark(x,y,'#ff9a3c',14);sfxTick(700,.12,.09,'sawtooth');
@@ -5286,31 +5347,33 @@ function landThr(g){
   if(t.kind==='flash'){
     spark(x,y,'#ffffff',22);sfxTick(1800,.25,.2,'square');shake=Math.min(12,shake+5);
     blasts.push({x:x,y:y,t:0,r:t.r*.7,fl:1});
-    for(i=0;i<scavs.length;i++){var s=scavs[i];if(s.dead)continue;
+    for(i=0;i<scavs.length&&!g.rem;i++){var s=scavs[i];if(s.dead)continue;
       var ds=dist(x,y,s.x,s.y);if(ds>=t.r||!los(x,y,s.x,s.y)||s.stunImm>0)continue;
       var stn=t.stun*(1-.5*ds/t.r)*(s.boss||s.warden||s.captain?.5:1);s.stunT=Math.max(s.stunT||0,stn);s.burst=0;s.state=s.state==='patrol'?'search':s.state;addFloater(s.x,s.y-34,'섬광 '+stn.toFixed(1)+'초','#ffffff')}
-    var dp=dist(x,y,P.x,P.y);if(dp<t.r+40&&los(x,y,P.x,P.y)){P.flashT=Math.max(P.flashT||0,clamp(2.4-dp/t.r*1.4,.8,2.4));toast('섬광탄에 눈이 멀었습니다','#e8a33a')}
-    alertScavs(x,y,900);
+    flashMe(t,x,y,g.by);
+    if(!g.rem)alertScavs(x,y,900);
     return;
   }
   blasts.push({x:x,y:y,t:0,r:t.r,col:String(t.col)});shake=Math.min(12,shake+3);
-  thrZ.push({kind:t.kind,id:g.id,x:x,y:y,r:t.r,t:0,dur:t.dur,tick:0,col:t.col,ph:rnd(0,6)});
+  zoneAdd({kind:t.kind,id:g.id,x:x,y:y,r:t.r,t:0,dur:t.dur,tick:0,col:t.col,ph:rnd(0,6),by:g.by,rem:g.rem});
   sfxTick(t.kind==='smoke'?240:420,.25,.1,'sawtooth');
-  if(t.kind==='gas'||t.kind==='rad')alertScavs(x,y,500);
+  if(!g.rem&&(t.kind==='gas'||t.kind==='rad'))alertScavs(x,y,500);
 }
-function updThrow(dt){
+function updThrow(dt,spec){ /* spec=관전: 화면에 보이는 것만 진행 */
   var i,j;
   if(R.sh&&R.sh.navT>0){R.sh.navT-=dt;if(R.sh.navT<=0)wallDirty=true}
   if(wallDirty){wallDirty=false;if(NAV)navBuild();buildMiniStatic()}
-  if(thrCdT>0)thrCdT-=dt;
-  updDrones(dt);updScouts(dt);updCombat(dt);
-  if(P.flashT>0)P.flashT-=dt;
-  if(P.frostT>0)P.frostT-=dt;
+  if(!spec){
+    if(thrCdT>0)thrCdT-=dt;
+    updDrones(dt);updScouts(dt);updCombat(dt);
+    if(P.flashT>0)P.flashT-=dt;
+    if(P.frostT>0)P.frostT-=dt;
+  }else P.flashT=P.frostT=0;
   for(i=thrown.length-1;i>=0;i--){var g=thrown[i];g.t+=dt;var k=clamp(g.t/g.dur,0,1);
     if(g.pts&&g.pts.length>4){var tp=thrPathAt(g.pts,g.len,g.len*k);g.x=tp[0];g.y=tp[1];g.h=Math.sin(tp[3]*Math.PI)*(tp[2]?10:26);if(tp[2]>g.seg){g.seg=tp[2];spark(g.x,g.y,'#c9c2a8',4);sfxTick(700,.05,.05,'square')}}
     else{g.x=g.sx+(g.tx-g.sx)*k;g.y=g.sy+(g.ty-g.sy)*k}
-    if(g.t>=g.dur){thrown.splice(i,1);landThr(g)}}
-  for(i=clusQ.length-1;i>=0;i--){var cq=clusQ[i];cq.t+=dt;if(cq.t>=cq.dur){clusQ.splice(i,1);clusBoom(cq.x,cq.y,cq.gen,cq.T);if(state!=='raid')return}}
+    if(g.t>=g.dur){thrown.splice(i,1);if(!g.vis&&!spec)landThr(g)}}
+  for(i=clusQ.length-1;i>=0;i--){var cq=clusQ[i];cq.t+=dt;if(cq.t>=cq.dur){clusQ.splice(i,1);if(!cq.vis&&!spec){clusBoom(cq.x,cq.y,cq.gen,cq.T);if(state!=='raid')return}}}
   for(i=covW.length-1;i>=0;i--){var cw=covW[i];cw.t+=dt;
     if(cw.t>=cw.life){solids=solids.filter(function(q){return cw.rects.indexOf(q)<0});cw.rects.forEach(function(r){spark(r.x+r.w/2,r.y+r.h/2,'#b9a58f',8)});covW.splice(i,1)}}
   for(i=thrZ.length-1;i>=0;i--){
@@ -5318,7 +5381,7 @@ function updThrow(dt){
     if(z.t>=z.dur){thrZ.splice(i,1);continue}
     var T=THR[z.id],doTick=false;
     if(z.tick<=0){z.tick=.5;doTick=true}
-    for(j=0;j<scavs.length;j++){var s=scavs[j];if(s.dead)continue;
+    for(j=0;j<scavs.length&&!z.rem&&!spec;j++){var s=scavs[j];if(s.dead)continue;
       if(dist(z.x,z.y,s.x,s.y)>=z.r)continue;
       if(z.kind==='frost'){s.frostT=.7;if(doTick&&T.dps){var fd=Math.round(T.dps*.5);s.hp-=fd;s.hpShow=2;addFloater(s.x,s.y-18,'-'+fd,'#9ad0e8');if(s.hp<=0)killScav(s)}}
       else if((z.kind==='gas'||z.kind==='rad')&&doTick){
@@ -5326,7 +5389,8 @@ function updThrow(dt){
         if(s.state==='patrol'){s.state='search';s.target={x:z.x+rnd(-200,200),y:z.y+rnd(-200,200)};s.searchT=0}
         if(s.hp<=0){killScav(s)}}
     }
-    if(dist(z.x,z.y,P.x,P.y)<z.r){
+    var rel=mpRel(z.by);
+    if(!spec&&dist(z.x,z.y,P.x,P.y)<z.r&&(z.kind==='heal'?rel!=='foe':rel!=='mate')&&!(mpOn()&&P.downed)){
       if(z.kind==='frost')P.frostT=.7;
       else if(z.kind==='heal'){
         if(!P.downed){
@@ -5337,7 +5401,8 @@ function updThrow(dt){
         }
       }
       else if((z.kind==='gas'||z.kind==='rad')&&doTick&&!(P.filtT>0)){
-        var pd=Math.round(T.dps*.22);P.hp-=pd;P.hurt=.3;addFloater(P.x,P.y-20,'-'+pd,'#'+(z.kind==='gas'?'b4e04a':'5fe0c0'));
+        var pd=Math.round(T.dps*.22);if(rel==='foe'){foeHurt(z.by,pd,z.x,z.y,z.kind==='gas'?'독가스':'방사');if(state!=='raid')return;continue}
+        P.hp-=pd;P.hurt=.3;addFloater(P.x,P.y-20,'-'+pd,'#'+(z.kind==='gas'?'b4e04a':'5fe0c0'));
         if(P.hp<=0){P.hp=0;endRaid('dead');return}}
     }
   }
@@ -7056,7 +7121,7 @@ function updBullets(dt){
     if(b.src==='p'||b.src==='a'||b.src==='r'){
       for(j=0;j<scavs.length;j++){var s=scavs[j];if(s.dead)continue;
         var t2=rayCircle(sx,sy,ux,uy,s.x,s.y,s.r,tHit);if(t2<tHit){tHit=t2;target=s;hitRect=false}}
-      if(R.mpAll&&window.MPG&&b.src!=='a'){
+      if(R.mpAll&&window.MPG&&(b.src!=='a'||b.dr)){
         var rl=MPG.alive();for(j=0;j<rl.length;j++){var rp=rl[j];if(rp.id===b.owner||MPG.same(b.owner,rp.id))continue;var t7=rayCircle(sx,sy,ux,uy,rp.x,rp.y,14,tHit);if(t7<tHit){tHit=t7;target=null;rtgt=rp;hitRect=false}}
         if(b.src==='r'&&state==='raid'&&!R.spec&&!MPG.same(b.owner,null)){var t8=rayCircle(sx,sy,ux,uy,P.x,P.y,P.r,tHit);if(t8<tHit){tHit=t8;target=P;rtgt=null;hitRect=false}}
       }
@@ -9448,9 +9513,29 @@ function specStop(){if(R)R.spec=null;specBar();var rs=document.getElementById('r
 function sendState(){
   if(!R||!R.mpAll||!P||state!=='raid')return;lastSend=performance.now();
   var w=curW(),wl=P.cur===3||!w?10:WEAP[w.id].len;
-  out({t:'s',id:me,x:Math.round(P.x),y:Math.round(P.y),a:Math.round(P.ang*100)/100,w:wl,h:P.eq.helmet?RC[P.eq.helmet.c]:'#d8b894',k:P.knifeAnim>0?1:0,sn:P.sneak?1:0,sp:P.sprint?1:0,nz:P.noise,v:Math.round(P.spd),hp:Math.round(P.hp),dn:P.downed?Math.ceil(P.downT):0});
+  out({t:'s',id:me,x:Math.round(P.x),y:Math.round(P.y),a:Math.round(P.ang*100)/100,w:wl,h:P.eq.helmet?RC[P.eq.helmet.c]:'#d8b894',k:P.knifeAnim>0?1:0,sn:P.sneak?1:0,sp:P.sprint?1:0,nz:P.noise,v:Math.round(P.spd),hp:Math.round(P.hp),dn:P.downed?Math.ceil(P.downT):0,dr:droneList()});
 }
 var lastSend=0;
+/* v257: 내 드론 [종류, x, y, 방향] — 0 치료 · 1 정화 치료 · 2 전투 · 3 감시 · 4 지뢰 살포 */
+function droneList(){
+  var l=[];
+  drones.forEach(function(d){l.push([d.cure?1:0,Math.round(d.x),Math.round(d.y)])});
+  cdrones.forEach(function(d){l.push([2,Math.round(d.x),Math.round(d.y),Math.round(d.ang*100)/100])});
+  scouts.forEach(function(d){l.push([d.bomb?4:3,Math.round(d.x),Math.round(d.y),0,d.load||0])});
+  return l;
+}
+function droneRecv(r,l){
+  var old=r.drn||[];
+  r.drn=(l||[]).map(function(a,i){var o=old[i]&&old[i].k===a[0]?old[i]:{k:a[0],x:a[1],y:a[2],ph:i*2};o.tx=a[1];o.ty=a[2];o.ang=a[3]||0;o.load=a[4]||0;return o});
+}
+function drawRemDrones(c,r,now){
+  (r.drn||[]).forEach(function(d){
+    if(R.spec!==r.id&&!mate(r)&&!canSee(d.x,d.y))return;
+    var K=d.k===2?{body:'#c9632f',lens:'#ff5a3a',led:'#ff8a3a',gun:19,s:1.15,rpm:44}:d.k===4?{body:'#c97a3c',lens:'#ffd08a',led:'#ff8a3a',load:d.load,s:1.05}:d.k===3?{body:'#9fb4bc',lens:'#59c8e8',led:'#6cf08c'}:{body:d.k?'#e9f3ee':'#dfeae6',cross:'#e0533f',led:'#6cf08c',arm:'#3a4a44',s:d.k?1.15:1};
+    drawDroneBody(d.x,d.y,d.k===2?d.ang:droneAng(d,now),d.ph,now,K);
+    c.fillStyle=r.col;c.beginPath();c.arc(d.x,d.y-19,3,0,TAU);c.fill();
+  });
+}
 /* 탭이 뒤로 가면 화면 갱신(requestAnimationFrame)이 멈춰 위치를 못 보낸다 → 타이머로도 보낸다 */
 setInterval(function(){if(performance.now()-lastSend>250)sendState()},200);
 /* 접속 현황판: 다른 플레이어마다 마지막 신호가 언제 왔는지(연결 문제인지 시야 문제인지 구분용) */
@@ -9470,7 +9555,7 @@ setInterval(roster,500);
 function lerpAll(dt){
   var k=1-Math.exp(-dt*14);
   order.forEach(function(id){var r=RPL[id];if(!r||!r.seen)return;
-    r.x+=(r.tx-r.x)*k;r.y+=(r.ty-r.y)*k;var da=Math.atan2(Math.sin(r.ta-r.ang),Math.cos(r.ta-r.ang));r.ang+=da*k;
+    r.x+=(r.tx-r.x)*k;r.y+=(r.ty-r.y)*k;(r.drn||[]).forEach(function(d){d.x+=(d.tx-d.x)*k;d.y+=(d.ty-d.y)*k});var da=Math.atan2(Math.sin(r.ta-r.ang),Math.cos(r.ta-r.ang));r.ang+=da*k;
     if(r.fl>0)r.fl-=dt;if(r.kt>0)r.kt-=dt});
 }
 /* ===== v181: 멀티 상자 동기화 — 방장 기기의 내용물이 기준.
@@ -9759,7 +9844,7 @@ window.MPG={
     else{out({t:'hl',id:me,to:t.id,m:id});toast(r.name+'에게 '+d.name+' 사용','#79b665')}
     sfxTick(700,.12,.07,'triangle')},
   zTarget:zTarget,zFollow:zFollow,zStep:zStep,zShot:zShot,zMelee:zMelee,zAlert:zAlert,zFlush:zFlush,zPos:zPos,zAuth:zAuth,
-  world:function(o){o.t='w';o.id=me;out(o)},mateId:function(id){var r=RPL[id];return !!(r&&mate(r))},isAuth:function(){return zAuth()===me},
+  world:function(o){o.t='w';o.id=me;out(o)},myId:function(){return me},mateId:function(id){var r=RPL[id];return !!(r&&mate(r))},isAuth:function(){return zAuth()===me},
   drop:gdrop,boxInit:boxInit,boxTake:boxTake,boxLate:boxLate,scavDied:scavDied,
   clock:function(){if(BHOST&&R&&R.mpAll&&R.detT0!=null)out({t:'ck',id:me,el:Math.round(performance.now()-R.detT0)})},
   /* 멀티에서 아직 방장의 내용물을 못 받은 일반 상자 */
@@ -9785,7 +9870,7 @@ window.MPG={
     zTick(dt);
   },
   specTick:function(dt){
-    lerpAll(dt);for(var zi=0;zi<scavs.length;zi++){var zq=scavs[zi];if(zFollow(zq)){zq.wasF=false;zStep(zq,dt)}}updBullets(dt);
+    lerpAll(dt);for(var zi=0;zi<scavs.length;zi++){var zq=scavs[zi];if(zFollow(zq)){zq.wasF=false;zStep(zq,dt)}}updThrow(dt,true);updBullets(dt);
     for(var i=parts.length-1;i>=0;i--){var p=parts[i];p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.t>p.life)parts.splice(i,1)}
     for(i=floaters.length-1;i>=0;i--){var f=floaters[i];f.t+=dt;f.y-=26*dt;if(f.t>1.1)floaters.splice(i,1)}
     for(i=blasts.length-1;i>=0;i--){blasts[i].t+=dt;if(blasts[i].t>BOOM_T)blasts.splice(i,1)}
@@ -9830,7 +9915,7 @@ window.MPG={
     if(o.t==='w'){if(R&&(state==='raid'||R.spec))mpWorld(o);return}
     if(o.t.charAt(0)==='c'){boxRecv(o);return}
     if(o.t.charAt(0)==='z'){zRecv(o,r);return}
-    if(o.t==='s'){r.sn=o.sn;r.sp=o.sp;r.nz=o.nz;r.v=o.v;r.tx=o.x;r.ty=o.y;r.ta=o.a;r.wl=o.w;r.hc=o.h;r.hp=o.hp;r.dn=o.dn||0;if(o.k)r.kt=KNIFE_T;if(!r.seen){r.x=o.x;r.y=o.y;r.ang=o.a;r.seen=true}}
+    if(o.t==='s'){r.sn=o.sn;r.sp=o.sp;r.nz=o.nz;r.v=o.v;r.tx=o.x;r.ty=o.y;r.ta=o.a;r.wl=o.w;r.hc=o.h;r.hp=o.hp;r.dn=o.dn||0;droneRecv(r,o.dr);if(o.k)r.kt=KNIFE_T;if(!r.seen){r.x=o.x;r.y=o.y;r.ang=o.a;r.seen=true}}
     else if(o.t==='b'){
       if(!R||(state!=='raid'&&!R.spec))return;
       (o.b||[]).forEach(function(q){bullets.push({x:q[0],y:q[1],vx:q[2],vy:q[3],dmg:q[4],cls:q[5],dist:0,maxD:q[6],rng:q[7]||q[6],fall:q[8],fx:q[9]||undefined,gl:!!q[10],src:'r',owner:o.id})});
@@ -9876,6 +9961,7 @@ window.MPG={
         if(r.x>=vx-60&&r.x<=vx+vw+60&&r.y>=vy-60&&r.y<=vy+vh+60&&(mate(r)||canSee(r.x,r.y))){c.fillStyle='#e0533f';c.font='700 11px "Noto Sans KR",sans-serif';c.textAlign='center';c.fillText('⚠ 연결 끊김',r.x,r.y-40)}
         return}
       one(id)});
+    order.forEach(function(id){var r=RPL[id];if(r&&r.seen&&!r.gone&&!r.dead&&!r.drop)drawRemDrones(c,r,performance.now()/1000)});
   }
 };
 })();
