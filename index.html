@@ -26,7 +26,7 @@ window.addEventListener('unhandledrejection',function(e){show('promise: '+(e.rea
 .slotstrip span.thr{border-color:#e8583f;color:#ffb09a;margin-left:8px}
 .slotstrip span.mine{border-color:#e8a33a;color:#f2c880}
 </style></head><body>
-<title>Extract Zero v255 · 쉐이더</title>
+<title>Extract Zero v256 · 바닥템 공유</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>[hidden]{display:none!important}
 .zoomrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px;border:1px solid var(--line);background:var(--panel2)}
@@ -5857,6 +5857,7 @@ function addToInv(it){
 function dropItem(it){
   var g=null;
   for(var i=0;i<conts.length;i++){var c=conts[i];if(c.ground&&dist(c.x,c.y,P.x,P.y)<46){g=c;break}}
+  if(R&&R.mpAll&&window.MPG&&MPG.out){MPG.drop(g,it,P.x,P.y);return}
   if(!g){g={ground:true,name:'떨어진 물건',x:P.x,y:P.y,w:22,h:22,items:[],tier:0};conts.push(g)}
   g.items.push(it);
 }
@@ -9479,7 +9480,29 @@ var BOX={},BHOST=false,BSEQ=0,PEND={};
 function bkey(c){return Math.round(c.x)+','+Math.round(c.y)}
 function bplain(c){return !c.gen&&!c.lock&&!c.sw&&!c.corpse&&!c.ground&&Array.isArray(c.items)}
 function bcopy(it){var o=JSON.parse(JSON.stringify(it));delete o._u;return o}
-function bshow(c){if(state!=='raid')return;if(lootC===c)renderLoot();if(!$('inv').hidden)renderInv()}
+/* 바닥에 버린 물건 공유. 방장이 내용물을 확정한다
+   메시지: cg(참가자→방장 '여기에 버렸다') · ch(방장→전원 '바닥에 놓였다'). 줍기는 일반 상자와 같은 cq/cd */
+var GSEQ=0;
+function gpile(k,x,y){return BOX[k]||(BOX[k]={ground:true,name:'떨어진 물건',x:x,y:y,w:22,h:22,items:[],tier:0,bk:k})}
+/* 빈 더미는 화면에서만 치운다. 가방이 차서 되돌려 놓는 경우가 있어 BOX에는 남긴다 */
+function gsync(c){
+  var i=conts.indexOf(c);
+  if(c.items.length){if(i<0)conts.push(c);return}
+  if(i>=0)conts.splice(i,1);
+  if(lootC===c){closeLoot();if(!$('inv').hidden)renderInv()}
+}
+function gput(k,x,y,it){
+  var c=gpile(k,x,y);it._u=++BSEQ;c.items.push(it);
+  out({t:'ch',id:me,k:k,x:c.x,y:c.y,it:it});bshow(c);
+}
+function gdrop(g,item,x,y){
+  var it=bcopy(item);if(it.start)it.so=me;
+  var k=g&&g.bk?g.bk:'gd:'+me+':'+(++GSEQ);if(g&&g.bk){x=g.x;y=g.y}
+  if(BHOST){gput(k,x,y,it);return}
+  var c=gpile(k,x,y);if(conts.indexOf(c)<0)conts.push(c); /* 방장 답이 오기 전 연달아 버려도 한 더미에 모은다 */
+  out({t:'cg',id:me,k:k,x:x,y:y,it:it});
+}
+function bshow(c){if(c.ground)gsync(c);if(state!=='raid')return;if(lootC===c)renderLoot();if(!$('inv').hidden)renderInv()}
 function bfind(c,u){for(var i=0;i<c.items.length;i++)if(c.items[i]._u===u)return i;return -1}
 function boxInit(isHost){
   BOX={};PEND={};BSEQ=0;BHOST=!!isHost;scavBind();if(!BHOST)return;
@@ -9491,6 +9514,7 @@ function boxInit(isHost){
 }
 function boxPut(k,item){
   var c=BOX[k];if(!c)return;var it=bcopy(item);if(!(it.n>0))it.n=1;
+  if(c.ground&&it.start&&!it.so)it.so=me;
   if(!BHOST){out({t:'cp',id:me,k:k,it:it});return}
   it._u=++BSEQ;c.items.push(it);out({t:'ca',id:me,k:k,it:it});bshow(c);
 }
@@ -9675,6 +9699,7 @@ function zRecv(o,r){
 function boxGot(k,item,swap){
   if(state!=='raid'||!P){boxPut(k,item);return}
   var it=bcopy(item);
+  if(it.so){if(it.so!==me)delete it.start;delete it.so} /* 남이 가져간 내 출격 장비는 그 사람에겐 획득품 */
   /* v193: 다른 기기에서 온 고유번호는 내 보관함 번호와 겹칠 수 있어 새로 매긴다 */
   if(it.uid)it.uid=nid();if(it.w&&it.w.uid)it.w.uid=nid();
   var before=it.n,nm=itemInfo(it).name+(it.n>1?' ×'+it.n:'');
@@ -9698,6 +9723,8 @@ function boxTake(c,it,swap){
 function boxRecv(o){
   if(o.t==='cy'||o.t==='cz'){scavRecv(o);return}
   if(o.t==='co'||o.t==='cl'){boxLateRecv(o);return}
+  if(o.t==='cg'){if(BHOST&&o.it)gput(o.k,o.x,o.y,o.it);return}
+  if(o.t==='ch'){if(!BHOST){var g=gpile(o.k,o.x,o.y);g.items.push(o.it);bshow(g)}return}
   if(o.t==='cc'){if(!BHOST)corpseAdd(o);return}
   if(o.t==='cs'){if(BHOST)return;
     var by={};conts.forEach(function(c){if(bplain(c))by[bkey(c)]=c});
@@ -9733,7 +9760,7 @@ window.MPG={
     sfxTick(700,.12,.07,'triangle')},
   zTarget:zTarget,zFollow:zFollow,zStep:zStep,zShot:zShot,zMelee:zMelee,zAlert:zAlert,zFlush:zFlush,zPos:zPos,zAuth:zAuth,
   world:function(o){o.t='w';o.id=me;out(o)},mateId:function(id){var r=RPL[id];return !!(r&&mate(r))},isAuth:function(){return zAuth()===me},
-  boxInit:boxInit,boxTake:boxTake,boxLate:boxLate,scavDied:scavDied,
+  drop:gdrop,boxInit:boxInit,boxTake:boxTake,boxLate:boxLate,scavDied:scavDied,
   clock:function(){if(BHOST&&R&&R.mpAll&&R.detT0!=null)out({t:'ck',id:me,el:Math.round(performance.now()-R.detT0)})},
   /* 멀티에서 아직 방장의 내용물을 못 받은 일반 상자 */
   boxWait:function(c){return !BHOST&&!c.bk&&bplain(c)},
@@ -10176,7 +10203,7 @@ var TURN=[
 ];
 var ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}].concat(TURN)};
 var HAS_TURN=TURN.some(function(x){return /^turns?:/.test([].concat(x.urls)[0])});
-var MAXP_DEF=6,TTL=12*36e5,GAME_T={w:1,z:1,zf:1,zm:1,zd:1,za:1,cc:1,cy:1,cz:1,co:1,cl:1,s:1,b:1,hit:1,mel:1,die:1,ext:1,gone:1,cs:1,cq:1,cd:1,cn:1,cp:1,ca:1,ck:1,rv:1,hl:1};
+var MAXP_DEF=6,TTL=12*36e5,GAME_T={w:1,z:1,zf:1,zm:1,zd:1,za:1,cc:1,cy:1,cz:1,co:1,cl:1,s:1,b:1,hit:1,mel:1,die:1,ext:1,gone:1,cs:1,cq:1,cd:1,cn:1,cp:1,ca:1,ck:1,rv:1,hl:1,cg:1,ch:1};
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 var IV=null,SENT={},SENTT={};
