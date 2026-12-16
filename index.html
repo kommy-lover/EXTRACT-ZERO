@@ -26,7 +26,7 @@ window.addEventListener('unhandledrejection',function(e){show('promise: '+(e.rea
 .slotstrip span.thr{border-color:#e8583f;color:#ffb09a;margin-left:8px}
 .slotstrip span.mine{border-color:#e8a33a;color:#f2c880}
 </style></head><body>
-<title>Extract Zero v261</title>
+<title>Extract Zero v264</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>[hidden]{display:none!important}
 .zoomrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px;border:1px solid var(--line);background:var(--panel2)}
@@ -5162,15 +5162,60 @@ function stampPrints(dt){
     prints.push({x:P.x,y:P.y,a:Math.atan2(P.y-P.lpy,P.x-P.lpx),t:R.clock,life:k===2?25:k===0?4:12,k:k,own:'p',s:(prints.length&1)?1:-1});
     P.lpx=P.x;P.lpy=P.y;
   }
+}
+/* 스캐브 발자국(모든 맵 공통): 40px마다 한 발씩 좌우 번갈아.
+   h=들린 시각(시야 밖 표시용) · q=소리로만 잠깐 보이는 자국(눈밭이 아닌 곳, 얼음 위) */
+var SND_PRINT_T=3.2;
+function addScavPrint(s,x,y,a,side,heard){
+  var ground=R.map.snow&&!onIce(x,y);
+  if(!ground&&!heard)return;
+  var fp={x:x,y:y,a:a,t:R.clock,life:ground?(s.spd>110?16:12):SND_PRINT_T,k:1,own:'s',s:side,q:!ground,h:heard?R.clock:null};
+  prints.push(fp);s.lfp=fp;
+}
+/* 총성: 방금 찍힌 발자국이 바로 곁에 있으면 그걸 다시 보여주고, 없으면 한 발만 */
+function shotPrint(s,x,y){
+  var f=s.lfp;
+  if(f&&R.clock-f.t<=f.life&&dist(x,y,f.x,f.y)<40){f.h=R.clock;if(f.q)f.t=R.clock;return}
+  addScavPrint(s,x,y,s.ang,0,true);
+}
+function stampScavPrints(dt){
   for(var i=0;i<scavs.length;i++){var s=scavs[i];if(s.dead)continue;
     if(s.lpx===undefined){s.lpx=s.x;s.lpy=s.y;continue}
-    if(dist(s.x,s.y,s.lpx,s.lpy)>=40){
-      if(dist(s.x,s.y,P.x,P.y)<1400&&!onIce(s.x,s.y))prints.push({x:s.x,y:s.y,a:Math.atan2(s.y-s.lpy,s.x-s.lpx),t:R.clock,life:s.spd>110?16:12,k:1,own:'s',s:(prints.length&1)?1:-1});
+    var d=dist(s.x,s.y,s.lpx,s.lpy);
+    if(d>=40){
+      if(d<160&&dist(s.x,s.y,P.x,P.y)<1400){
+        var rad=s.spd>110?420:s.spd>60?260:150;s.ft=s.ft===1?-1:1;
+        addScavPrint(s,s.x,s.y,Math.atan2(s.y-s.lpy,s.x-s.lpx),s.ft,sameFl(s.x,P.x)&&dist(s.x,s.y,P.x,P.y)<rad);
+      }
       s.lpx=s.x;s.lpy=s.y;
     }
   }
+  if(R.mpAll&&window.MPG)stampFoePrints();
   R.pc=(R.pc||0)-dt;
   if(R.pc<=0){R.pc=1;prints=prints.filter(function(p){return R.clock-p.t<=p.life});if(prints.length>700)prints=prints.slice(prints.length-700)}
+}
+/* 멀티 적 플레이어 발자국: 스캐브와 같은 모양. 살금걸음(C) 중이면 남기지 않는다. 팀원은 제외 */
+function stampFoePrints(){
+  var l=MPG.list();
+  for(var i=0;i<l.length;i++){var r=l[i];
+    if(!r||!r.seen||r.dead||r.gone||r.drop||MPG.mateId(r.id))continue;
+    if(r.lpx===undefined||r.sn||r.dn){r.lpx=r.x;r.lpy=r.y;continue}
+    var d=dist(r.x,r.y,r.lpx,r.lpy);
+    if(d<40)continue;
+    if(d<160&&dist(r.x,r.y,P.x,P.y)<1400){
+      r.ft=r.ft===1?-1:1;
+      addScavPrint({spd:r.v||0},r.x,r.y,Math.atan2(r.y-r.lpy,r.x-r.lpx),r.ft,sameFl(r.x,P.x)&&dist(r.x,r.y,P.x,P.y)<(r.nz||170));
+    }
+    r.lpx=r.x;r.lpy=r.y;
+  }
+}
+/* 설원·소리 발자국이 함께 쓰는 모양 */
+function drawPrint(fp,fa){
+  ctx.save();ctx.translate(fp.x+Math.cos(fp.a+Math.PI/2)*5*fp.s,fp.y+Math.sin(fp.a+Math.PI/2)*5*fp.s);ctx.rotate(fp.a);
+  ctx.beginPath();ctx.ellipse(0,0,fp.k===2?6.5:fp.own==='s'?6:5,fp.k===2?3.6:fp.own==='s'?3.8:3,0,0,TAU);
+  if(fp.own==='s'){ctx.globalAlpha=fa;ctx.strokeStyle='rgba(20,14,0,.8)';ctx.lineWidth=1.6;ctx.stroke();ctx.fillStyle='#eeb424';ctx.fill()}
+  else{ctx.fillStyle='rgba(32,58,82,'+fa+')';ctx.fill()}
+  ctx.restore();
 }
 /* ============ 투척류 (Q 투척 / Z 종류 선택) ============ */
 var thrown=[],thrZ=[],covW=[],drones=[],clusQ=[],scouts=[],cdrones=[];
@@ -6360,8 +6405,7 @@ function scavMove(s,tx,ty,speed,dt){
 }
 /* 플레이어 화면 안(가장자리 여유 포함)에 있는가 */
 function onScreen(x,y,m){return Math.abs(x-cam.x)<CW/BASE/2-m&&Math.abs(y-cam.y)<CH/BASE/2-m}
-var GHOST_LIFE=1.6;
-function scavSound(s,x,y,rad,vol){sndFx(x,y,rad,s.ang,'s');if(sameFl(x,P.x)&&dist(x,y,P.x,P.y)<rad){s.sndT=1.6;s.sndX=x;s.sndY=y;s.sndV=vol;ghosts.push({x:x,y:y,a:s.ang,t:0,len:WEAP[s.w.id].len,v:vol});if(ghosts.length>60)ghosts.shift()}}
+function scavSound(s,x,y,rad,vol){sndFx(x,y,rad,s.ang,'s');if(sameFl(x,P.x)&&dist(x,y,P.x,P.y)<rad){s.sndT=1.6;s.sndX=x;s.sndY=y;s.sndV=vol;if(vol>=1)shotPrint(s,x,y)}}
 function scavShoot(s,d,dist2){
   if(s.relT>0)return;
   if(s.w.mag.n<=0){if(s.ammo>0)s.relT=d.reload*(d.shell?7:1)+.5;else s.melee=true;return}
@@ -6995,6 +7039,7 @@ function update(dt){
   if(R.lake){if(!P.downed)speed*=coldSpeed()*(P.wet?.45:1)*(R.aval?avalSlow():1);P.spd=moving?speed:0;snowMove(mx,my,speed,moving,dt)}
   else if(moving)moveEnt(P,mx*speed*dt,my*speed*dt);
   if(R.map.snow)stampPrints(dt);
+  stampScavPrints(dt);
   P.noise=(!moving?40:P.sprint?380:P.sneak?70:170)*R.bz;if(R.fac&&P.onBelt)P.noise*=.5;
   if(SET.rng.snd&&moving&&!P.downed){sndFx(P.x,P.y,P.noise,P.ang,'a')}
   var camLd=.12+.23*clamp(((P.scopeM||1)-1)/.9,0,1);
@@ -7117,7 +7162,6 @@ function update(dt){
   /* bullets */
   updBullets(dt);
   for(i=parts.length-1;i>=0;i--){var p=parts[i];p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.t>p.life)parts.splice(i,1)}
-  for(i=ghosts.length-1;i>=0;i--){ghosts[i].t+=dt;if(ghosts[i].t>GHOST_LIFE)ghosts.splice(i,1)}
   for(i=floaters.length-1;i>=0;i--){var f=floaters[i];f.t+=dt;f.y-=26*dt;if(f.t>1.1)floaters.splice(i,1)}
   if(R.snd)for(i=R.snd.length-1;i>=0;i--){R.snd[i].t+=dt;if(R.snd[i].t>SND_FX_T)R.snd.splice(i,1)}
   shake=Math.max(0,shake-dt*14);
@@ -7340,11 +7384,8 @@ function render(){
   /* footprints (snow) */
   for(i=0;i<prints.length;i++){var fp=prints[i],fage=R.clock-fp.t;if(fage>fp.life)continue;
     if(fp.x<vx-20||fp.x>vx+vw+20||fp.y<vy-20||fp.y>vy+vh+20)continue;
-    if(fp.own==='s'&&!canSee(fp.x,fp.y))continue;
-    var fa=clamp(1-fage/fp.life,0,1)*(fp.k===2?.95:fp.k===0?.45:.7);
-    ctx.save();ctx.translate(fp.x+Math.cos(fp.a+Math.PI/2)*4*fp.s,fp.y+Math.sin(fp.a+Math.PI/2)*4*fp.s);ctx.rotate(fp.a);
-    ctx.fillStyle=fp.own==='p'?'rgba(32,58,82,'+fa+')':'rgba(110,40,32,'+fa+')';
-    ctx.beginPath();ctx.ellipse(0,0,fp.k===2?6.5:5,fp.k===2?3.6:3,0,0,TAU);ctx.fill();ctx.restore();
+    if(fp.own==='s'&&(fp.q||!canSee(fp.x,fp.y)))continue;
+    drawPrint(fp,clamp(1-fage/fp.life,0,1)*(fp.own==='s'?.95:fp.k===2?.95:fp.k===0?.45:.7));
   }
   /* alarm panels */
   for(i=0;i<alarms.length;i++){var am=alarms[i];if(am.x<vx-40||am.x>vx+vw+40||am.y<vy-40||am.y>vy+vh+40)continue;if(!canSee(am.x,am.y))continue;
@@ -7461,11 +7502,10 @@ function render(){
   if(R.barr&&R.barr.length)drawBarrUp(now);
   drawSeenConts(now,vx,vy,vw,vh);drawScoutDet(now,vx,vy,vw,vh);if(R.sh)drawBuried(now);
   drawRanges(vx,vy,vw,vh);
-  /* 소리 잔상: 보이지 않는 곳에서 난 스캐브 소리는 노란 잔상으로 남는다 */
-  for(i=0;i<ghosts.length;i++){var gh=ghosts[i];
-    if(canSee(gh.x,gh.y))continue;
-    ctx.globalAlpha=clamp(1-gh.t/GHOST_LIFE,0,1)*(gh.v>=1?.85:.6);
-    drawHuman(gh.x,gh.y,gh.a,'#f5c542','#ffe08a',gh.len,0,false,'ghost');
+  /* 소리 흔적: 시야 밖에서 들린 스캐브 발자국 */
+  for(i=0;i<prints.length;i++){var sp=prints[i];if(sp.own!=='s'||sp.h==null)continue;
+    var sa=R.clock-sp.h;if(sa>SND_PRINT_T||canSee(sp.x,sp.y))continue;
+    drawPrint(sp,clamp((1-sa/SND_PRINT_T)*1.4,0,1));
   }
   ctx.globalAlpha=1;
   /* floaters */
