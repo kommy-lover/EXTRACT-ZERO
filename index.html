@@ -26,7 +26,7 @@ window.addEventListener('unhandledrejection',function(e){show('promise: '+(e.rea
 .slotstrip span.thr{border-color:#e8583f;color:#ffb09a;margin-left:8px}
 .slotstrip span.mine{border-color:#e8a33a;color:#f2c880}
 </style></head><body>
-<title>Extract Zero v257 · 투척물 공유</title>
+<title>Extract Zero v259 · 섬광 색 선택</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>[hidden]{display:none!important}
 .zoomrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px;border:1px solid var(--line);background:var(--panel2)}
@@ -1964,8 +1964,8 @@ function genItem(r,inCrate){
 var AC=null,noiseBuf=null;
 /* ===== 설정(소리 3종 분리 · 사거리 표시 5종) — SAVE.set 에 저장 ===== */
 var SET=(function(){
-  var o={snd:{all:1,gun:1,fx:1,gv:100,fv:100},rng:{me:0,foe:0,knife:0,foeM:0,noise:0,snd:0}},sv=SAVE.set;
-  if(sv&&typeof sv==='object')['snd','rng'].forEach(function(g){if(sv[g]&&typeof sv[g]==='object')Object.keys(o[g]).forEach(function(k){if(typeof sv[g][k]==='number')o[g][k]=sv[g][k]})});
+  var o={snd:{all:1,gun:1,fx:1,gv:100,fv:100},rng:{me:0,foe:0,knife:0,foeM:0,noise:0,snd:0},scr:{dark:0}},sv=SAVE.set;
+  if(sv&&typeof sv==='object')['snd','rng','scr'].forEach(function(g){if(sv[g]&&typeof sv[g]==='object')Object.keys(o[g]).forEach(function(k){if(typeof sv[g][k]==='number')o[g][k]=sv[g][k]})});
   return o;
 })();
 function saveSet(){SAVE.set=SET;persist()}
@@ -2376,8 +2376,22 @@ function foeHurt(by,pd,x,y,label){
 }
 function flashMe(t,x,y,by){
   if(state!=='raid'||R.spec||mpRel(by)==='mate')return;
-  var dp=dist(x,y,P.x,P.y);if(dp<t.r+40&&los(x,y,P.x,P.y)){P.flashT=Math.max(P.flashT||0,clamp(2.4-dp/t.r*1.4,.8,2.4));toast('섬광탄에 눈이 멀었습니다','#e8a33a')}
+  var dp=dist(x,y,P.x,P.y);if(dp>=t.r+40||!los(x,y,P.x,P.y))return;
+  if(mpRel(by)==='foe'){ /* v258: 적의 섬광은 완전히 안 보이다가 서서히 돌아온다. 완전 암전 시간은 스캐브 기절 시간과 같은 거리 비례 */
+    P.blindT=Math.max(P.blindT||0,t.stun*(1-.5*Math.min(1,dp/t.r))+BLIND_FADE);blindDraw()}
+  else P.flashT=Math.max(P.flashT||0,clamp(2.4-dp/t.r*1.4,.8,2.4));
+  toast('섬광탄에 눈이 멀었습니다','#e8a33a');
 }
+var BLIND_FADE=1.6;
+function flashRGB(){return SET.scr.dark?'0,0,0':'255,255,255'}
+function blindA(){return P&&P.blindT>0?Math.min(1,P.blindT/BLIND_FADE):0}
+/* HUD·미니맵까지 덮는 흰 막. 터치 조작은 그대로 통과하고, 일시정지·관전·결과 화면에서는 걷는다 */
+function blindDraw(){
+  var el=document.getElementById('xzBlind'),a=state==='raid'&&R&&!R.spec&&!paused?blindA():0;
+  if(!el){if(!a)return;el=document.createElement('div');el.id='xzBlind';el.style.cssText='position:absolute;inset:0;z-index:9;pointer-events:none';document.getElementById('stage').appendChild(el)}
+  el.style.background='rgb('+flashRGB()+')';el.style.opacity=a;el.style.display=a?'':'none';
+}
+setInterval(blindDraw,33);
 function zoneAdd(z){
   if(thrZ.some(function(q){return q.id===z.id&&q.t<1&&dist(q.x,q.y,z.x,z.y)<12}))return;
   thrZ.push(z);
@@ -5367,8 +5381,9 @@ function updThrow(dt,spec){ /* spec=관전: 화면에 보이는 것만 진행 */
     if(thrCdT>0)thrCdT-=dt;
     updDrones(dt);updScouts(dt);updCombat(dt);
     if(P.flashT>0)P.flashT-=dt;
+    if(P.blindT>0)P.blindT-=dt;
     if(P.frostT>0)P.frostT-=dt;
-  }else P.flashT=P.frostT=0;
+  }else P.flashT=P.frostT=P.blindT=0;
   for(i=thrown.length-1;i>=0;i--){var g=thrown[i];g.t+=dt;var k=clamp(g.t/g.dur,0,1);
     if(g.pts&&g.pts.length>4){var tp=thrPathAt(g.pts,g.len,g.len*k);g.x=tp[0];g.y=tp[1];g.h=Math.sin(tp[3]*Math.PI)*(tp[2]?10:26);if(tp[2]>g.seg){g.seg=tp[2];spark(g.x,g.y,'#c9c2a8',4);sfxTick(700,.05,.05,'square')}}
     else{g.x=g.sx+(g.tx-g.sx)*k;g.y=g.sy+(g.ty-g.sy)*k}
@@ -7467,7 +7482,7 @@ function render(){
     ctx.save();ctx.setLineDash([]);ctx.fillStyle='rgba(10,16,20,.78)';ctx.fillRect(bx,by,132,34);
     ctx.font='700 12px "Noto Sans KR",sans-serif';ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillStyle=tc;ctx.fillText('체온 '+Math.ceil(P.temp)+'%'+(P.wet?' · 물속':''),bx+8,by+15);
     ctx.fillStyle='#22303a';ctx.fillRect(bx+8,by+22,116,6);ctx.fillStyle=tc;ctx.fillRect(bx+8,by+22,116*P.temp/100,6);ctx.restore()}
-  if(P.flashT>0){ctx.fillStyle='rgba(255,255,255,'+Math.min(1,P.flashT*1.2)*.95+')';ctx.fillRect(0,0,CW,CH)}
+  var wa=Math.max(P.flashT>0?Math.min(1,P.flashT*1.2)*.95:0,blindA());if(wa>0){ctx.fillStyle='rgba('+flashRGB()+','+wa+')';ctx.fillRect(0,0,CW,CH)}
   /* v159: 피격 붉은 화면 가장자리 + 체력 30% 이하 맥동 */
   if(!R.spec&&P.hp>0){var lowK=P.hp<P.maxhp*.3?(1-P.hp/(P.maxhp*.3)):0,pul=lowK>0?lowK*(.18+.14*Math.sin(now*(5+4*lowK))):0,vk=Math.max(P.dmgFx||0,0)*.55+pul;
     if(vk>.01){var vg=ctx.createRadialGradient(CW/2,CH/2,Math.min(CW,CH)*.32,CW/2,CH/2,Math.max(CW,CH)*.75);vg.addColorStop(0,'rgba(150,10,10,0)');vg.addColorStop(1,'rgba(170,16,12,'+Math.min(.8,vk)+')');ctx.fillStyle=vg;ctx.fillRect(0,0,CW,CH)}}
@@ -8481,6 +8496,7 @@ function renderSettings(){
   h+=setRow('rng','foeM','적 근접 공격 범위','근접 전용·탄이 떨어진 적의 타격 반경(36)을 표시');
   h+=setRow('rng','noise','내 소음 반경','지금 내 행동(걷기·달리기·살금걸음)이 적에게 들리는 거리를 표시');
   h+=setRow('rng','snd','소리 인식 거리 (원)','소리가 날 때마다 그 소리가 들리는 거리를 0.3초간 원으로 표시 (걷기 등 지속되는 소리는 깜빡이지 않고 계속 표시) (청록=내 소리 · 주황=스캐브가 듣는 거리 · 노랑=내가 듣는 스캐브 소리)');
+  h+='<div class="setsec">섬광 색 (섬광탄에 맞았을 때 내 화면)</div><div class="btns">'+[[0,'흰색'],[1,'검은색']].map(function(x){return '<button type="button" class="btn'+(SET.scr.dark===x[0]?' primary':'')+'" data-fc="'+x[0]+'" aria-pressed="'+(SET.scr.dark===x[0])+'">'+x[1]+'</button>'}).join('')+'</div>';
   h+='<div class="setsec">화면</div><div class="btns"><button class="btn" id="setShader" type="button"'+(SFX.ok?'':' disabled')+'>'+(!SFX.ok?'쉐이더 사용 불가 (WebGL 차단)':SFX.on?'✨ 쉐이더 켜짐 · 누르면 끄기':'쉐이더 꺼짐 · 누르면 켜기')+'</button><button class="btn" id="setAuto" type="button">'+(GFX.auto?'자동 화질(60fps 유지) 켜짐 · 누르면 끄기':'자동 화질 꺼짐 · 누르면 켜기')+'</button>'+(GFX.auto?'':'<button class="btn" id="setQ" type="button">화질 고정 '+GFX.q+'/'+GFX.max+' · 누르면 변경</button>')+'<button class="btn" id="setGtex" type="button">'+(GTEX&&!GFX.flat?'바닥 질감 켜짐 · 누르면 끄기':GFX.flat?'바닥 질감 꺼짐 (입체 효과 꺼짐과 연동)':'바닥 질감 꺼짐 · 누르면 켜기')+'</button><button class="btn" id="setFlat" type="button">'+(GFX.flat?'입체 효과 꺼짐 · 누르면 켜기':'입체 효과 켜짐 · 누르면 끄기')+'</button></div>';
   h+='<div class="setsec">도움말</div><div class="btns"><button class="btn" id="setTut" type="button">튜토리얼 다시 보기</button><button class="btn" id="setTutMap" type="button">🎯 연습 맵 열기</button></div>';
   h+='<div class="btns" style="margin-top:14px"><button class="btn primary" id="setClose" type="button">닫기</button></div>';
@@ -8498,6 +8514,7 @@ $('settings').addEventListener('click',function(e){
   if(t.id==='setShader'){SFX.toggle();renderSettings();return}
   if(t.id==='setTut'){closeSettings();if(state==='menu')tutStart();else toast('튜토리얼은 메인 화면에서 볼 수 있습니다');return}
   if(t.id==='setTutMap'){closeSettings();if(state==='menu')startTutorialRaid();else toast('연습 맵은 메인 화면에서 열 수 있습니다');return}
+  if(t.dataset.fc){SET.scr.dark=+t.dataset.fc;saveSet();renderSettings();return}
   if(t.dataset.sg){var g=t.dataset.sg,k=t.dataset.sk;SET[g][k]=SET[g][k]?0:1;saveSet();renderSettings()}
 });
 $('settings').addEventListener('input',function(e){
