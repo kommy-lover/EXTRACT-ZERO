@@ -3306,7 +3306,7 @@ function buildLab(){
 }
 /* ===== v271: 실험체 격리 수조 — 발전기 옆 수조에 잠들어 있다가 그 발전기를 켜면 깨진다.
    v272: 실험체는 근접 전용. 부끄부끄처럼 쳐다보면 멈추고, 안 볼 때만 빠르게 다가온다 ===== */
-var SUBJ_FAST=250,SUBJ_VIEW=.87; /* 조준 방향 좌우 약 50도 안이면 '보는 중' */
+var SUBJ_FAST=250,SUBJ_VIEW=.87,SUBJ_CREEP=30; /* v283: 쳐다보는 동안에도 초당 SUBJ_CREEP px 로 조금씩 기어 온다 */ /* 조준 방향 좌우 약 50도 안이면 '보는 중' */
 function subjSeenBy(s,q){return dist(s.x,s.y,q.x,q.y)<VIS_R&&angDiff(Math.atan2(s.y-q.y,s.x-q.x),q.ang)<SUBJ_VIEW&&los(q.x,q.y,s.x,s.y)}
 /* 누구든(멀티는 살아 있는 모든 플레이어) 쳐다보고 있으면 true. 내 화면은 어둠·연막까지 따진다 */
 function subjWatched(s){
@@ -6764,6 +6764,7 @@ function updScav(s,dt){
     var W0=(R.mpAll&&s.sk!=null&&window.MPG)?MPG.zTarget(s):P,wd0=dist(s.x,s.y,W0.x,W0.y);
     if(subjWatched(s)){ /* 굳은 채로 있되, 손 닿는 거리까지 다가오면 때린다 */
       s.spd=0;s.aimT=0;s.exposed=false;if(s.hpShow>0)s.hpShow-=dt;if(s.flash>0)s.flash-=dt;if(s.sndT>0)s.sndT-=dt;if(s.meleeT>0)s.meleeT-=dt;
+      if(wd0>MEL_STAND&&wd0<700){s.ang=angToward(s.ang,Math.atan2(W0.y-s.y,W0.x-s.x),dt*4);scavGo(s,W0.x,W0.y,SUBJ_CREEP,dt)} /* 천천히 기어 오기 */
       if(wd0<MEL_R&&!(s.meleeT>0)&&los(s.x,s.y,W0.x,W0.y)){s.meleeT=.8;var an0=Math.atan2(s.y-W0.y,s.x-W0.x);if(W0===P){P.scavHitT=R.clock;hurtPlayer(s.mdmg,2,an0,true)}else if(W0.rid)MPG.zMelee(W0.rid,s.mdmg,an0)}
       return;
     }
@@ -10213,10 +10214,13 @@ function zStep(s,dt){
   if(!s.wasF){s.wasF=true;s.ex=s.ey=0;zBase(s)}else zFlush(s);
   if(s.hpShow>0)s.hpShow-=dt;if(s.flash>0)s.flash-=dt;if(s.sndT>0)s.sndT-=dt;
   if(s.cage&&s.cage.locked){s.spd=0;return}
-  if(s.subj&&s.stunT<=0&&subjWatched(s)){s.spd=0;return}
   if(s.stunT>0){s.stunT=Math.max(0,s.stunT-dt);s.bs=s.stunT}if(s.burn>0){s.burn=Math.max(0,s.burn-dt);s.bb=s.burn}if(s.frostT>0){s.frostT=Math.max(0,s.frostT-dt);s.bf=s.frostT}
   var slow=s.frostT>0?.28:1,md=dt*slow;
-  if(s.stunT>0)s.spd=0;
+  if(s.subj&&s.stunT<=0&&subjWatched(s)){ /* v284: 쳐다보는 중에도 대표와 같게 천천히 기어 온다 */
+    var wt=s.tid?zWho(s.tid):null;if(!wt&&state==='raid'&&R&&!R.spec&&!P.downed)wt=P;
+    var wdd=wt?dist(s.x,s.y,wt.x,wt.y):1e9;
+    if(wt&&wdd>MEL_STAND&&wdd<700){s.ang=angToward(s.ang,Math.atan2(wt.y-s.y,wt.x-s.x),md*4);scavGo(s,wt.x,wt.y,SUBJ_CREEP,md)}else s.spd=0;
+  }else if(s.stunT>0)s.spd=0;
   else if(s.state==='combat'){
     var t=s.fk!=null?SC[s.fk]:s.tid?zWho(s.tid):null;if(t&&t.dead)t=null;var see=t&&los(s.x,s.y,t.x,t.y),g=see?t:s.lastKnown;
     if(g){
