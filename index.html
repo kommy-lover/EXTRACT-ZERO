@@ -27,7 +27,7 @@ window.addEventListener('unhandledrejection',function(e){show('promise: '+(e.rea
 .slotstrip span.thr{border-color:#e8583f;color:#ffb09a;margin-left:8px}
 .slotstrip span.mine{border-color:#e8a33a;color:#f2c880}
 </style></head><body>
-<title>Extract Zero v275</title>
+<title>Extract Zero v280</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>[hidden]{display:none!important}
 .zoomrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px;border:1px solid var(--line);background:var(--panel2)}
@@ -1406,8 +1406,8 @@ var CAL={
   /* v78: 40mm 유탄 — 맞은 곳(벽·적·조준 지점)에서 폭발 · 반경 피해 + 벽 철거 · 상점 전용 */
   g40:{name:'40mm 유탄',dmg:45,step:17.5,pel:1,rv:5,gl:1,sp:1,note:'폭발'}
 };
-var AMMO_PRICE_MULT=17.5; /* 모든 탄약 가격 배율 (탄 1발 가치 = 등급별 기본값 × 탄종 배율 rv × 이 값). 17.5 → 6급 rv1 탄 가치 5,600 · 상점가 7,000 */
-var ROUND_VAL=[0,6,14,32,70,150,320].map(function(v){return v*AMMO_PRICE_MULT});
+var AMMO_PRICE_MULT=19.25; /* 모든 탄약 가격 배율 (탄 1발 가치 = 등급별 기본값 × 탄종 배율 rv × 이 값). 19.25 → 3급 rv1 탄 가치 616 · 6급 rv1 탄 가치 2,079 */
+var ROUND_VAL=[0,14,21,32,48,72,108].map(function(v){return v*AMMO_PRICE_MULT}); /* 등급 간 약 1.5배 (3급 기준 고정) */
 var WEAP={
   slingshot:{name:'새총',short:'새총',cal:'c22',mag:1,delay:.3,auto:false,spread:.008,rec:.006,reload:.5,speed:760,mul:.48,rar:1,range:360,noise:100,val:300,len:17,sec:true,free:true,ignoreArmor:true,snd:[3000,.035]},
   ar:{name:'AR-5 돌격소총',short:'AR',cal:'c556',mag:30,delay:.092,auto:true,spread:.032,rec:.0055,reload:2.2,speed:1100,mul:1,rar:3,range:1100,noise:950,val:9000,len:26},
@@ -1523,6 +1523,8 @@ var WEAP={
   ripp1:{name:'RP-9 보급형 RIP 권총',short:'RP-9',cal:'c9r',mag:10,delay:.16,auto:false,spread:.035,rec:.02,reload:1.6,speed:880,mul:.95,rar:1,range:520,noise:650,val:1800,len:13,sec:true,snd:[1900,.07]},
   ripp2:{name:'RM-45 중고 RIP 권총',short:'RM-45',cal:'c45r',mag:7,delay:.22,auto:false,spread:.028,rec:.024,reload:1.8,speed:900,mul:1.05,rar:2,range:600,noise:780,val:3800,len:14,sec:true,snd:[1500,.1]}
 };
+/* v279: 총 가격 +10% (무료 총 제외) */
+for(var wid in WEAP){if(!WEAP[wid].free)WEAP[wid].val=Math.round(WEAP[wid].val*1.1/100)*100}
 var MEDS={
   bandage:{name:'붕대',hp:20,t:1.6,rar:1,stack:4,val:700},
   ifak:{name:'IFAK 구급 키트',hp:45,t:3,rar:3,stack:3,val:3800},
@@ -1686,7 +1688,7 @@ function stashWarn(){
 }
 var QTY={g40:[0,2,4,6,9,12,18],c556:[0,30,60,90,120,180,240],c762:[0,20,40,60,100,140],g12:[0,8,16,24,32,48],a50:[0,14,28,42,56],c9:[0,30,60,90,120,180,240],c45:[0,25,50,75,100,150],c545:[0,30,60,90,120,180,240]};
 /* v103: 유탄은 3종(표준·고폭·열압력 = 내부 등급 2·4·6)으로 통일. 1발 가격은 고정값(GL_PRICE), 출격 수량 단계도 소량 */
-var GL_GR={2:'표준',4:'고폭',6:'열압력'},GL_PRICE={2:6000,4:18000,6:40000};
+var GL_GR={2:'표준',4:'고폭',6:'열압력'},GL_PRICE={2:6600,4:9900,6:14850};
 function glC(c){return c<=2?2:c<=4?4:6}
 function isGL(cal){return !!(CAL[cal]&&CAL[cal].gl)}
 function normAmmo(it){if(it&&it.k==='ammo'&&isGL(it.cal))it.c=glC(it.c);if(it&&it.k==='weapon'&&it.w&&WEAP[it.w.id]&&isGL(WEAP[it.w.id].cal))it.w.mag.cls=glC(it.w.mag.cls);return it}
@@ -2515,8 +2517,9 @@ function mpWorld(o){
   if(o.k==='vlt'){if(B&&B.vault&&B.vault.vlt){useVault(B.vault,true);buildMiniStatic()}return}
   if(o.k==='wave'){if(B&&o.n>B.wave){B.wave=o.n;B.wt=18;toast('경찰 증원 '+B.wave+'/'+B.maxW+' · 외곽에서 정예 스캐브 접근','#e0533f')}return}
   if(o.k==='tank'){releaseTanks(o.i);return}
-  if(o.k==='tur'){var tc=R.tur&&R.tur.ctl[o.i];if(tc&&!tc.on)useTurretCtl(tc,true);return}
-  if(o.k==='alt'){var a=R.alt&&R.alt[o.i];if(a&&!a.on)useAlt(a,true);return}
+  if(o.k==='tur'){var tc=R.tur&&R.tur.ctl[o.i];if(tc)useTurretCtl(tc,true,o.id);return}
+  if(o.k==='alm'){triggerAlarm(+o.x||0,+o.y||0,String(o.why||'경보').slice(0,40),true);return}
+    if(o.k==='alt'){var a=R.alt&&R.alt[o.i];if(a&&!a.on)useAlt(a,true);return}
   if(o.k==='gd'){for(var j=0;j<scavs.length;j++){var g=scavs[j];if(g.sk===o.sk&&g.guardian&&!g.dead){g.dead=true;if(decals.length<90)decals.push({x:g.x,y:g.y,r:18});spark(g.x,g.y,'#a566e0',14);altCheck(g.altRef)}}}
 }
 /* 감방 문 개방 + 갇힌 죄수 석방(가까운 경비를 향해 돌진) */
@@ -2678,7 +2681,7 @@ function useVault(c,remote){
   if(window.MPG)MPG.boxLate('late:vault',c);
   toast('금고 개방! 경보 발령 · 은행 셔터 봉쇄 '+SHUT_T+'초 · 외곽에서 정예 증원이 옵니다','#e0533f');
   sfxTick(120,.5,.14,'sawtooth');sfxTick(880,.3,.1,'sawtooth');
-  triggerAlarm(c.x,c.y,'금고가 열렸습니다');
+  triggerAlarm(c.x,c.y,'금고가 열렸습니다',remote);
   bankShut();
 }
 function updBank(dt){
@@ -4972,25 +4975,37 @@ function buildTurrets(){
       var x=rnd(zx+220,zx+W/2-220),y=rnd(zy+220,zy+H/2-220);
       if(!free(x,y,34)||dist(x,y,sp.x,sp.y)<TUR_RANGE+260)continue; /* 시작 지점은 안전 */
       if(T.guns.some(function(g){return dist(g.x,g.y,x,y)<700}))continue;
-      T.guns.push({x:x,y:y,z:z,hack:false,a:rnd(0,TAU),base:rnd(0,TAU),w:(Math.random()<.5?-1:1)*rnd(.5,.8),aim:0,burst:0,fireT:0,pauseT:0,flash:0,tg:null});made++;
-      reserved.push({x:x,y:y,r:50});
-    }
-    if(!made)continue;
-    /* 제어함: 가능하면 포탑 사거리 밖. 자리가 없으면 조건을 푼다 */
-    for(tr=0;tr<900;tr++){
-      var bx=rnd(zx+200,zx+W/2-200),by=rnd(zy+200,zy+H/2-200);
-      if(!free(bx,by,26))continue;
-      if(tr<600&&T.guns.some(function(g){return dist(g.x,g.y,bx,by)<TUR_RANGE+40}))continue;
-      var o={trt:true,gen:true,z:z,name:'포탑 제어함 '+PORT_ZN[z],x:bx,y:by,w:28,h:34,items:[],tier:0,on:false};
-      conts.push(o);T.ctl.push(o);reserved.push({x:bx,y:by,r:70});break;
+      var gun={x:x,y:y,z:z,no:T.guns.length+1,hack:false,owner:null,a:rnd(0,TAU),base:rnd(0,TAU),w:(Math.random()<.5?-1:1)*rnd(.5,.8),aim:0,burst:0,fireT:0,pauseT:0,flash:0,tg:null};
+      /* 제어기: 포탑마다 1개. 가능하면 모든 포탑 사거리 밖, 자리가 없으면 조건을 푼다 */
+      var spot=null;
+      for(var k=0;k<1500&&!spot;k++){
+        var ang=rnd(0,TAU),rad=rnd(TUR_RANGE+40,k<700?800:1300),bx=x+Math.cos(ang)*rad,by=y+Math.sin(ang)*rad;
+        if(bx<150||bx>W-150||by<150||by>H-150||!free(bx,by,26))continue;
+        if(k<1100&&T.guns.some(function(g){return dist(g.x,g.y,bx,by)<TUR_RANGE+40}))continue;
+        spot={x:bx,y:by};
+      }
+      if(!spot)continue;
+      T.guns.push(gun);made++;reserved.push({x:x,y:y,r:50});
+      var o={trt:true,gen:true,no:gun.no,name:'포탑 제어기 '+gun.no,x:spot.x,y:spot.y,w:28,h:34,items:[],tier:0,on:false};
+      conts.push(o);T.ctl.push(o);reserved.push({x:spot.x,y:spot.y,r:70});
     }
   }
 }
-function useTurretCtl(c,remote){
-  if(c.on)return;
-  var T=R.tur,n=0;c.on=true;T.n++;
-  T.guns.forEach(function(g){if(g.z===c.z){g.hack=true;g.tg=null;g.aim=0;g.burst=0;g.pauseT=.6;n++}});
-  toast((remote?'다른 플레이어가 ':'')+c.name+' 해킹 완료 ('+T.n+'/'+T.ctl.length+') · 포탑 '+n+'대가 스캐브를 공격합니다','#4fd1c5');
+/* 아군(나·같은 팀·싱글)이 해킹한 포탑인가 */
+function turFriendly(owner){return !owner||!R.mpAll||!window.MPG||owner===MPG.myId()||MPG.same(owner,null)}
+/* v277: 적 팀이 해킹해 둔 제어기는 다시 해킹해 빼앗을 수 있다 */
+function turRehack(c,who){
+  if(!c||!c.trt||!c.on||!c.owner||!R.mpAll||!window.MPG)return false;
+  if(who==null)who=MPG.myId();
+  return c.owner!==who&&!MPG.same(c.owner,who);
+}
+function useTurretCtl(c,remote,by){
+  var who0=by||(R.mpAll&&window.MPG?MPG.myId():null);
+  if(c.on&&!turRehack(c,who0))return;
+  var re=c.on;
+  var T=R.tur,who=by||(R.mpAll&&window.MPG?MPG.myId():null);c.on=true;c.owner=who;if(!re)T.n++;
+  T.guns.forEach(function(g){if(g.no===c.no){g.hack=true;g.owner=who;g.tg=null;g.aim=0;g.burst=0;g.pauseT=.6}});
+  toast((remote?'다른 플레이어가 ':'')+c.name+(re?' 재해킹 · 소유권 이전':' 해킹 완료 ('+T.n+'/'+T.ctl.length+')')+' · '+c.no+'번 포탑이 '+(who?'적 플레이어와 ':'')+'스캐브를 공격합니다','#4fd1c5');
   sfxTick(660,.12,.08,'triangle');sfxTick(990,.14,.08,'triangle');
   if(!remote)mpEv({k:'tur',i:T.ctl.indexOf(c)});
 }
@@ -5000,13 +5015,20 @@ function turSees(g,t){
   if(thrZ.length&&d>0&&smokeCut(g.x,g.y,(t.x-g.x)/d,(t.y-g.y)/d,d)<d)return false;
   return true;
 }
+/* 해킹한 사람(owner)의 적 플레이어: 멀티에서만. 같은 팀·해킹한 본인은 쏘지 않는다 */
+function enemiesOf(owner){
+  var l=[];if(!owner||!R.mpAll||!window.MPG)return l;
+  MPG.alive().forEach(function(r){if(r.id!==owner&&!MPG.same(owner,r.id))l.push(r)});
+  if(state==='raid'&&!R.spec&&!P.downed&&owner!==MPG.myId()&&!MPG.same(owner,null))l.push(P);
+  return l;
+}
 function updTurrets(dt){
   var T=R.tur,i,j;
   var foes=[];
   if(state==='raid'&&!R.spec&&!P.downed)foes.push(P);
   if(R.mpAll&&window.MPG)MPG.alive().forEach(function(r){if(r.id!==R.spec)foes.push(r)});
   for(i=0;i<T.guns.length;i++){
-    var g=T.guns[i],list=g.hack?scavs:foes,best=null,bd=1e9;
+    var g=T.guns[i],list=g.hack?scavs.concat(enemiesOf(g.owner)):foes,best=null,bd=1e9;
     g.flash=Math.max(0,g.flash-dt);g.fireT-=dt;g.pauseT-=dt;
     for(j=0;j<list.length;j++){
       var t=list[j];
@@ -5029,7 +5051,7 @@ function updTurrets(dt){
     if(g.burst<=0){if(g.pauseT>0)continue;g.burst=TUR_BURST}
     g.burst--;g.fireT=TUR_DELAY;if(g.burst<=0)g.pauseT=TUR_PAUSE;
     var an=g.a+(Math.random()+Math.random()-1)*.06,sv=1100;
-    bullets.push({x:g.x+Math.cos(g.a)*22,y:g.y+Math.sin(g.a)*22,vx:Math.cos(an)*sv,vy:Math.sin(an)*sv,dmg:calDmg(WEAP.ar.cal,TUR_CLS)*(g.hack?1.3:.5),cls:TUR_CLS,dist:0,maxD:TUR_RANGE+80,rng:TUR_RANGE+80,src:g.hack?'t':'s',fall:.18});
+    bullets.push({x:g.x+Math.cos(g.a)*22,y:g.y+Math.sin(g.a)*22,vx:Math.cos(an)*sv,vy:Math.sin(an)*sv,dmg:calDmg(WEAP.ar.cal,TUR_CLS)*(g.hack?1.3:.5),cls:TUR_CLS,dist:0,maxD:TUR_RANGE+80,rng:TUR_RANGE+80,src:g.hack?'t':'s',owner:g.hack?g.owner:undefined,fall:.18});
     g.flash=.05;
     if(dist(g.x,g.y,P.x,P.y)<800)sfxTick(g.hack?300:240,.05,.05,'square');
   }
@@ -5047,7 +5069,7 @@ function drawTurrets(now,vx,vy,vw,vh){
   for(i=0;i<G.length;i++){
     var g=G[i];
     if(g.x+TUR_RANGE<vx||g.x-TUR_RANGE>vx+vw||g.y+TUR_RANGE<vy||g.y-TUR_RANGE>vy+vh)continue;
-    var col=g.hack?'79,209,197':g.tg?'224,83,63':'232,163,58';
+    var col=g.hack?(turFriendly(g.owner)?'79,209,197':'224,83,63'):g.tg?'224,83,63':'232,163,58';
     /* 감시 원뿔 (벽에 막힘) */
     ctx.fillStyle='rgba('+col+','+(g.tg?.16:.08)+')';ctx.beginPath();ctx.moveTo(g.x,g.y);
     for(var k=0;k<=10;k++){
@@ -5065,6 +5087,7 @@ function drawTurrets(now,vx,vy,vw,vh){
     ctx.fillStyle='rgb('+col+')';ctx.beginPath();ctx.arc(-1,0,3,0,TAU);ctx.fill();
     if(g.flash>0){ctx.fillStyle='#ffe9a0';ctx.beginPath();ctx.arc(25,0,5,0,TAU);ctx.fill()}
     ctx.restore();
+    ctx.font='700 11px "Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.fillStyle='rgb('+col+')';ctx.fillText('포탑 '+g.no,g.x,g.y-22);
   }
 }
 function drawTurretCtl(c,now){
@@ -5074,7 +5097,7 @@ function drawTurretCtl(c,now){
   ctx.fillStyle='#152520';ctx.fillRect(c.x-9,c.y-12,18,14);
   ctx.fillStyle=c.on?'rgba(79,209,197,'+(.6+.4*pl)+')':'rgba(224,83,63,'+(.4+.6*pl)+')';
   ctx.beginPath();ctx.arc(c.x,c.y+9,3.5,0,TAU);ctx.fill();
-  ctx.font='700 11px "Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.fillStyle=c.on?'#8fe0d8':'#e8a33a';ctx.fillText(c.name,c.x,c.y-23);
+  ctx.font='700 11px "Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.fillStyle=c.on?(turFriendly(c.owner)?'#8fe0d8':'#ff8a7a'):'#e8a33a';ctx.fillText(c.name,c.x,c.y-23);
 }
 /* ============ 맵 기믹: 설원(발자국·눈보라) / 보안시설(카드키·경보) ============ */
 function inVault(x,y,m){for(var i=0;i<blds.length;i++){var b=blds[i];if(b.vault&&x>b.x-m&&x<b.x+b.w+m&&y>b.y-m&&y<b.y+b.h+m)return true}return false}
@@ -5133,10 +5156,13 @@ function openLock(c,why){
   unlockDoor(c.rect,c);conts=conts.filter(function(x){return x!==c});
   toast(LN(c.vid)+' 개방'+(why?' · '+why:''),'#4fd1c5');sfxTick(660,.12,.08,'triangle');sfxTick(990,.14,.08,'triangle');if(!$('inv').hidden)renderInv();
 }
-function triggerAlarm(x,y,why){
+function triggerAlarm(x,y,why,remote){
+  if(!remote&&mpOn())mpEv({k:'alm',x:Math.round(x),y:Math.round(y),why:String(why||'')});
+  if(remote){for(var ai=0;ai<alarms.length;ai++){var pa=alarms[ai];if(pa&&Math.abs(pa.x-x)<40&&Math.abs(pa.y-y)<40)pa.used=true}}
   var al=R.alarm;al.t=90;al.x=x;al.y=y;
   toast('경보 발령! '+why+' · 90초간 스캐브가 이 지점으로 집결합니다','#e0533f');sfxTick(880,.3,.1,'sawtooth');
   for(var i=0;i<scavs.length;i++){var s=scavs[i];if(s.dead||s.state==='combat')continue;
+    if(R.mpAll&&window.MPG&&MPG.zFollow&&MPG.zFollow(s))continue;
     var tx=x+rnd(-120,120),ty=y+rnd(-120,120);if(!pointFree(tx,ty,14)){tx=x;ty=y}
     s.state='search';s.target={x:tx,y:ty};s.searchT=0;s.alertT=0;s.react=0}
 }
@@ -6196,9 +6222,10 @@ function removeAmmo(cal,c,n){
   return got;
 }
 /* 상자에서 가져온 탄약: 장착한 총과 같은 탄종이고 총 탄약이 비었거나 같은 등급이면 총 탄약으로 */
+function usesCal(w,cal){return !!w&&!WEAP[w.id].free&&WEAP[w.id].cal===cal}
 function canGunAmmo(it){
   if(it.k!=='ammo'||!P.ga)return false;
-  if(!P.w.some(function(w){return w&&WEAP[w.id].cal===it.cal}))return false;
+  if(!P.w.some(function(w){return usesCal(w,it.cal)}))return false;
   var g=P.ga[it.cal];return !g||g.n<=0||g.c===it.c;
 }
 function pouchRoom(it){return it.k==='med'&&P.pouch?MED_CAP[it.id]-(P.pouch[it.id]||0):0}
@@ -6879,7 +6906,7 @@ function rarTxt(it,rar){
   return RN[rar]}
 function itemTile(it,i,attr){
   var inf=itemInfo(it),rar=itemRar(it);if(it.k==='mine'&&P&&P.mSel===mkey(it))inf=Object.assign({},inf,{sub:'선택됨 · G 설치'});
-  var gold=!!(P&&attr==='data-t'&&((it.k==='ammo'&&P.w.some(function(w){return w&&WEAP[w.id].cal===it.cal}))||pouchRoom(it)>0));
+  var gold=!!(P&&attr==='data-t'&&((it.k==='ammo'&&P.w.some(function(w){return usesCal(w,it.cal)}))||pouchRoom(it)>0));
   var wpc='',wcc='';
   if(it.k==='weapon'&&it.w&&WEAP[it.w.id]){var wc=it.w.sel||1;wpc=' wp';wcc=';--cc:'+RC[wc]}
   return '<div class="cell f'+(gold?' gold':'')+wpc+'" '+attr+'="'+i+'" style="--rc:'+RC[rar]+wcc+'" title="'+inf.name+' · '+RN[rar]+'"><span class="t">'+inf.ico+'</span><span class="nm">'+inf.name+'</span><span class="v">'+fmtK(itemValue(it))+'</span>'+(it.n>1?'<span class="ct">×'+it.n+'</span>':'')+'<span class="sb">'+inf.sub+'</span></div>';
@@ -6900,7 +6927,7 @@ function renderInv(){
     else h+='<div class="eq empty"><div class="l">'+labels[i]+'</div><div class="n">비어 있음</div><div class="s">&nbsp;</div></div>';
   }
   h+='<div class="eq'+(P.cur===3?' cur':'')+'" data-ws="3" style="--rc:'+RC[1]+'"><div class="l">근접 · 4</div><div class="n">군용 칼</div><div class="s">기본 지급</div></div></div>';
-  var gcs=Object.keys(P.ga||{}).filter(function(c){return P.w.some(function(w){return w&&WEAP[w.id].cal===c})});
+  var gcs=Object.keys(P.ga||{}).filter(function(c){return P.w.some(function(w){return usesCal(w,c)})});
   if(gcs.length){
     h+='<div class="sub">총 탄약 · 자동 장전 (가방 탄약 우선 소모) · 클릭: 등급 교체</div><div class="eqgrid">';
     gcs.forEach(function(c){var g=P.ga[c];h+='<div class="eq gold" data-gc="'+c+'" style="--rc:'+RC[g.c]+';cursor:pointer" title="좌클릭: 가방의 다른 등급 탄으로 교체 · 우클릭: 가방으로 되돌리기"><div class="l">'+CAL[c].name+'</div><div class="n">'+ROMAN[g.c]+'급</div><div class="s">'+g.n+'발'+(g.n<=0?' · 소진':'')+'</div></div>'});
@@ -7010,7 +7037,7 @@ function equipWeapon(idx){
   if(old)placeOrDrop({k:'weapon',w:old,r:WEAP[old.id].rar,n:1});
   P.rel=null;P.cur=slot;toast(d.name+' 장착');
 }
-function canGunSlot(cal){return !!P.ga&&P.w.some(function(w){return w&&WEAP[w.id].cal===cal})}
+function canGunSlot(cal){return !!P.ga&&P.w.some(function(w){return usesCal(w,cal)})}
 function setGunAmmo(cal,grade){
   var src=P.inv.filter(function(x){return x.k==='ammo'&&x.cal===cal&&x.c===grade});
   var total=src.reduce(function(a,x){return a+x.n},0);
@@ -7022,7 +7049,7 @@ function setGunAmmo(cal,grade){
     if(!addToInv(rest)){P.inv=backup;toast('가방 공간이 부족해 바꿀 수 없습니다','#e0533f');return false}
     P.ga[cal]={c:grade,n:total};
   }else P.ga[cal]={c:grade,n:oldN+total};
-  P.w.forEach(function(w){if(w&&WEAP[w.id].cal===cal)w.sel=grade});
+  P.w.forEach(function(w){if(usesCal(w,cal))w.sel=grade});
   toast(CAL[cal].name+' 총 탄약 → '+ROMAN[grade]+'급 ('+P.ga[cal].n+'발)','#79b665');sfxTick(520,.04,.06);
   return true;
 }
@@ -7207,7 +7234,7 @@ function startRaid(){
   }
   if(mp.turret){
     toast('자동 포탑이 감시 중입니다 · 원뿔에 걸리면 잠시 뒤 사격 · 벽과 연막으로 피하세요','#e8a33a');
-    toast('구역별 포탑 제어함(E '+TUR_HOLD+'초 유지)을 해킹하면 그 구역 포탑이 스캐브를 공격합니다','#4fd1c5');
+    toast('포탑마다 같은 번호의 제어기가 있습니다 · E '+TUR_HOLD+'초 유지로 해킹하면 그 포탑이 스캐브(멀티는 적 플레이어도)를 공격합니다','#4fd1c5');
   }
   if(mp.port){
     toast('항구 야간 · 맵 전체가 어둡고 시야는 약 '+Math.round(PORT_R/12)+'m 입니다. 회전하는 서치라이트(원뿔)에 걸리면 경보가 울립니다','#3aa0c8');
@@ -7403,7 +7430,7 @@ function update(dt){
   if(hasPick())solids.forEach(function(door){if(door.kind!=='lock'||door.cell)return;var d0=dist(P.x,P.y,door.x+door.w/2,door.y+door.h/2);if(d0>=52||d0>=bd)return;var lk=conts.filter(function(x){return x.lock&&x.rect===door})[0];if(!lk)lk=door.pickCont||(door.pickCont={lock:true,vid:door.vid||'문',name:'잠긴 문',x:0,y:0,w:18,h:18,rect:door});lk.x=door.x+door.w/2;lk.y=door.y+door.h/2;bd=d0;best=lk});
   if(R.prison&&hasPick())R.prison.cells.forEach(function(ce){if(!ce.locked)return;var d0=dist(P.x,P.y,ce.door.x+ce.door.w/2,ce.door.y+ce.door.h/2);if(d0<52&&d0<bd){bd=d0;best=ce.door.pickCont||(ce.door.pickCont={lock:true,vid:'감방',name:'잠긴 감방 문',x:ce.door.x+ce.door.w/2,y:ce.door.y+ce.door.h/2,w:18,h:18,rect:ce.door,cell:ce})}});
   if(P.downed)best=null;R.near=best;
-  if(keys.KeyE&&best&&best.gen&&!best.sw&&!best.on&&!lootC&&!paused){
+  if(keys.KeyE&&best&&best.gen&&!best.sw&&(!best.on||turRehack(best))&&!lootC&&!paused){
     R.gc=(R.gc||0)+dt;R.gcN=(R.gcN||0)-dt;
     if(R.gcN<=0){R.gcN=2;alertScavs(best.x,best.y,(best.brk||best.ctl||best.trt)?340:best.vlt?900:650);if(!best.brk&&!best.trt)sfxTick(130,.25,.08,'sawtooth')}
     if(R.gc>=genHold(best)){R.gc=0;R.gcN=0;useGen(best)}
@@ -7449,6 +7476,10 @@ function updBullets(dt){
         var rl=MPG.alive();for(j=0;j<rl.length;j++){var rp=rl[j];if(rp.id===b.owner||MPG.same(b.owner,rp.id))continue;var t7=rayCircle(sx,sy,ux,uy,rp.x,rp.y,14,tHit);if(t7<tHit){tHit=t7;target=null;rtgt=rp;hitRect=false}}
         if(b.src==='r'&&state==='raid'&&!R.spec&&!MPG.same(b.owner,null)){var t8=rayCircle(sx,sy,ux,uy,P.x,P.y,P.r,tHit);if(t8<tHit){tHit=t8;target=P;rtgt=null;hitRect=false}}
       }
+      if(b.src==='t'&&R.mpAll&&window.MPG){
+        var tl=MPG.alive();for(j=0;j<tl.length;j++){var tp=tl[j];if(tp.id===b.owner||MPG.same(b.owner,tp.id))continue;var t10=rayCircle(sx,sy,ux,uy,tp.x,tp.y,14,tHit);if(t10<tHit){tHit=t10;target=null;rtgt=tp;hitRect=false}}
+        if(state==='raid'&&!R.spec&&b.owner!==MPG.myId()&&!MPG.same(b.owner,null)){var t11=rayCircle(sx,sy,ux,uy,P.x,P.y,P.r,tHit);if(t11<tHit){tHit=t11;target=P;rtgt=null;hitRect=false}}
+      }
     }else{
       var t3=state==='raid'&&!R.spec?rayCircle(sx,sy,ux,uy,P.x,P.y,P.r,tHit):Infinity;if(t3<tHit){tHit=t3;target=P;hitRect=false}
       if(R.mpAll&&window.MPG){var zl=MPG.alive();for(j=0;j<zl.length;j++){if(zl[j].id===R.spec)continue;var t9=rayCircle(sx,sy,ux,uy,zl[j].x,zl[j].y,14,tHit);if(t9<tHit){tHit=t9;target=null;hitRect=false;rtgt=zl[j]}}}
@@ -7475,7 +7506,8 @@ function updBullets(dt){
       var dmg=b.dmg*(1-b.fall*clamp((b.dist+tHit)/(b.rng||b.maxD),0,1)*.5);
       var hx=sx+ux*tHit,hy=sy+uy*tHit,hz=target.drone?null:hitZoneRay(target,sx,sy,ux,uy,tHit);
       if(target===P&&b.src==='s')P.scavHitT=R.clock;
-      if(b.src==='t')hitScavByTurret(target,dmg,b.cls,hz,b.fx);else if(target.drone)hitCombat(target,dmg,hx,hy);else if(target===P)hurtPlayer(dmg,b.cls,Math.atan2(-b.vy,-b.vx),false,hx,hy,b.fx,hz);else if(target.ally)hitAlly(target,dmg,b.cls,hz,b.fx,Math.atan2(-b.vy,-b.vx));else if(b.src==='s')hitScavFromScav(target,dmg,b.cls,hz,b.fx,b.owner);
+      if(target===P&&b.src==='t'&&b.owner){R.mpHitBy=b.owner;R.mpHitT=R.clock}
+      if(b.src==='t'&&target!==P)hitScavByTurret(target,dmg,b.cls,hz,b.fx);else if(target.drone)hitCombat(target,dmg,hx,hy);else if(target===P)hurtPlayer(dmg,b.cls,Math.atan2(-b.vy,-b.vx),false,hx,hy,b.fx,hz);else if(target.ally)hitAlly(target,dmg,b.cls,hz,b.fx,Math.atan2(-b.vy,-b.vx));else if(b.src==='s')hitScavFromScav(target,dmg,b.cls,hz,b.fx,b.owner);
       else hitScav(target,dmg,b.cls,hz,b.src==='a'?'ally':b.src==='r'?'remote':'bullet',hx,hy,angDiff(Math.atan2(b.vy,b.vx),target.ang)<Math.PI/2,b.fx,b.suppressed,b.src==='r'?b.owner:null);
       incImpact(b,hx,hy);bullets.splice(i,1);continue;
     }
@@ -7983,7 +8015,7 @@ function drawMini(){
       if(l.on){mctx.strokeStyle='rgba(255,243,176,.55)';mctx.lineWidth=1.5;mctx.beginPath();mctx.moveTo(l.x*k,l.y*k);mctx.lineTo((l.x+Math.cos(l.a)*LIGHT_RANGE)*k,(l.y+Math.sin(l.a)*LIGHT_RANGE)*k);mctx.stroke()}});
     R.port.brk.forEach(function(b){mctx.fillStyle=b.on?'#4fd1c5':'#e0533f';mctx.fillRect(b.x*k-3,b.y*k-3,6,6)});
   }
-  if(R.tur){R.tur.guns.forEach(function(g){mctx.fillStyle=g.hack?'#4fd1c5':'#e8a33a';mctx.beginPath();mctx.arc(g.x*k,g.y*k,2.5,0,TAU);mctx.fill()});R.tur.ctl.forEach(function(c){mctx.fillStyle=c.on?'#4fd1c5':'#e0533f';mctx.fillRect(c.x*k-3,c.y*k-3,6,6)})}
+  if(R.tur){R.tur.guns.forEach(function(g){mctx.fillStyle=g.hack?(turFriendly(g.owner)?'#4fd1c5':'#e0533f'):'#e8a33a';mctx.beginPath();mctx.arc(g.x*k,g.y*k,2.5,0,TAU);mctx.fill()});R.tur.ctl.forEach(function(c){mctx.fillStyle=c.on&&turFriendly(c.owner)?'#4fd1c5':'#e0533f';mctx.fillRect(c.x*k-3,c.y*k-3,6,6)})}
   if(R.fac&&R.fac.sws)R.fac.sws.forEach(function(c){mctx.fillStyle=R.fac.rev?'#e0833a':'#c9b458';mctx.beginPath();mctx.moveTo(c.x*k,c.y*k-4);mctx.lineTo(c.x*k+4,c.y*k+3);mctx.lineTo(c.x*k-4,c.y*k+3);mctx.closePath();mctx.fill()});
   if(R.alt)R.alt.forEach(function(c){mctx.fillStyle=c.cleared?'#6a6450':c.on?'#e0533f':'#e8a33a';mctx.save();mctx.translate(c.x*k,c.y*k);mctx.rotate(Math.PI/4);mctx.fillRect(-3.5,-3.5,7,7);mctx.restore()});
   if(R.fac)R.fac.cranes.forEach(function(c){var p=c.pad,on=c.on&&!c.dropped,bl=.5+.5*Math.sin(performance.now()/160);mctx.strokeStyle=c.dropped?'#6a6450':on?'rgba(240,216,112,'+(.5+.5*bl)+')':'#c9a83a';mctx.lineWidth=1.5;mctx.beginPath();mctx.arc(p.x*k,p.y*k,Math.max(3,p.r*k),0,TAU);mctx.stroke();mctx.fillStyle=c.on?'#79b665':'#e8c23a';mctx.fillRect(c.x*k-3,c.y*k-3,6,6)});
@@ -8060,7 +8092,7 @@ function updateHUD(){
     var cl=$('wCls');setTxt('wCls',d.free?'':CAL[d.cal].name+' '+ROMAN[w.sel]+'급');cl.style.color=RC[w.sel];
   }else{setTxt('wName','군용 칼');if(txtCache.ammo!=='k'){txtCache.ammo='k';$('wAmmo').innerHTML='<small>근접</small>'}setTxt('wCls','');}
   var pr=$('prompt');
-  if(R.near&&!lootC){var c=R.near;var ph='<kbd>E</kbd>'+(c.gen?(c.sw?c.name+' · 눌러서 모든 벨트 방향 전환 (현재 '+(R.fac&&R.fac.rev?'역방향':'정방향')+')':c.crn?(c.on?c.name+(c.dropped?' · 하역 완료':' · 화물 낙하 '+Math.ceil(c.dropT)+'초 전'):c.name+' 가동 · E '+CRANE_HOLD+'초 유지 (보급 화물 투하 · 큰 소음)'):c.alt?(c.on?c.name+(c.cleared?' · 수호자 처치 완료':' · 수호자 '+altLeft(c)+'기 남음'):c.name+' 활성화 · E '+ALT_HOLD+'초 유지 (입구 봉쇄 · 수호자 소환 · 다 잡기 전엔 못 나감)'):c.vlt?'은행 금고 개방 · E 12초 유지 (큰 소음 · 개방 시 경보·셔터·증원)':c.ctl?(c.on?c.name+' 해킹 완료 · 감방 문 개방됨':c.name+' 해킹 · E '+CTL_HOLD+'초 유지 (감방 문 개방 · 죄수 석방 · 소음)'):c.trt?(c.on?c.name+' 해킹 완료 · 포탑이 스캐브를 공격 중':c.name+' 해킹 · E '+TUR_HOLD+'초 유지 (포탑이 스캐브를 공격)'):c.brk?(c.on?c.name+' 해킹 완료':c.name+' 해킹 · E '+BRK_HOLD+'초 유지 (소음 발생)'):(c.on?c.name+' 가동 중':c.name+' 가동 · E 8초 유지 (소음 발생)')):c.lock?lockPrompt(c):c.corpse?'시체 수색':c.ground?'바닥 물건 줍기':c.name+' 수색');if(txtCache.pr!==ph){txtCache.pr=ph;pr.innerHTML=ph}pr.hidden=false}
+  if(R.near&&!lootC){var c=R.near;var ph='<kbd>E</kbd>'+(c.gen?(c.sw?c.name+' · 눌러서 모든 벨트 방향 전환 (현재 '+(R.fac&&R.fac.rev?'역방향':'정방향')+')':c.crn?(c.on?c.name+(c.dropped?' · 하역 완료':' · 화물 낙하 '+Math.ceil(c.dropT)+'초 전'):c.name+' 가동 · E '+CRANE_HOLD+'초 유지 (보급 화물 투하 · 큰 소음)'):c.alt?(c.on?c.name+(c.cleared?' · 수호자 처치 완료':' · 수호자 '+altLeft(c)+'기 남음'):c.name+' 활성화 · E '+ALT_HOLD+'초 유지 (입구 봉쇄 · 수호자 소환 · 다 잡기 전엔 못 나감)'):c.vlt?'은행 금고 개방 · E 12초 유지 (큰 소음 · 개방 시 경보·셔터·증원)':c.ctl?(c.on?c.name+' 해킹 완료 · 감방 문 개방됨':c.name+' 해킹 · E '+CTL_HOLD+'초 유지 (감방 문 개방 · 죄수 석방 · 소음)'):c.trt?(c.on&&!turRehack(c)?c.name+' 해킹 완료 · '+c.no+'번 포탑이 적을 공격 중':turRehack(c)?c.name+' 적 팀이 해킹함 · E '+TUR_HOLD+'초 유지로 재해킹 (포탑을 되찾음)':c.name+' 해킹 · E '+TUR_HOLD+'초 유지 ('+c.no+'번 포탑이 스캐브·적 플레이어를 공격)'):c.brk?(c.on?c.name+' 해킹 완료':c.name+' 해킹 · E '+BRK_HOLD+'초 유지 (소음 발생)'):(c.on?c.name+' 가동 중':c.name+' 가동 · E 8초 유지 (소음 발생)')):c.lock?lockPrompt(c):c.corpse?'시체 수색':c.ground?'바닥 물건 줍기':c.name+' 수색');if(txtCache.pr!==ph){txtCache.pr=ph;pr.innerHTML=ph}pr.hidden=false}
   else if(R.dm&&!lootC){var ph2='<kbd>E</kbd>'+(R.dm.barr?(R.dm.wreck?'바리케이드 잔해 회수':'바리케이드 회수')+' · '+defT(R.dm)+'초 유지':R.dm.own?'설치한 지뢰 회수 · '+defT(R.dm)+'초 유지':'지뢰 해체 · '+defT(R.dm)+'초 유지 (소음 발생)');if(txtCache.pr!==ph2){txtCache.pr=ph2;pr.innerHTML=ph2}pr.hidden=false}
   else if(R.da&&!lootC){var ph3='<kbd>E</kbd>동료 소생 · 5초 유지'+' · <kbd>H</kbd> 치료 아이템 사용';if(txtCache.pr!==ph3){txtCache.pr=ph3;pr.innerHTML=ph3}pr.hidden=false}
   else if(R.mt&&!lootC){var hs0=selHeal(),ph4='<kbd>Y</kbd>'+R.mt.name+(R.mt.dn?' 소생 · ':' 치료 · ')+(hs0?MEDS[hs0].name+' ×'+medCount(hs0)+(healList().length>1?' · U 변경':''):'치료 아이템 없음');if(txtCache.pr!==ph4){txtCache.pr=ph4;pr.innerHTML=ph4}pr.hidden=false}
@@ -8069,7 +8101,7 @@ function updateHUD(){
   if(!(P.exT>0)&&R.revT>0){ew.hidden=false;$('exFill').style.width=(R.revT/ALLY_REV_T*100)+'%';setTxt('exTxt','동료 소생 중 '+Math.max(0,ALLY_REV_T-R.revT).toFixed(1)+'초 · E 유지')}
   else if(!(P.exT>0)&&R.pt>0){ew.hidden=false;$('exFill').style.width=(R.pt/MINE_PLANT_T*100)+'%';setTxt('exTxt','지뢰 설치 중 '+Math.max(0,MINE_PLANT_T-R.pt).toFixed(1)+'초 · G 유지 · 제자리')}
   else if(!(P.exT>0)&&R.dc>0){ew.hidden=false;$('exFill').style.width=(R.dc/defT(R.dcM)*100)+'%';setTxt('exTxt',(R.dcM&&R.dcM.own?'지뢰 회수 중 ':'지뢰 해체 중 ')+Math.max(0,defT(R.dcM)-R.dc).toFixed(1)+'초 · E 유지')}
-  else if(!(P.exT>0)&&R.gc>0){var gh0=genHold(R.near);ew.hidden=false;$('exFill').style.width=(R.gc/gh0*100)+'%';setTxt('exTxt',(R.near&&R.near.alt?'제단 활성화 중 ':R.near&&R.near.vlt?'금고 드릴 작업 중 ':R.near&&R.near.brk?'배전함 해킹 중 ':R.near&&R.near.trt?'포탑 제어함 해킹 중 ':R.near&&R.near.ctl?'제어실 해킹 중 ':'발전기 가동 중 ')+Math.max(0,gh0-R.gc).toFixed(1)+'초 · E 유지')}
+  else if(!(P.exT>0)&&R.gc>0){var gh0=genHold(R.near);ew.hidden=false;$('exFill').style.width=(R.gc/gh0*100)+'%';setTxt('exTxt',(R.near&&R.near.alt?'제단 활성화 중 ':R.near&&R.near.vlt?'금고 드릴 작업 중 ':R.near&&R.near.brk?'배전함 해킹 중 ':R.near&&R.near.trt?'포탑 제어기 해킹 중 ':R.near&&R.near.ctl?'제어실 해킹 중 ':'발전기 가동 중 ')+Math.max(0,gh0-R.gc).toFixed(1)+'초 · E 유지')}
   else if(!(P.exT>0)&&R.hosp&&R.hosp.hold>0){ew.hidden=false;$('exFill').style.width=(R.hosp.hold/.8*100)+'%';setTxt('exTxt','계단 이동 중 · 제자리')}
   else if(P.exT>0){ew.hidden=false;$('exFill').style.width=(P.exT/(R.exT||6)*100)+'%';setTxt('exTxt','탈출 중 '+Math.max(0,((R.exT||6)-P.exT)).toFixed(1)+'초')}else ew.hidden=true;
   $('dmg').style.opacity=clamp(P.hurt/0.7,0,1)*.9+(P.hp<30?.25:0);
@@ -8163,7 +8195,7 @@ function shopList(cat){
   var out=[],c;
   if(cat==='gear'){['helmet','armor','pack','rig'].forEach(function(t){for(c=1;c<=6;c++)out.push(gearItem(t,mkGear(t,c)))})}
   else if(cat.indexOf('gun:')===0){Object.keys(WEAP).filter(function(id){return shopWeaponGroup(WEAP[id])===cat.slice(4)}).sort(function(a,b){return WEAP[a].val-WEAP[b].val}).forEach(function(id){out.push({k:'weapon',w:{id:id,mag:{n:0,cls:1},sel:1},r:WEAP[id].rar,n:1})})}
-  else if(cat==='ammo'){var first=equippedCal();Object.keys(CAL).sort(function(a,b){return (a===first?-1:b===first?1:CAL[a].name.localeCompare(CAL[b].name,'ko'))}).forEach(function(cal){out.push({k:'ammo',cal:cal,c:CAL[cal].gl?glC(HUB.ammoGrade):HUB.ammoGrade,n:CAL[cal].gl?2:CAL[cal].sh?16:CAL[cal].hv?10:30})})}
+  else if(cat==='ammo'){var first=equippedCal(),last=first?null:/^c22/;Object.keys(CAL).sort(function(a,b){return (a===first?-1:b===first?1:(last&&last.test(a)!==last.test(b))?(last.test(a)?1:-1):CAL[a].name.localeCompare(CAL[b].name,'ko'))}).forEach(function(cal){out.push({k:'ammo',cal:cal,c:CAL[cal].gl?glC(HUB.ammoGrade):HUB.ammoGrade,n:CAL[cal].gl?2:CAL[cal].sh?16:CAL[cal].hv?10:30})})}
   else if(cat==='thr')Object.keys(THR).filter(function(id){return THR[id].shop}).forEach(function(id){out.push(thrItem(id,1))});
   else MEDNAMES.forEach(function(m){if(!MEDS[m].craft)out.push({k:'med',id:m,n:1})});
   return out;
@@ -8972,7 +9004,7 @@ function onKey(code){
     case 'Tab':{var inv=$('inv');if(inv.hidden){renderInv();inv.hidden=false}else{inv.hidden=true;closeLoot()}break}
     case 'KeyE':
       if(lootC){closeLoot();$('inv').hidden=true}
-      else if(R.near){var c=R.near;if(c.sw)toggleBelts(c);else if(c.gen){if(c.on)toast(c.name+' 가동 중','#e8a33a');else toast('E를 '+genHold(c)+'초간 누르고 있으면 '+(c.crn?'가동됩니다':c.vlt?'열립니다':(c.brk||c.ctl||c.trt)?'해킹됩니다':'가동됩니다'),'#e8a33a')}else if(c.lock)tryUnlock(c);else if(c.items.length||!c.opened)openLoot(c);else{toast('비어 있습니다');c.opened=true}}
+      else if(R.near){var c=R.near;if(c.sw)toggleBelts(c);else if(c.gen){if(c.on&&!turRehack(c))toast(c.name+' 가동 중','#e8a33a');else toast('E를 '+genHold(c)+'초간 누르고 있으면 '+(c.crn?'가동됩니다':c.vlt?'열립니다':(c.brk||c.ctl||c.trt)?'해킹됩니다':'가동됩니다'),'#e8a33a')}else if(c.lock)tryUnlock(c);else if(c.items.length||!c.opened)openLoot(c);else{toast('비어 있습니다');c.opened=true}}
       else if(R.da)toast('E 를 5초 유지하면 동료를 소생시킵니다'+' · H: 치료 아이템으로 소생','#79b665');else if(R.dm)toast('E 를 '+defT(R.dm)+'초간 누르고 있으면 '+(R.dm.own?'지뢰를 회수합니다':'지뢰를 해체합니다'),'#e8a33a');
       break;
     case 'KeyG':if(mineCount()<=0)toast('지뢰가 없습니다 · 지뢰를 해체해 부품을 모은 뒤 메인 메뉴 제작소에서 만드세요');break;
