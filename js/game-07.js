@@ -276,6 +276,12 @@ function sellBtn(it,mode){
   var lab=conf?'정말 판매?':(mode==='one'?'1개 판매 ':(it.n>1?'전체 판매 ':'판매 '))+'₩'+fmt(p);
   return '<button type="button" class="btn sm'+(conf?' primary':'')+'" data-act="sell" data-k="'+it.uid+'" data-v="'+mode+'">'+lab+'</button>';
 }
+/* v303: 다음 탐사 장비 — 구역별 접기/펼치기 (HUB.fd 에 상태 저장) */
+function foldOpen(id,def){return HUB.fd&&HUB.fd[id]!==undefined?!!HUB.fd[id]:!!def}
+function foldBox(id,title,cnt,def,col,body){
+  var open=foldOpen(id,def);
+  return '<button type="button" class="grp" data-act="fold" data-k="'+esc2(id)+'" data-v="'+(def?1:0)+'" aria-expanded="'+open+'" style="--gc:'+col+';width:100%;box-sizing:border-box;cursor:pointer;background:none;border:0;border-bottom:1px solid #2b342a;text-align:left;font:inherit;color:inherit"><span style="width:14px;display:inline-block">'+(open?'▾':'▸')+'</span>'+title+'<span class="cnt">'+(cnt||'')+'</span></button>'+(open?body:'');
+}
 function renderStash(){
   fixLD();
   var lv=ldValue(),m0=MODES[SAVE.mode],h='<div class="sub" style="margin:0 0 6px">맵 선택</div><div class="maps">';
@@ -291,14 +297,16 @@ function renderStash(){
   h+='</div><div class="split">';
   var cap=ldCap(),used=ldUsed(),over=used>cap,lock0=lv<m0.minVal;
   /* 왼쪽: 다음 탐사 장비 */
-  h+='<div class="pane"><h4>다음 탐사 장비<small>출격하면 보관함에서 반출</small></h4><div class="rows" style="margin-bottom:8px">';
+  h+='<div class="pane"><h4>다음 탐사 장비<small>출격하면 보관함에서 반출</small></h4>';var hS0=h;h='<div class="rows" style="margin-bottom:8px">';
   SLOTS.forEach(function(s){
     var it=LD[s[0]]?stashFind(LD[s[0]]):null,inf=it?itemInfo(it):null;
     h+='<div class="sr slot" style="--rc:'+(it?RC[itemRar(it)]:'#2b342a')+'"><span class="t">'+s[1]+'</span><span class="n">'+(it?inf.name+'<small>'+rarTxt(it,itemRar(it))+' · '+(inf.det||inf.sub)+'</small>':'<small>비어 있음 · 오른쪽 창고에서 장착</small>')+'</span><span class="btns">'+(it?'<button type="button" class="btn sm" data-act="sel" data-k="'+s[0]+'" data-v="0">해제</button>':'')+'</span></div>';
   });
   h+='<div class="sr slot'+(LD.pick?' eq':'')+'" style="--rc:'+(LD.pick?RC[PICK_RECIPE.rar]:'#2b342a')+'"><span class="t">락픽</span><span class="n">'+(LD.pick?'락픽 '+LD.pick+'개':'락픽 미지참')+'<small>잠긴 문에 설치 후 10초 · 개당 가방 1칸 · 보유 '+stashPickCount()+'개</small></span><span class="btns"><button type="button" class="btn sm" data-act="loadPick" data-v="'+Math.max(0,(LD.pick|0)-1)+'"'+(!LD.pick?' disabled':'')+'>−1</button><button type="button" class="btn sm primary" data-act="loadPick" data-v="'+((LD.pick|0)+1)+'"'+((LD.pick|0)>=stashPickCount()?' disabled':'')+'>+1</button><button type="button" class="btn sm" data-act="loadPick" data-v="'+stashPickCount()+'"'+((LD.pick|0)>=stashPickCount()?' disabled':'')+'>전부</button></span></div>';
   h+='</div>';
-  var need=neededCals();
+  var nEq=SLOTS.filter(function(s2){return LD[s2[0]]&&stashFind(LD[s2[0]])}).length+(LD.pick?1:0);
+  h=hS0+foldBox('slots','장비 슬롯',nEq?'선택 '+nEq+'개':'',true,'#79b665',h);
+  var need=neededCals(),hA0=h;h='';
   Object.keys(CAL).forEach(function(c){
     if(!need[c])return;
     var a=LD.ammo[c],cl='',qt='',any=false,k;
@@ -313,9 +321,10 @@ function renderStash(){
     qt+='<input class="numin" type="number" inputmode="numeric" min="0" max="'+av+'" step="1" value="'+a.n+'" data-num="ammoN" data-k="'+c+'" title="직접 입력 (최대 '+av+')" aria-label="'+CAL[c].name+' 탄 수량 직접 입력"><span style="align-self:center;color:var(--mute);font-size:12px">발 직접 입력</span>';
     h+='<div class="ammorow"><span class="lb">'+CAL[c].name+' 총 탄약</span><div class="chips">'+cl+'</div><div class="chips">'+qt+'</div></div>'+buyH;
   });
+  if(h){var nAm=0;Object.keys(need).forEach(function(c2){if(need[c2]&&LD.ammo[c2]&&LD.ammo[c2].n>0)nAm++});h=hA0+foldBox('ammo','탄약',nAm?'선택 '+nAm+'종':'',false,'#e8a33a',h)}else h=hA0;
   /* 소모품·투척·지뢰: 분류별로 묶고, 보유 없는 항목은 숨기고, 맨 위에 선택 요약 */
   function ldRow(name,desc,have,cur,inner,col){return '<div class="lr2'+(cur>0?' sel':'')+'" style="--gc:'+col+'"><div class="top"><span class="nm">'+name+(cur>0?' <b style="color:'+col+'">×'+cur+'</b>':'')+'</span><span class="ds">'+desc+' · 보유 '+have+'</span></div><div class="chips">'+inner+'</div></div>'}
-  function ldGrp(name,sub,col,sel,body){return '<div class="grp" style="--gc:'+col+'">'+name+(sub?'<small>'+sub+'</small>':'')+'<span class="cnt">'+(sel>0?'선택 '+sel+'개':'')+'</span></div>'+body}
+  function ldGrp(name,sub,col,sel,body){return foldBox('g:'+name,name+(sub?'<small>'+sub+'</small>':''),sel>0?'선택 '+sel+'개':'',false,col,body)}
   var gB={},gS={},hidN=0,pills='';
   MCAT.forEach(function(c){gB[c[0]]='';gS[c[0]]=0});
   MEDNAMES.forEach(function(m){
