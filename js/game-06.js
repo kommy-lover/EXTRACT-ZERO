@@ -500,6 +500,9 @@ function update(dt){
       else{
         var amt=Math.min(hm0.rep/hm0.t*dt,kr,tg.max-tg.dur);
         tg.dur=Math.round((tg.dur+amt)*100)/100;kr=Math.round((kr-amt)*100)/100;P.kitRem[kid]=kr;
+        /* v307: 수리로 복구한 만큼 최대 내구도가 깎인다 (모아 두었다가 1 이상이 되면 적용) */
+        var fl0=gearMinMax(hm0.repT,tg.c);tg.wear=(tg.wear||0)+amt*REP_WEAR;
+        if(tg.wear>=1&&tg.max>fl0){var wl=Math.min(Math.floor(tg.wear),tg.max-fl0);tg.max-=wl;tg.wear-=wl;if(tg.dur>tg.max)tg.dur=tg.max;toast((hm0.repT==='helmet'?'헬멧':'방탄복')+' 최대 내구도 −'+wl+' ('+tg.max+')','#e8a33a')}else if(tg.max<=fl0)tg.wear=0;
         if(tg.dur>0)tg.warned=false;
         if(kr<=0.01){P.kitRem[kid]=0;takeMed(kid);toast(hm0.name+' 소진','#e8a33a');P.heal.t=P.heal.dur+1}
         else if(tg.dur>=tg.max)P.heal.t=P.heal.dur+1;

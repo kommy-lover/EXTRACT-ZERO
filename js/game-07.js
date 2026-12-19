@@ -609,12 +609,14 @@ function doCraftBarr(q){
 }
 /* v306: 수리소 — 방어구(헬멧·방탄복) 내구도 수리. 복구되는 가치의 40%를 받고(판매가 70%보다 비싸 되팔이 이득이 안 됨) 전부 복구 */
 function repairList(){return SAVE.stash.filter(function(it){return it.k==='gear'&&it.max&&it.dur<it.max-0.01}).sort(function(a,b){return itemRar(b)-itemRar(a)||(a.dur/a.max)-(b.dur/b.max)})}
-function repairCost(it){var miss=1-it.dur/it.max;return Math.max(10,Math.round(GEAR[it.t].val[it.c]*miss*0.4/10)*10)}
+function repairWearOf(it){var fl=gearMinMax(it.t,it.c);if(it.max<=fl)return 0;return Math.min(it.max-fl,Math.max(1,Math.round((it.max-it.dur)*REP_WEAR)))}
+function repairCost(it){var miss=1-it.dur/it.max;return Math.max(10,Math.round(GEAR[it.t].val[it.c]*Math.min(1,it.max/GEAR[it.t].max[it.c])*miss*0.4/10)*10)}
+function repairApply(it){var w=repairWearOf(it);it.max-=w;it.dur=it.max;return w}
 function doRepairGear(uid){
   var it=stashFind(uid);if(!it||it.k!=='gear'||!it.max||it.dur>=it.max-0.01)return;
   var p=repairCost(it);
   if(SAVE.cash<p){hubMsg('현금이 부족합니다 (₩'+fmt(p)+' 필요)','#e0533f');return}
-  SAVE.cash-=p;it.dur=it.max;persist();hubMsg(itemInfo(it).name+' 수리 완료 → 내구 '+it.max+'/'+it.max+' −₩'+fmt(p),'#79b665');
+  SAVE.cash-=p;var w1=repairApply(it);persist();hubMsg(itemInfo(it).name+' 수리 완료 → 내구 '+it.max+'/'+it.max+(w1?' (최대 −'+w1+')':'')+' −₩'+fmt(p),'#79b665');
 }
 function doRepairAll(){
   var l=repairList(),tot=0,n=0;
@@ -622,22 +624,22 @@ function doRepairAll(){
   if(!l.length)return;
   if(SAVE.cash<tot){
     /* 돈이 모자라면 비싼 것부터가 아니라 등급 높은 순서대로 가능한 만큼 */
-    l.forEach(function(it){var p=repairCost(it);if(SAVE.cash>=p){SAVE.cash-=p;it.dur=it.max;n++}});
+    l.forEach(function(it){var p=repairCost(it);if(SAVE.cash>=p){SAVE.cash-=p;repairApply(it);n++}});
     if(!n){hubMsg('현금이 부족합니다','#e0533f');return}
     persist();hubMsg('현금이 모자라 '+n+'개만 수리했습니다','#e8a33a');return;
   }
-  SAVE.cash-=tot;l.forEach(function(it){it.dur=it.max});persist();hubMsg('방어구 '+l.length+'개 전부 수리 −₩'+fmt(tot),'#79b665');
+  SAVE.cash-=tot;l.forEach(function(it){repairApply(it)});persist();hubMsg('방어구 '+l.length+'개 전부 수리 −₩'+fmt(tot),'#79b665');
 }
 function renderRepair(){
   var l=repairList(),tot=0,all=SAVE.stash.filter(function(it){return it.k==='gear'&&it.max}).length;
   l.forEach(function(it){tot+=repairCost(it)});
   var h='<div class="pane"><h4>수리소<small>방어구 내구도 수리 · 복구되는 가치의 40%</small></h4>';
-  h+='<div class="hint" style="margin:0 0 8px">출격에서 닳은 방어구(헬멧·방탄복)를 내구 100%로 되돌립니다. 배낭과 체스트 리그는 내구가 없어 수리할 필요가 없습니다.</div>';
+  h+='<div class="hint" style="margin:0 0 8px">출격에서 닳은 방어구(헬멧·방탄복)를 내구 100%로 되돌립니다. 대신 수리할 때마다 최대 내구도가 복구한 만큼의 5% 줄어들고(기본 최대치의 30%까지), 줄어든 만큼 장비 가치도 내려갑니다. 배낭과 체스트 리그는 내구가 없어 수리할 필요가 없습니다. 출격 중 수리 키트도 똑같이 적용됩니다.</div>';
   h+='<div class="rowbar"><span>수리 필요 '+l.length+'개 / 보유 방어구 '+all+'개 · 총 ₩'+fmt(tot)+'</span><button type="button" class="btn sm primary" data-act="repAll"'+(l.length?'':' disabled')+(SAVE.cash<tot&&l.length?' title="현금이 모자라면 가능한 만큼만 수리"':'')+'>전부 수리 ₩'+fmt(tot)+'</button></div>';
   if(!l.length)h+='<div class="hint">수리할 방어구가 없습니다.</div>';
   else h+='<div class="rows list">'+l.map(function(it){
     var inf=itemInfo(it),rar=itemRar(it),p=repairCost(it),pc=Math.round(it.dur/it.max*100),eq=isEquipped(it.uid);
-    return '<div class="sr" style="--rc:'+RC[rar]+'"><span class="t">'+inf.ico+'</span><span class="n">'+inf.name+'<small>'+rarTxt(it,rar)+' · 내구 '+Math.ceil(it.dur)+'/'+it.max+' ('+pc+'%)'+(eq?' · <b style="color:#e8a33a">출격 예정</b>':'')+'</small><span style="display:block;height:4px;margin-top:4px;background:#2b342a;border-radius:2px"><i style="display:block;height:100%;width:'+pc+'%;background:'+(pc<30?'#e0533f':pc<60?'#e8a33a':'#79b665')+';border-radius:2px"></i></span></span><span class="btns"><button type="button" class="btn sm primary" data-act="repG" data-k="'+it.uid+'"'+(SAVE.cash<p?' disabled':'')+'>수리 ₩'+fmt(p)+'</button></span></div>';
+    return '<div class="sr" style="--rc:'+RC[rar]+'"><span class="t">'+inf.ico+'</span><span class="n">'+inf.name+'<small>'+rarTxt(it,rar)+' · 내구 '+Math.ceil(it.dur)+'/'+it.max+' ('+pc+'%) · 수리 시 최대 −'+repairWearOf(it)+(it.max<GEAR[it.t].max[it.c]?' · 기본 '+GEAR[it.t].max[it.c]:'')+(eq?' · <b style="color:#e8a33a">출격 예정</b>':'')+'</small><span style="display:block;height:4px;margin-top:4px;background:#2b342a;border-radius:2px"><i style="display:block;height:100%;width:'+pc+'%;background:'+(pc<30?'#e0533f':pc<60?'#e8a33a':'#79b665')+';border-radius:2px"></i></span></span><span class="btns"><button type="button" class="btn sm primary" data-act="repG" data-k="'+it.uid+'"'+(SAVE.cash<p?' disabled':'')+'>수리 ₩'+fmt(p)+'</button></span></div>';
   }).join('')+'</div>';
   return h+'</div>';
 }

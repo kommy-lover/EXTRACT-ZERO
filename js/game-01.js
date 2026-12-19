@@ -595,6 +595,10 @@ if(!freshLD){
 
 /* ============ ITEMS ============ */
 function mkGear(t,c){var g=GEAR[t];return g.max?{c:c,dur:g.max[c],max:g.max[c]}:{c:c}}
+/* v307: 수리할 때마다 최대 내구도가 줄어든다 (복구한 내구도의 5%, 기본 최대치의 30%까지만) */
+var REP_WEAR=0.05;
+function gearMinMax(t,c){return Math.ceil(GEAR[t].max[c]*0.3)}
+function gearBaseMax(t,c){return GEAR[t].max[c]}
 function gearItem(t,g){return {k:'gear',t:t,c:g.c,dur:g.dur,max:g.max,n:1,uid:g.uid}}
 function newW(id,cls){return {id:id,mag:{n:WEAP[id].mag,cls:cls},sel:cls}}
 function calDmg(cal,c){return CAL[cal].dmg+CAL[cal].step*(c-1)}
@@ -602,7 +606,7 @@ function itemRar(it){if(it.r)return it.r;if(it.k==='gear'||it.k==='ammo')return 
 function itemValue(it){
   if(it.k==='weapon'&&WEAP[it.w.id].free)return WEAP[it.w.id].val;
   switch(it.k){
-    case 'gear':{var g=GEAR[it.t];var f=it.max?(0.5+0.5*it.dur/it.max):1;return g.val[it.c]*f}
+    case 'gear':{var g=GEAR[it.t];var f=it.max?(0.5+0.5*it.dur/it.max)*Math.min(1,it.max/g.max[it.c]):1;return g.val[it.c]*f}
     case 'ammo':return roundVal(it.cal,it.c)*it.n;
     case 'med':return MEDS[it.id].val*it.n;
     case 'weapon':return WEAP[it.w.id].val+it.w.mag.n*roundVal(WEAP[it.w.id].cal,it.w.mag.cls);
