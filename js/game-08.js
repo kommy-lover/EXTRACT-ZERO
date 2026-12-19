@@ -161,6 +161,8 @@ $('hub').addEventListener('click',function(e){
   else if(a==='craftT'){doCraftThr(k,+v)}
   else if(a==='craftB'){doCraftBarr(+v)}
   else if(a==='repB'){doRepairBarr(+k,v)}
+  else if(a==='repG'){doRepairGear(+k)}
+  else if(a==='repAll'){doRepairAll()}
   else if(a==='unmakeT'){doUnmakeThr(+k,v)}
   else if(a==='sell'){doSell(+k,v)}
   else if(a==='sellval'){sellAllVal()}
