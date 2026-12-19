@@ -764,6 +764,7 @@ function knifeAttack(){
   var ms=meleeStats();
   /* v316: 휘두를 때마다 무기별 스태미너를 쓴다 (0 이 되면 지쳐서 달리기 불가, 바닥이면 휘두를 수 없음) */
   if(P.sta<=.5){P.fireT=.25;toast('스태미너 부족','#e8a33a');return}
+  if(R&&R.range)RG.st.shots++;
   P.sta=Math.max(0,P.sta-(ms.sta||10));if(P.sta<=0)P.exhaust=true;
   P.fireT=ms.delay;P.kdur=knifeDur(ms);P.knifeAnim=P.kdur;sfxTick(ms.snd||900,.05,.05,'sawtooth');
   for(var i=0;i<scavs.length;i++){var s=scavs[i];if(s.dead)continue;

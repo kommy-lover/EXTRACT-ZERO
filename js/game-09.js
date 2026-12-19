@@ -501,17 +501,19 @@ window.MPG={
 var RMAP={id:'range',name:'사격장',col:'#e8a33a',W:2600,H:1100,time:36000,sm:0,
   g:'#25301f',pc:['#1d2618','#222c1c','#1a2215','#262f1f','#1f2819'],tf:'#33402b',mg:'#1a2118',fc:['#3a3d34','#35382f','#3d3f36'],desc:'사격장'};
 var RG_X=260,RG_Y=550,RG_M=12; /* 사격선 x, 중심 y, 1m = 12 (화면의 m 표시와 같은 단위) */
-var RGC={gun:'ar',cls:3,dist:30,cnt:3,tier:2,helm:2,armor:2,ai:'off',sgod:false,nrl:false,god:true,fit:true};
+var RGC={gun:'ar',mel:'knife',cls:3,dist:30,cnt:3,tier:2,helm:2,armor:2,ai:'off',sgod:false,nrl:false,god:true,fit:true};
 try{var rgs=JSON.parse(localStorage.getItem('xz.range')||'null');if(rgs)Object.keys(RGC).forEach(function(k){if(typeof rgs[k]===typeof RGC[k])RGC[k]=rgs[k]})}catch(e){}
 if(!WEAP[RGC.gun])RGC.gun='ar';
+if(RGC.mel!=='knife'&&!MELEE[RGC.mel])RGC.mel='knife';
 var RG={open:true,st:null};
 function rgSave(){try{localStorage.setItem('xz.range',JSON.stringify(RGC))}catch(e){}}
 function rgStatsReset(){RG.safe=0;RG.burst=null;RG.st={shots:0,hits:0,head:0,dmg:0,kills:0,downs:0,last:null}}
 function rgGear(t,c){return c>0?mkGear(t,c):null}
 function rgPlayer(){
-  P.w=[newW(RGC.gun,RGC.cls),null,null];P.cur=0;P.rel=null;P.fireT=0;P.recoil=0;P.ga={};
+  P.w=[newW(RGC.gun,RGC.cls),null,null];P.cur=0;P.rel=null;rgMel();P.fireT=0;P.recoil=0;P.ga={};
   rgAmmo();rgHeal();
 }
+function rgMel(){P.mel=RGC.mel==='knife'?null:{id:RGC.mel}} /* v317: 사격장에서도 근접무기(4번 키) 선택 */
 function rgAmmo(){var d=WEAP[RGC.gun];if(!d.free)P.ga[d.cal]={c:RGC.cls,n:999}}
 function rgHeal(){P.hp=P.maxhp;P.burn=0}
 function rgRevive(s){
@@ -599,7 +601,9 @@ document.head.appendChild(rgCss);
   function row(a){return '<div class="r">'+a+'</div>'}
   var grade=[1,2,3,4,5,6].map(function(c){return [c,c+'등급']}),gear=[[0,'없음']].concat(grade);
   rgBox.innerHTML='<button type="button" id="rgBtn"></button><div id="rgStat"></div><div id="rgPan"><div id="rgCols">'+
-    '<h5>내 총기</h5>'+row(sel('gun','총기',Object.keys(WEAP).map(function(k){return [k,WEAP[k].name]})))+row(sel('cls','탄 등급',grade))+'<div id="rgInfo" style="margin-top:3px;font-weight:500;color:#9aa293"></div>'+
+    '<h5>내 무기</h5><label>이름 검색 <small id="rgQn" style="color:#6f786a"></small><input id="rgQ" type="search" placeholder="총기·근접무기 이름 (Enter = 첫 결과 장착)" autocomplete="off" style="width:100%;box-sizing:border-box;margin-top:2px;font:500 16px sans-serif;padding:3px 4px;background:#10130f;color:#e4e1d3;border:1px solid #4a5246"></label>'+
+    row(sel('gun','총기',Object.keys(WEAP).map(function(k){return [k,WEAP[k].name]})))+row(sel('cls','탄 등급',grade))+'<div id="rgInfo" style="margin-top:3px;font-weight:500;color:#9aa293"></div>'+
+    row(sel('mel','근접 무기 (4번 키)',[['knife','군용 칼']].concat(Object.keys(MELEE).sort(function(a,b){return MELEE[a].val-MELEE[b].val}).map(function(k){return [k,MELEE[k].name]}))))+'<div id="rgInfo2" style="margin-top:3px;font-weight:500;color:#9aa293"></div>'+
     '<label class="c"><input type="checkbox" data-rg="nrl">재장전 없음</label>'+
     '<h5>표적 스캐브</h5>'+row('<label>거리 <b id="rgDv"></b><input type="range" data-rg="dist" min="5" max="150" step="1"></label>')+
     row(sel('helm','헬멧',gear)+sel('armor','방탄복',gear))+row(sel('cnt','마릿수',[1,2,3,4,5,6,8,10].map(function(n){return [n,n]}))+sel('tier','스캐브 등급',[1,2,3,4,5].map(function(n){return [n,n]})))+
@@ -610,13 +614,38 @@ document.head.appendChild(rgCss);
 })();
 document.body.appendChild(rgBox);
 function rgSync(){
+  rgFill();
   Array.prototype.forEach.call(rgBox.querySelectorAll('[data-rg]'),function(e){var k=e.getAttribute('data-rg');if(e.type==='checkbox')e.checked=RGC[k];else e.value=RGC[k]});
   rgOpen(RG.open);rgInfo();
 }
+/* v317: 이름 검색 — 총기·근접무기 목록을 걸러 보여 준다 (지금 고른 것은 항상 남김). Enter 로 첫 결과를 바로 장착 */
+function rgMatch(nm,toks){var h=nm.toLowerCase();return toks.every(function(t){return h.indexOf(t)>=0})}
+function rgFill(){
+  var q=$('rgQ'),toks=q?q.value.trim().toLowerCase().split(/\s+/).filter(Boolean):[];
+  var gl=Object.keys(WEAP).filter(function(k){return k===RGC.gun||!toks.length||rgMatch(WEAP[k].name+' '+WEAP[k].short,toks)});
+  var ml=['knife'].concat(Object.keys(MELEE).sort(function(a,b){return MELEE[a].val-MELEE[b].val})).filter(function(k){return k===RGC.mel||!toks.length||rgMatch((k==='knife'?'군용 칼 칼':MELEE[k].name+' '+MELEE[k].short),toks)});
+  var g=rgBox.querySelector('[data-rg="gun"]'),m=rgBox.querySelector('[data-rg="mel"]');
+  g.innerHTML=gl.map(function(k){return '<option value="'+k+'">'+WEAP[k].name+'</option>'}).join('');
+  m.innerHTML=ml.map(function(k){return '<option value="'+k+'">'+(k==='knife'?'군용 칼':MELEE[k].name)+'</option>'}).join('');
+  g.value=RGC.gun;m.value=RGC.mel;
+  var n=$('rgQn');if(n)n.textContent=toks.length?'· 총기 '+Object.keys(WEAP).filter(function(k){return rgMatch(WEAP[k].name+' '+WEAP[k].short,toks)}).length+' · 근접 '+ml.filter(function(k){return k!==RGC.mel||rgMatch((k==='knife'?'군용 칼 칼':MELEE[k].name+' '+MELEE[k].short),toks)}).length:'';
+}
+function rgSearchPick(){
+  var toks=$('rgQ').value.trim().toLowerCase().split(/\s+/).filter(Boolean);if(!toks.length)return;
+  var gk=Object.keys(WEAP).filter(function(k){return rgMatch(WEAP[k].name+' '+WEAP[k].short,toks)})[0];
+  var mk=['knife'].concat(Object.keys(MELEE)).filter(function(k){return rgMatch(k==='knife'?'군용 칼 칼':MELEE[k].name+' '+MELEE[k].short,toks)})[0];
+  if(gk){RGC.gun=gk;rgSave();rgInfo();rgPlayer();rgStatsReset()}
+  else if(mk){RGC.mel=mk;rgSave();rgMel();P.cur=3;rgInfo();rgStatsReset()}
+  else{toast('검색 결과가 없습니다','#e8a33a');return}
+  rgFill();rgDrawStats();toast((gk?WEAP[gk].name:(mk==='knife'?'군용 칼':MELEE[mk].name))+' 장착','#79b665');
+}
+rgBox.addEventListener('input',function(e){if(e.target.id==='rgQ')rgFill()});
+rgBox.addEventListener('keydown',function(e){if(e.target.id==='rgQ'&&e.key==='Enter'){e.preventDefault();rgSearchPick()}});
 function rgOpen(v){RG.open=v;$('rgPan').hidden=!v;$('rgBtn').textContent=v?'✕ 설정 닫고 쏘기':'🎯 사격장 설정'}
 function rgInfo(){
   var d=WEAP[RGC.gun],c=CAL[d.cal];
   $('rgDv').textContent=RGC.dist+'m';
+  var ms=RGC.mel==='knife'?KNIFE_STAT:MELEE[RGC.mel];$('rgInfo2').textContent=meleeBrief(ms)+(ms.desc?' · '+ms.desc:'');
   $('rgInfo').textContent=c.name+' · 기본 피해 '+Math.round(calDmg(d.cal,RGC.cls)*d.mul)+(c.pel>1?' ×'+c.pel:'')+' · 사거리 '+Math.round(d.range/RG_M)+'m';
 }
 function rgDpsText(){
@@ -636,7 +665,8 @@ rgBox.addEventListener('input',function(e){
   var k=e.target.getAttribute('data-rg');if(!k||!R||!R.range||state!=='raid')return;
   RGC[k]=e.target.type==='checkbox'?e.target.checked:typeof RGC[k]==='number'?+e.target.value:e.target.value;
   rgSave();rgInfo();
-  if(k==='gun'||k==='cls'){rgPlayer();rgStatsReset()}
+  if(k==='mel'){rgMel();P.cur=3;rgStatsReset()}
+  else if(k==='gun'||k==='cls'){rgPlayer();rgStatsReset()}
   else if(k==='nrl')rgStatsReset();
   else if(k!=='god'&&k!=='fit'){rgTargets();rgStatsReset()}
   rgDrawStats();
