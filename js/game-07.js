@@ -634,7 +634,7 @@ function renderRepair(){
   var l=repairList(),tot=0,all=SAVE.stash.filter(function(it){return it.k==='gear'&&it.max}).length;
   l.forEach(function(it){tot+=repairCost(it)});
   var h='<div class="pane"><h4>수리소<small>방어구 내구도 수리 · 복구되는 가치의 40%</small></h4>';
-  h+='<div class="hint" style="margin:0 0 8px">출격에서 닳은 방어구(헬멧·방탄복)를 내구 100%로 되돌립니다. 대신 수리할 때마다 최대 내구도가 복구한 만큼의 5% 줄어들고(기본 최대치의 30%까지), 줄어든 만큼 장비 가치도 내려갑니다. 배낭과 체스트 리그는 내구가 없어 수리할 필요가 없습니다. 출격 중 수리 키트도 똑같이 적용됩니다.</div>';
+  h+='<div class="hint" style="margin:0 0 8px">출격에서 닳은 방어구(헬멧·방탄복)를 내구 100%로 되돌립니다. 대신 수리할 때마다 최대 내구도가 복구한 만큼의 10% 줄어들고(기본 최대치의 30%까지), 줄어든 만큼 장비 가치도 내려갑니다. 배낭과 체스트 리그는 내구가 없어 수리할 필요가 없습니다. 출격 중 수리 키트도 똑같이 적용됩니다.</div>';
   h+='<div class="rowbar"><span>수리 필요 '+l.length+'개 / 보유 방어구 '+all+'개 · 총 ₩'+fmt(tot)+'</span><button type="button" class="btn sm primary" data-act="repAll"'+(l.length?'':' disabled')+(SAVE.cash<tot&&l.length?' title="현금이 모자라면 가능한 만큼만 수리"':'')+'>전부 수리 ₩'+fmt(tot)+'</button></div>';
   if(!l.length)h+='<div class="hint">수리할 방어구가 없습니다.</div>';
   else h+='<div class="rows list">'+l.map(function(it){

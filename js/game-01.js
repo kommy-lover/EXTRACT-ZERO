@@ -595,8 +595,8 @@ if(!freshLD){
 
 /* ============ ITEMS ============ */
 function mkGear(t,c){var g=GEAR[t];return g.max?{c:c,dur:g.max[c],max:g.max[c]}:{c:c}}
-/* v307: 수리할 때마다 최대 내구도가 줄어든다 (복구한 내구도의 5%, 기본 최대치의 30%까지만) */
-var REP_WEAR=0.05;
+/* v307: 수리할 때마다 최대 내구도가 줄어든다 (복구한 내구도의 10%, 기본 최대치의 30%까지만) */
+var REP_WEAR=0.10;
 function gearMinMax(t,c){return Math.ceil(GEAR[t].max[c]*0.3)}
 function gearBaseMax(t,c){return GEAR[t].max[c]}
 function gearItem(t,g){return {k:'gear',t:t,c:g.c,dur:g.dur,max:g.max,n:1,uid:g.uid}}
