@@ -365,9 +365,19 @@ function renderStash(){
   h+='<div class="chips" style="margin-bottom:8px">'+cats.map(function(c){return chipHtml('filt','f',c[0],c[1],f===c[0])}).join('')+'</div>';
   h+='<div class="rowbar"><span>보관함 확장 +'+STASH_STEP+'칸 (현재 '+stashCap()+'칸)</span><button type="button" class="btn sm" data-act="expand"'+(SAVE.cash<expandPrice()?' disabled':'')+'>확장 ₩'+fmt(expandPrice())+'</button></div>';
   h+='<div class="rowbar"><span>장착·담기로 왼쪽에 챙기고, 현금화는 판매처에서</span><button type="button" class="btn sm" data-act="tab" data-v="sell">판매처로 이동 →</button></div>';
-  if(!list.length)h+='<div class="hint">비어 있습니다.</div>';
-  else{
-    h+='<div class="rows list">'+list.map(function(it){
+  h+='<div class="rowbar" style="gap:6px"><input id="stashQ" type="search" value="'+esc2(HUB.q||'')+'" placeholder="장비 검색 (이름·종류·등급)" autocomplete="off" aria-label="창고 검색" style="flex:1;min-width:0;box-sizing:border-box;padding:7px 10px;background:#141913;color:#d8dfcf;border:1px solid #2b342a;border-radius:6px;font:inherit;font-size:13px"></div>';
+  h+='<div id="stashRows">'+stashRowsHtml()+'</div>';
+  h+='</div></div>';
+  return h;
+}
+/* v302: 창고 — 검색, 상점처럼 종류별 묶음, 같은 아이템은 한 줄로 묶고 눌러서 펼쳐 하나 고르기 */
+var STASH_CATS=[['gear','방어구·배낭'],['rifle','소총'],['smg','기관단총'],['pistol','권총'],['shotgun','산탄총'],['sniper','저격총'],['lmg','기관총'],['gl','유탄발사기'],['melee','근접무기'],['ammo','탄약'],['thr','투척'],['med','의료'],['mine','지뢰·설치물'],['mat','재료·부품'],['pick','도구'],['val','물품']];
+function esc2(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function stashCatId(it){
+  switch(it.k){case 'gear':return 'gear';case 'weapon':return shopWeaponGroup(WEAP[it.w.id]);case 'melee':return 'melee';case 'ammo':return 'ammo';case 'thr':return 'thr';case 'med':return 'med';case 'mine':return 'mine';case 'part':case 'mat':return 'mat';case 'pick':return 'pick';default:return 'val'}
+}
+function gHash(t){var h=5381,i;for(i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return 'g'+(h>>>0).toString(36)}
+function stashRowHtml(it,need,child){
       var inf=itemInfo(it),rar=itemRar(it),eq=isEquipped(it.uid),b='',tag='';
       if(it.k==='gear'||it.k==='weapon'||it.k==='melee'){
         b+=eq?'<button type="button" class="btn sm" data-act="unequip" data-k="'+it.uid+'">해제</button>':'<button type="button" class="btn sm primary" data-act="equip" data-k="'+it.uid+'">장착</button>';
@@ -390,11 +400,36 @@ function renderStash(){
         b+='<button type="button" class="btn sm primary" data-act="pack" data-k="'+it.uid+'">+1 담기</button>';
         if(LD.pick){b+='<button type="button" class="btn sm" data-act="loadPick" data-v="0">해제</button>';tag=' · 출격 '+LD.pick+'개'}
       }
-      return '<div class="sr'+(tag?' eq':'')+'" data-uid="'+it.uid+'" style="--rc:'+RC[rar]+'"><span class="t">'+inf.ico+'</span><span class="n">'+inf.name+(it.n>1?' ×'+it.n:'')+'<small>'+rarTxt(it,rar)+' · '+(inf.det||inf.sub)+tag+'</small></span><span class="btns">'+b+'</span></div>';
-    }).join('')+'</div>';
-  }
-  h+='</div></div>';
-  return h;
+      return '<div class="sr'+(tag?' eq':'')+'" data-uid="'+it.uid+'" style="--rc:'+RC[rar]+(child?';margin-left:16px;border-left:2px solid var(--rc)':'')+'"><span class="t">'+inf.ico+'</span><span class="n">'+inf.name+(it.n>1?' ×'+it.n:'')+'<small>'+rarTxt(it,rar)+' · '+(inf.det||inf.sub)+tag+'</small></span><span class="btns">'+b+'</span></div>';
+}
+function stashRowsHtml(){
+  var f=HUB.filt,need=neededCals(),q=String(HUB.q||'').toLowerCase().split(/\s+/).filter(Boolean),catName={};
+  STASH_CATS.forEach(function(c){catName[c[0]]=c[1]});
+  var list=SAVE.stash.filter(function(it){
+    if(!(f==='all'||it.k===f||(f==='weapon'&&it.k==='melee')||(f==='mine'&&(it.k==='part'||it.k==='mat'||it.k==='thr'))))return false;
+    if(!q.length)return true;
+    var inf=itemInfo(it),hay=(inf.name+' '+(inf.det||inf.sub||'')+' '+rarTxt(it,itemRar(it))+' '+catName[stashCatId(it)]).toLowerCase();
+    return q.every(function(t){return hay.indexOf(t)>=0});
+  });
+  list.sort(function(a,b){return itemRar(b)-itemRar(a)||itemValue(b)-itemValue(a)});
+  if(!list.length)return '<div class="hint">'+(q.length?'검색 결과가 없습니다.':'비어 있습니다.')+'</div>';
+  var cats={};
+  list.forEach(function(it){var c=stashCatId(it),inf=itemInfo(it),key=it.k+'|'+inf.name+'|'+itemRar(it);(cats[c]=cats[c]||{o:[],m:{}});var g=cats[c].m[key];if(!g){g=cats[c].m[key]={key:key,it:[]};cats[c].o.push(g)}g.it.push(it)});
+  if(!HUB.xg)HUB.xg={};
+  var h='<div class="rows list">';
+  STASH_CATS.forEach(function(c){
+    var cc=cats[c[0]];if(!cc)return;
+    var tot=0;cc.o.forEach(function(g){tot+=g.it.length});
+    h+='<div class="grp" style="--gc:#8d9685;margin-top:8px">'+c[1]+'<span class="cnt">'+tot+'칸</span></div>';
+    cc.o.forEach(function(g){
+      if(g.it.length===1){h+=stashRowHtml(g.it[0],need,false);return}
+      var it0=g.it[0],inf=itemInfo(it0),rar=itemRar(it0),id=gHash(g.key),open=!!HUB.xg[id],cnt=0,use=0;
+      g.it.forEach(function(x){cnt+=(x.n>1?x.n:1);if(isEquipped(x.uid)||(x.k==='ammo'&&LD.ammo[x.cal]&&LD.ammo[x.cal].c===x.c&&need[x.cal]&&LD.ammo[x.cal].n)||(x.k==='mine'&&LD.mp[mkey(x)])||(x.k==='thr'&&LD.tp[x.id])||(x.k==='med'&&LD.med[x.id])||(x.k==='pick'&&LD.pick))use++});
+      h+='<div class="sr'+(use?' eq':'')+'" style="--rc:'+RC[rar]+'"><span class="t">'+inf.ico+'</span><span class="n">'+inf.name+' ×'+cnt+'<small>'+rarTxt(it0,rar)+' · '+g.it.length+'개 묶음'+(use?' · 출격 선택 포함':'')+'</small></span><span class="btns"><button type="button" class="btn sm" data-act="xg" data-k="'+id+'" aria-expanded="'+open+'">'+(open?'접기 ▴':'펼치기 ▾')+'</button></span></div>';
+      if(open)g.it.forEach(function(x){h+=stashRowHtml(x,need,true)});
+    });
+  });
+  return h+'</div>';
 }
 /* v73: 판매처 — 보관함과 분리된 매입 상인 */
 var SFILT=[['all','전체'],['val','물품'],['gear','방어구'],['weapon','무기'],['ammo','탄약'],['med','의료'],['mine','지뢰·재료·투척'],['pick','도구']];

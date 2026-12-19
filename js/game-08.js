@@ -127,6 +127,10 @@ $('loot').addEventListener('click',function(e){if(e.target.closest('[data-x]')){
     afterLootChange();
   }
 });
+$('hub').addEventListener('input',function(e){ /* v302: 창고 검색 — 목록만 다시 그려 입력 중인 글자(한글 조합 포함)가 끊기지 않게 한다 */
+  var t=e.target;if(!t||t.id!=='stashQ')return;
+  HUB.q=t.value;var box=$('stashRows');if(box)box.innerHTML=stashRowsHtml()
+});
 $('hub').addEventListener('click',function(e){
   var b=e.target.closest('[data-act]');if(!b||b.disabled)return;
   var a=b.dataset.act,v=b.dataset.v,k=b.dataset.k,sig=a+'|'+(k||'')+'|'+(v||'');
@@ -142,6 +146,7 @@ $('hub').addEventListener('click',function(e){
   else if(a==='thr'){LD.tp[k]=+v}
   else if(a==='loadPick'){LD.pick=Math.max(0,Math.floor(+v)||0)}
   else if(a==='filt'){HUB.filt=v;HUB.confirm=''}
+  else if(a==='xg'){if(!HUB.xg)HUB.xg={};HUB.xg[k]=!HUB.xg[k]}
   else if(a==='shop'){HUB.shop=v}
   else if(a==='ammoGrade'){HUB.ammoGrade=clamp(+v,1,6)}
   else if(a==='cpw'){HUB.cpw=+v}
