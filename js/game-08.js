@@ -996,6 +996,7 @@ window.MPH={
       persist();try{if(window.XZC)XZC.flush()}catch(e){}
     }
     MPH.startSigV=MPH.sig();
+    R.seed=o.seed>>>0;
     if(R.mpAll)detBuild(o.seed);
     return true},
   abort:function(){if(state==='raid'){try{endRaid('mia')}catch(e){}}},

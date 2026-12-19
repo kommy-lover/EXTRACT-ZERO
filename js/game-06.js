@@ -226,7 +226,16 @@ function calcMyAmmo(){
   });
   return out;
 }
+/* v301: 솔로 출격도 시드를 만들어 맵 생성에 쓰고(같은 시드 = 같은 맵·상자), 기록에 남긴다. 멀티는 방장이 정한 시드를 그대로 쓴다 */
 function startRaid(){
+  if(window.__mpOn)return startRaid0();
+  var orig=Math.random,sd=(orig()*4294967296)>>>0,r;
+  Math.random=seedRng(sd);
+  try{r=startRaid0()}finally{Math.random=orig}
+  if(typeof state!=='undefined'&&state==='raid'&&R)R.seed=sd;
+  return r
+}
+function startRaid0(){
   normSave();
   if(tutI>=0){tutI=-1;tutClear();$('tutCard').hidden=true}if($('tutAsk'))$('tutAsk').hidden=true;
   fixLD();
@@ -405,7 +414,7 @@ function endRaid(kind){if(R&&R.range&&state==='raid'){if(kind==='quit'||kind==='
       '<div class="btns"><button class="btn primary" id="again" type="button">보관함으로</button></div>';
   }
   if(!SAVE.runlog)SAVE.runlog=[];
-  SAVE.runlog.push({ts:Date.now(),map:R.map.name,mode:m.name,res:kind,sec:secs,kills:P.kills|0,v0:Math.round(R.startVal),v1:Math.round(val),loot:lootL,lootN:lootA.length,kit:kit,adm:R.admUsed?1:undefined});
+  SAVE.runlog.push({ts:Date.now(),map:R.map.name,mode:m.name,res:kind,sec:secs,kills:P.kills|0,v0:Math.round(R.startVal),v1:Math.round(val),loot:lootL,lootN:lootA.length,kit:kit,seed:R.seed,adm:R.admUsed?1:undefined});
   if(SAVE.runlog.length>30)SAVE.runlog=SAVE.runlog.slice(-30);
   box.innerHTML=h;var kb=box.querySelector('.btns');if(kb)kb.insertAdjacentHTML('beforebegin',kitFold(kit,kind,true));persist();try{if(window.XZC)XZC.flush()}catch(e){}
   $('result').hidden=false;
