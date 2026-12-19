@@ -570,6 +570,7 @@ var MELEE={
   stiletto:{name:'암살용 스틸레토',short:'스틸레토',range:54,arc:.9,dmg:22,delay:.36,spd:1.08,noise:25,snd:1500,rar:5,val:26000,col:'#aab4ba',lw:2,backMul:4.2,desc:'★ 암살: 뒤통수 공격 피해 ×4.2 · 소음이 거의 없음'},
   pickaxe:{name:'전투 곡괭이',short:'곡괭이',range:74,arc:.95,dmg:56,delay:.85,spd:.97,noise:200,snd:520,rar:5,val:34000,col:'#9a8f80',lw:4,pierce:1,desc:'★ 관통: 방어구를 무시하고 그대로 피해를 입힘 · 중장갑 상대에 강함'},
   breaker:{name:'파쇄 슬레지',short:'슬레지',range:76,arc:1.3,dmg:80,delay:1.2,spd:.9,noise:280,snd:280,rar:6,val:48000,col:'#8a9096',lw:5,knock:80,knockStun:.7,desc:'★ 충격: 부채꼴 안의 적을 80px 밀어내고 0.7초 비틀거리게 함'},
+  halberd:{name:'전투 할버드',short:'할버드',range:108,arc:.75,dmg:88,delay:1.05,spd:.92,noise:220,snd:420,rar:5,val:30000,col:'#b8bfc4',lw:4.2,knock:40,desc:'★ 장병기: 창 다음으로 긴 사거리에 도끼날의 강한 한 방 · 맞은 적을 40px 밀어냄 · 느리고 이동이 조금 느려짐'},
   karambit:{name:'카람빗',short:'카람빗',range:56,arc:1.1,dmg:40,delay:.30,spd:1.12,noise:90,snd:1400,rar:6,val:80000,col:'#e3e8eb',lw:2.4,combo:1,bleed:[4,5],desc:'★ 연타: 1.2초 안에 같은 적을 이어 베면 피해 +20%씩(최대 +60%) · 출혈'}
 };
 /* v291: v290 의 구 특수무기 id 를 새 무기로 이전 */
