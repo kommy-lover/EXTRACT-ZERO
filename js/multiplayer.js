@@ -360,6 +360,7 @@ var chBox=chEl.querySelector('.log'),chIn=chEl.querySelector('input'),chX=chEl.q
 function chClean(s){return String(s==null?'':s).replace(/[\u0000-\u001f\u007f‪-‮⁦-⁩]/g,' ').trim().slice(0,CH_MAX)}
 function chBottom(){chBox.scrollTop=chBox.scrollHeight}
 function chAdd(name,text,mine){
+  if(!mine&&window.XZN)XZN.push('chat','채팅 · '+name,text,'chat');
   var d=document.createElement('div'),b=document.createElement('b');if(mine)d.className='mine';
   b.textContent=name;d.appendChild(b);d.appendChild(document.createTextNode(text));chBox.appendChild(d);
   chLog.push({el:d,ts:Date.now()});if(chLog.length>CH_KEEP)chBox.removeChild(chLog.shift().el);

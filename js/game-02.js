@@ -3,8 +3,8 @@
 var AC=null,noiseBuf=null;
 /* ===== 설정(소리 3종 분리 · 사거리 표시 5종) — SAVE.set 에 저장 ===== */
 var SET=(function(){
-  var o={snd:{all:1,gun:1,fx:1,gv:100,fv:100},rng:{me:0,foe:0,knife:0,foeM:0,noise:0,snd:0},scr:{dark:0}},sv=SAVE.set;
-  if(sv&&typeof sv==='object')['snd','rng','scr'].forEach(function(g){if(sv[g]&&typeof sv[g]==='object')Object.keys(o[g]).forEach(function(k){if(typeof sv[g][k]==='number')o[g][k]=sv[g][k]})});
+  var o={snd:{all:1,gun:1,fx:1,gv:100,fv:100},rng:{me:0,foe:0,knife:0,foeM:0,noise:0,snd:0},scr:{dark:0},ntf:{on:0,mail:1,req:1,inv:1,chat:1}},sv=SAVE.set;
+  if(sv&&typeof sv==='object')['snd','rng','scr','ntf'].forEach(function(g){if(sv[g]&&typeof sv[g]==='object')Object.keys(o[g]).forEach(function(k){if(typeof sv[g][k]==='number')o[g][k]=sv[g][k]})});
   return o;
 })();
 function saveSet(){SAVE.set=SET;persist()}

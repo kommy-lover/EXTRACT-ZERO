@@ -195,7 +195,14 @@ function startUser(){
     if(window.XZG&&XZG.inRaid()){S.pendAdm=x;return}
     useCloud(x)},function(){});
   if(unsub)unsub();
+  var firstInbox=true;
   unsub=S.db.collection('inbox').doc(uid).collection('items').onSnapshot(function(q){
+    if(!firstInbox&&window.XZN)try{var chs=typeof q.docChanges==='function'?q.docChanges():q.docChanges;(chs||[]).forEach(function(c){if(c.type!=='added')return;var x=c.doc.data(),nm=String(x.fromName||'친구').slice(0,20);
+      if(x.type==='gift')XZN.push('mail',isNote(x)?'쪽지가 도착했어요':'선물이 도착했어요',nm+' · '+(isNote(x)?String(x.text).slice(0,60):mailPlain(x)+(x.text?' + 쪽지':'')),'mail');
+      else if(x.type==='req')XZN.push('req','친구 요청',nm+' 님이 친구 요청을 보냈어요','req');
+      else if(x.type==='accept')XZN.push('req','친구가 되었어요',nm+' 님이 친구 요청을 수락했어요','req');
+      else if(x.type==='inv')XZN.push('inv','방 초대',nm+' 님이 멀티 방에 초대했어요','inv')})}catch(e){}
+    firstInbox=false;
     MB=[];q.forEach(function(d){var x=d.data();x.id=d.id;if(x.type!=='inv'||!PR[x.id])MB.push(x)});
     MB.sort(function(a,b){return (b.ts||0)-(a.ts||0)});procInbox();btn();rerender()},function(){})
 }

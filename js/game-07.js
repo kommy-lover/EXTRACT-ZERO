@@ -935,6 +935,12 @@ function renderSettings(){
   h+=setRow('rng','foeM','적 근접 공격 범위','근접 전용·탄이 떨어진 적의 타격 반경(36)을 표시');
   h+=setRow('rng','noise','내 소음 반경','지금 내 행동(걷기·달리기·살금걸음)이 적에게 들리는 거리를 표시');
   h+=setRow('rng','snd','소리 인식 거리 (원)','소리가 날 때마다 그 소리가 들리는 거리를 0.3초간 원으로 표시 (걷기 등 지속되는 소리는 깜빡이지 않고 계속 표시) (청록=내 소리 · 주황=스캐브가 듣는 거리 · 노랑=내가 듣는 스캐브 소리)');
+  h+='<div class="setsec">알림</div><div class="hint" style="margin:0 0 6px">'+(window.XZN?XZN.status():'')+'</div>';
+  h+=setRow('ntf','on','알림 사용','처음 켤 때 브라우저가 허용 여부를 물어봅니다');
+  h+=setRow('ntf','mail','우편·선물 도착','친구가 보낸 선물이나 쪽지가 도착했을 때');
+  h+=setRow('ntf','req','친구 요청','친구 요청이나 수락이 왔을 때');
+  h+=setRow('ntf','inv','방 초대','친구가 멀티 방에 초대했을 때');
+  h+=setRow('ntf','chat','멀티 채팅','멀티 방에서 다른 사람이 채팅을 보냈을 때');
   h+='<div class="setsec">섬광 색 (섬광탄에 맞았을 때 내 화면)</div><div class="btns">'+[[0,'흰색'],[1,'검은색']].map(function(x){return '<button type="button" class="btn'+(SET.scr.dark===x[0]?' primary':'')+'" data-fc="'+x[0]+'" aria-pressed="'+(SET.scr.dark===x[0])+'">'+x[1]+'</button>'}).join('')+'</div>';
   h+='<div class="setsec">쉐이더'+(SFX.ok?' (고급은 그래픽 성능을 더 씁니다 · F8 켜고 끄기)':' · 사용 불가 (WebGL 차단)')+'</div><div class="btns">'+[[0,'끄기'],[1,'기본'],[2,'✨ 고급']].map(function(x){var cur=!SFX.on?0:SFX.hq&&SFX.hqOk?2:1,dis=!SFX.ok||(x[0]===2&&!SFX.hqOk);return '<button type="button" class="btn'+(SFX.ok&&cur===x[0]?' primary':'')+'" data-sh="'+x[0]+'" aria-pressed="'+(cur===x[0])+'"'+(dis?' disabled':'')+'>'+x[1]+'</button>'}).join('')+'</div>';
   h+='<div class="setsec">화면</div><div class="btns"><button class="btn" id="setAuto" type="button">'+(GFX.auto?'자동 화질(60fps 유지) 켜짐 · 누르면 끄기':'자동 화질 꺼짐 · 누르면 켜기')+'</button>'+(GFX.auto?'':'<button class="btn" id="setQ" type="button">화질 고정 '+GFX.q+'/'+GFX.max+' · 누르면 변경</button>')+'<button class="btn" id="setGtex" type="button">'+(GTEX&&!GFX.flat?'바닥 질감 켜짐 · 누르면 끄기':GFX.flat?'바닥 질감 꺼짐 (입체 효과 꺼짐과 연동)':'바닥 질감 꺼짐 · 누르면 켜기')+'</button><button class="btn" id="setFlat" type="button">'+(GFX.flat?'입체 효과 꺼짐 · 누르면 켜기':'입체 효과 켜짐 · 누르면 끄기')+'</button></div>';
@@ -957,6 +963,9 @@ $('settings').addEventListener('click',function(e){
   if(t.id==='setTut'){closeSettings();if(state==='menu')tutStart();else toast('튜토리얼은 메인 화면에서 볼 수 있습니다');return}
   if(t.id==='setTutMap'){closeSettings();if(state==='menu')startTutorialRaid();else toast('연습 맵은 메인 화면에서 열 수 있습니다');return}
   if(t.dataset.fc){SET.scr.dark=+t.dataset.fc;saveSet();renderSettings();return}
+  if(t.dataset.sg==='ntf'&&t.dataset.sk==='on'&&!SET.ntf.on){ /* v304: 켤 때 브라우저 알림 권한 요청 */
+    if(!window.XZN){return}
+    XZN.enable(function(ok){SET.ntf.on=ok?1:0;saveSet();renderSettings()});return}
   if(t.dataset.sg){var g=t.dataset.sg,k=t.dataset.sk;SET[g][k]=SET[g][k]?0:1;saveSet();renderSettings()}
 });
 $('settings').addEventListener('input',function(e){
