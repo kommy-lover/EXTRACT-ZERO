@@ -226,11 +226,12 @@ function calcMyAmmo(){
   });
   return out;
 }
+function xzSeedRng(a){a=a>>>0;return function(){a=(a+0x6D2B79F5)>>>0;var t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}} /* 멀티의 seedRng 와 같은 식 (그쪽은 모듈 안에 있어 밖에서 못 씀) */
 /* v301: 솔로 출격도 시드를 만들어 맵 생성에 쓰고(같은 시드 = 같은 맵·상자), 기록에 남긴다. 멀티는 방장이 정한 시드를 그대로 쓴다 */
 function startRaid(){
   if(window.__mpOn)return startRaid0();
   var orig=Math.random,sd=(orig()*4294967296)>>>0,r;
-  Math.random=seedRng(sd);
+  Math.random=xzSeedRng(sd);
   try{r=startRaid0()}finally{Math.random=orig}
   if(typeof state!=='undefined'&&state==='raid'&&R)R.seed=sd;
   return r
