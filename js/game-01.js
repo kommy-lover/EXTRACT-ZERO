@@ -571,6 +571,10 @@ var MELEE={
   pickaxe:{name:'전투 곡괭이',short:'곡괭이',range:74,arc:.95,dmg:56,delay:.85,spd:.97,noise:200,snd:520,rar:5,val:34000,col:'#9a8f80',lw:4,pierce:1,desc:'★ 관통: 방어구를 무시하고 그대로 피해를 입힘 · 중장갑 상대에 강함'},
   breaker:{name:'파쇄 슬레지',short:'슬레지',range:76,arc:1.3,dmg:80,delay:1.2,spd:.9,noise:280,snd:280,rar:6,val:48000,col:'#8a9096',lw:5,knock:80,knockStun:.7,desc:'★ 충격: 부채꼴 안의 적을 80px 밀어내고 0.7초 비틀거리게 함'},
   halberd:{name:'전투 할버드',short:'할버드',range:108,arc:.75,dmg:88,delay:1.05,spd:.92,noise:220,snd:420,rar:5,val:30000,col:'#b8bfc4',lw:4.2,knock:40,desc:'★ 장병기: 창 다음으로 긴 사거리에 도끼날의 강한 한 방 · 맞은 적을 40px 밀어냄 · 느리고 이동이 조금 느려짐'},
+  glaive:{name:'청룡언월도',short:'언월도',range:100,arc:1.3,dmg:66,delay:.85,spd:.94,noise:190,snd:760,rar:5,val:28000,col:'#cfd6da',lw:3.8,bleed:[4,6],desc:'★ 휩쓸기: 긴 자루로 아주 넓은 부채꼴을 베어 여러 명을 한 번에 공격 · 출혈 4초'},
+  flail:{name:'사슬 철퇴',short:'철퇴',range:96,arc:1.0,dmg:74,delay:.95,spd:.93,noise:230,snd:340,rar:5,val:32000,col:'#9ba0a4',lw:4.6,pierce:1,knockStun:.5,knock:25,desc:'★ 관통: 방어구를 무시하고 때림 · 맞은 적이 살짝 밀리며 0.5초 비틀거림'},
+  stunlance:{name:'전기충격창',short:'충격창',range:104,arc:.5,dmg:28,delay:.85,spd:.97,noise:150,snd:1750,rar:6,val:40000,col:'#7fd6ff',lw:3,stun:2.5,desc:'★ 전기충격: 긴 사거리에서 찔러 2.5초간 기절시킴(기절 면역 중엔 안 걸림) · 피해는 낮음'},
+  pike:{name:'장창 파이크',short:'파이크',range:140,arc:.35,dmg:76,delay:1.2,spd:.9,noise:200,snd:600,rar:6,val:55000,col:'#e0d2a8',lw:3.2,desc:'★ 최장 사거리: 11m 밖에서 정면 한 줄로 찌름 · 범위가 아주 좁고 느림'},
   karambit:{name:'카람빗',short:'카람빗',range:56,arc:1.1,dmg:40,delay:.30,spd:1.12,noise:90,snd:1400,rar:6,val:80000,col:'#e3e8eb',lw:2.4,combo:1,bleed:[4,5],desc:'★ 연타: 1.2초 안에 같은 적을 이어 베면 피해 +20%씩(최대 +60%) · 출혈'}
 };
 /* v291: v290 의 구 특수무기 id 를 새 무기로 이전 */
