@@ -407,7 +407,7 @@ function drawSubject(s,now){
   if(s.flash>0){ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.arc(0,0,15,0,TAU);ctx.fill()}
   ctx.restore();
 }
-function useGen(c){if(c.rv){useValve(c);return}if(c.alt){useAlt(c);return}if(c.crn){useCrane(c);return}if(c.vlt){useVault(c);return}if(c.ctl){useCtl(c);return}if(c.brk){useBreaker(c);return}if(c.trt){useTurretCtl(c);return}
+function useGen(c){if(c.hg){useHospGen(c);return}if(c.rv){useValve(c);return}if(c.alt){useAlt(c);return}if(c.crn){useCrane(c);return}if(c.vlt){useVault(c);return}if(c.ctl){useCtl(c);return}if(c.brk){useBreaker(c);return}if(c.trt){useTurretCtl(c);return}
   if(c.on){toast(c.name+' 가동 중','#e8a33a');return}
   var L=R.lab;c.on=true;c.nt=0;c.noiseT=60;L.n++;
   c.lights.forEach(function(ix){L.cells[ix].on=true});
@@ -421,7 +421,7 @@ function useGen(c){if(c.rv){useValve(c);return}if(c.alt){useAlt(c);return}if(c.c
     alertScavs(c.x,c.y,2600);
   }
 }
-function drawGen(c,now){if(c.rxc){drawReactor(c,now);return}if(c.rv){drawValve(c,now);return}if(c.alt){drawAlt(c,now);return}if(c.sw){drawSwitch(c,now);return}if(c.crn){drawCrane(c,now);return}if(c.vlt){drawVaultObj(c,now);return}if(c.ctl){drawCtl(c,now);return}if(c.brk){drawBrk(c,now);return}if(c.trt){drawTurretCtl(c,now);return}
+function drawGen(c,now){if(c.hg){drawHospGen(c,now);return}if(c.rxc){drawReactor(c,now);return}if(c.rv){drawValve(c,now);return}if(c.alt){drawAlt(c,now);return}if(c.sw){drawSwitch(c,now);return}if(c.crn){drawCrane(c,now);return}if(c.vlt){drawVaultObj(c,now);return}if(c.ctl){drawCtl(c,now);return}if(c.brk){drawBrk(c,now);return}if(c.trt){drawTurretCtl(c,now);return}
   var on=c.on,pl=.5+.5*Math.sin(now*(on?9:2)+c.x);
   ctx.fillStyle='#3a3f3a';ctx.fillRect(c.x-19,c.y-14,38,28);
   ctx.strokeStyle=on?'rgba(121,182,101,'+(.6+.4*pl)+')':'rgba(224,83,63,'+(.4+.5*pl)+')';ctx.lineWidth=2;ctx.strokeRect(c.x-19,c.y-14,38,28);
@@ -447,6 +447,70 @@ function drawLabDark(z,vx,vy,now){
 /* ============ 병원 (복층) ============ */
 /* 1층(x 0~2000)과 2층(x 2200~4200)을 한 맵 안에 나란히 놓고, 계단 패드(바닥 원 위에서 0.8초)로 이동한다.
    층 사이는 두꺼운 벽이라 시선·총알·소리가 층을 넘지 않는다(소리는 sameFl 로 차단) */
+/* ===== v299 병원 정전 + 비상 발전기 =====
+   레이드 중 무작위 시각(R.clock 기준 2~13분, 예고 없음)에 병원 전체가 정전된다. 시야는 HB_R 로 줄고, 층마다 비상 발전기(E 길게)를 켜야 그 층 전력이 돌아온다.
+   전력이 들어온 층의 '비상 전원 냉동고'(최상급 치료템·재료)가 열린다. 발전기는 큰 소음을 내 스캐브를 끌어들인다. */
+var HB_MIN=120,HB_MAX=780,HB_R=330,HG_HOLD=6; /* 정전 시각은 레이드 2~13분 사이 무작위(맵 시드로 정해 멀티에서도 같음), 예고 없음 */
+function hospBO(){return !!(R&&R.hosp&&R.hosp.bo&&R.hosp.bo.on)}
+function hospPw(fl){return !hospBO()||!!(R.hosp.cells[fl]&&R.hosp.cells[fl].on)}
+function hospDarkAt(x,y){return hospBO()&&!R.hosp.cells[x>=HX2?1:0].on}
+function hgPrompt(c){return c.on?c.name+' 가동 중 · 이 층 전력 복구됨':hospBO()?c.name+' 가동 · E '+HG_HOLD+'초 유지 (층 전력 복구 · 비상 전원 냉동고 개방 · 큰 소음)':'비상 발전기 · 정전이 되면 가동할 수 있습니다'}
+function hgSpot(rc){
+  for(var a=0;a<80;a++){
+    var x=rnd(rc.x+40,rc.x+rc.w-40),y=rnd(rc.y+40,rc.y+rc.h-40);
+    if(indoorDoors.some(function(d){return dist(d.x,d.y,x,y)<100}))continue;
+    if(!pointFree(x,y,30)||nearReserved({x:x-17,y:y-13,w:34,h:26},0))continue;
+    if(conts.some(function(c){return dist(c.x,c.y,x,y)<60}))continue;
+    return {x:x,y:y};
+  }
+  return null;
+}
+function hgPlace(rm,fl,ox){
+  var sp=hgSpot(rm)||hgSpot({x:ox+160,y:922,w:1680,h:778});if(!sp)return null;
+  var g={gen:true,hg:true,name:'비상 발전기 ('+(fl?'2':'1')+'층)',x:sp.x,y:sp.y,w:34,h:26,items:[],tier:0,on:false,id:fl};
+  conts.push(g);R.hosp.gens[fl]=g;reserved.push({x:sp.x,y:sp.y,r:70});return g;
+}
+function hgCache(rm,fl,ox){
+  var c=hospPlace(rm,3)||hospPlace({x:ox+160,y:922,w:1680,h:778},3);if(!c)return null;
+  c.name='비상 전원 냉동고';c.safe=true;c.pw=fl;
+  c.items=[{k:'med',id:pick(MED_POOL[6]),n:1},{k:'med',id:pick(MED_POOL[6]),n:1},genItem(6),genItem(5),matItem('dcore',ri(3,4)),matItem('serum',ri(3,5))];
+  return c;
+}
+function hospGenOn(g,remote){
+  if(g.on)return;g.on=true;g.nt=0;g.noiseT=45;R.hosp.cells[g.id].on=true;
+  if(!remote)mpEv({k:'hg',i:g.id});
+  toast(g.name+' 가동 · '+(g.id?'2':'1')+'층 전력 복구 · 비상 전원 냉동고가 열립니다 · 가동음이 멀리까지 울립니다'+(remote?' (다른 플레이어)':''),'#e8a33a');
+  sfxTick(110,.5,.14,'sawtooth');sfxTick(70,.7,.12,'square');
+  if(!remote)alertScavs(g.x,g.y,1800);
+}
+function useHospGen(c){
+  if(c.on){toast(c.name+' 가동 중','#e8a33a');return}
+  if(!hospBO()){toast(hgPrompt(c),'#e8a33a');return}
+  hospGenOn(c,false);
+}
+function drawHospGen(c,now){
+  var on=c.on,pl=.5+.5*Math.sin(now*(on?9:3)+c.x),dark=hospBO()&&!on;
+  ctx.fillStyle='#3a3f3a';ctx.fillRect(c.x-19,c.y-14,38,28);
+  ctx.strokeStyle=on?'rgba(232,163,58,'+(.6+.4*pl)+')':dark?'rgba(224,83,63,'+(.4+.5*pl)+')':'rgba(150,160,150,.6)';ctx.lineWidth=2;ctx.strokeRect(c.x-19,c.y-14,38,28);
+  ctx.fillStyle='#202420';ctx.fillRect(c.x-12,c.y-8,24,10);
+  ctx.fillStyle=on?'#e8a33a':dark?'#e0533f':'#7a817a';ctx.beginPath();ctx.arc(c.x+10,c.y+7,3,0,TAU);ctx.fill();
+  ctx.font='700 11px "Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.fillStyle=on?'#f3c777':dark?'#e8a33a':'#aab3a2';ctx.fillText(c.name,c.x,c.y-20);
+}
+/* 어둠: 플레이어 반경 HB_R 와 전력이 돌아온 층만 밝게 */
+function drawHospDark(z,vx,vy,now){
+  if(!labC){labC=document.createElement('canvas');labCtx=labC.getContext('2d')}
+  if(labC.width!==cv.width||labC.height!==cv.height){labC.width=cv.width;labC.height=cv.height}
+  var c=labCtx,HS=R.hosp,i;
+  c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.clearRect(0,0,labC.width,labC.height);
+  c.fillStyle='rgba(2,4,6,.9)';c.fillRect(0,0,labC.width,labC.height);
+  c.setTransform(z,0,0,z,-vx*z,-vy*z);c.globalCompositeOperation='destination-out';
+  var Rs=HB_R*(P.scopeM||1),g=c.createRadialGradient(P.x,P.y,Rs*.3,P.x,P.y,Rs);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(1,'rgba(0,0,0,0)');
+  c.fillStyle=g;c.beginPath();c.arc(P.x,P.y,Rs,0,TAU);c.fill();darkCone(c,HB_R);rvHoles(c);
+  for(i=0;i<HS.cells.length;i++){var ce=HS.cells[i];if(!ce.on)continue;
+    c.fillStyle='rgba(0,0,0,'+(.92+.04*Math.sin(now*11+i*2))+')';c.fillRect(ce.x,ce.y,ce.w,ce.h)}
+  c.globalCompositeOperation='source-over';
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(labC,0,0);ctx.restore();
+}
 var HX2=2200,HOSP_CONT=['약품 선반','의료 카트','구급 보관함','약제 냉장고','수술 도구함','처치 트레이'];
 function sameFl(a,b){return !(R&&R.hosp)||((a>=HX2)===(b>=HX2))}
 function setupHosp(){
@@ -457,7 +521,7 @@ function setupHosp(){
   spawns.forEach(function(s){reserved.push({x:s.x,y:s.y,r:230})});
   extracts.forEach(function(e){reserved.push({x:e.x,y:e.y,r:200})});
   var st=[{n:'A',p1:{x:260,y:1300},p2:{x:HX2+260,y:1300}},{n:'B',p1:{x:1740,y:1300},p2:{x:HX2+1740,y:1300}}];
-  R.hosp={stairs:st,seeds:[],hold:0,ph:null};
+  R.hosp={stairs:st,seeds:[],hold:0,ph:null,bo:{on:false,t:ri(HB_MIN,HB_MAX)},gens:[],cells:[{x:100,y:100,w:1800,h:H-200,on:false},{x:HX2+100,y:100,w:1800,h:H-200,on:false}]}; /* v299: 정전 + 비상 발전기 */
   st.forEach(function(s){R.hosp.seeds.push(s.p1,s.p2);reserved.push({x:s.p1.x,y:s.p1.y,r:120},{x:s.p2.x,y:s.p2.y,r:120})});
   [0,HX2].forEach(function(ox){reserved.push({x:ox+1000,y:860,r:240},{x:ox+1000,y:1760,r:240})});
 }
@@ -509,6 +573,7 @@ function buildHospFloor(ox,f2){
   solids.push({x:ox+760,y:1240,w:480,h:34,kind:'desk'});
   ibScatter(f2?12:9,ox+160,yN+t+30,ox+1840,yS-30,MP.ck);
   rooms.forEach(function(rm){if(!rm.ph)ibScatter(ri(2,3),rm.x+14,rm.y+14,rm.x+rm.w-14,rm.y+rm.h-14,MP.ck)});
+  hgPlace(rooms[f2?6:3],f2?1:0,ox);
   rooms.forEach(function(rm){
     if(rm.ph){
       for(var k=0;k<4;k++){var c=hospPlace(rm,3);if(c){c.name='약제 금고';c.items.push(matItem('dcore',ri(2,3)))}}
@@ -519,6 +584,7 @@ function buildHospFloor(ox,f2){
   });
   var hall={x:ox+160,y:yN+t+40,w:1680,h:yS-yN-t-80};
   for(q=0;q<(f2?6:5);q++)hospPlace(hall,f2?wpick([[2,60],[3,40]]):wpick(R.mode.bld));
+  hgCache(rooms[f2?1:5],f2?1:0,ox);
   if(!f2){
     var kc=hospPlace(rooms[8],3)||hospPlace(hall,3);
     if(kc){kc.name='원무과 금고';kc.safe=true;kc.items.push(keyItem('약제실'))}
@@ -542,7 +608,11 @@ function hospLoot(items,tier){
   if(Math.random()<(tier===3?.7:tier===2?.3:.08))items.push(matItem('dcore',tier===3?ri(2,3):ri(1,2)));
 }
 function updHosp(dt){
-  var HS=R.hosp,on=null,i;
+  var HS=R.hosp,on=null,i,B=HS.bo;
+  if(!B.on){
+    if(R.clock>=B.t){B.on=true;toast('정전! 병원 전체가 어두워졌습니다 · 층마다 비상 발전기(E '+HG_HOLD+'초)를 켜면 전력이 돌아오고 비상 전원 냉동고가 열립니다','#e0533f');sfxTick(90,.8,.16,'sawtooth');sfxTick(60,1,.12,'square')}
+  }
+  HS.gens.forEach(function(g){if(g&&g.on&&g.noiseT>0){g.noiseT-=dt;g.nt-=dt;if(g.nt<=0){g.nt=3;alertScavs(g.x,g.y,1200)}}});
   for(i=0;i<HS.stairs.length&&!on;i++){
     var s=HS.stairs[i];
     if(dist(P.x,P.y,s.p1.x,s.p1.y)<52)on={to:s.p2,up:true};

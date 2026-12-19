@@ -1112,7 +1112,7 @@ function updScav(s,dt){
   var heard=!grace&&!behind&&d<T.noise&&(d<T.noise*.55||clear);
   if(s.guardian&&s.altRef&&s.altRef.on){seen=true;s.lastKnown={x:T.x,y:T.y};s.lostT=0}
   /* 플레이어 화면에 보이는 상태에서만 사격 허용 */
-  s.tgv=T;s.exposed=R.range?clear&&d<wd.range*.9:T.rid?(clear&&d<Math.min(VIS_BASE,560)):T.faction?(clear&&d<wd.range*.9):(clear&&d<VIS_R&&onScreen(s.x,s.y,40)&&((!R.map.lab&&!R.map.port)||canSee(s.x,s.y)));
+  s.tgv=T;s.exposed=R.range?clear&&d<wd.range*.9:T.rid?(clear&&d<Math.min(VIS_BASE,560)):T.faction?(clear&&d<wd.range*.9):(clear&&d<VIS_R&&onScreen(s.x,s.y,40)&&((!R.map.lab&&!R.map.port&&!hospBO())||canSee(s.x,s.y)));
   if(seen){s.react+=dt;s.lastKnown={x:T.x,y:T.y};if(s.react>=s.reactT&&s.state!=='combat'){s.state='combat';s.lostT=0}}
   else if(heard){s.react+=dt*.8;s.lastKnown={x:T.x+rnd(-60,60),y:T.y+rnd(-60,60)};if(s.state==='patrol'&&s.react>=s.reactT*.7){s.state='search';s.target=s.lastKnown;s.searchT=0}}
   else s.react=Math.max(0,s.react-dt*.5);

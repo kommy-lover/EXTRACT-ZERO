@@ -45,7 +45,7 @@ function onKey(code){
     case 'Tab':{var inv=$('inv');if(inv.hidden){renderInv();inv.hidden=false}else{inv.hidden=true;closeLoot()}break}
     case 'KeyE':
       if(lootC){closeLoot();$('inv').hidden=true}
-      else if(R.near){var c=R.near;if(c.sw)toggleBelts(c);else if(c.gen){if(c.on&&!turRehack(c))toast(c.name+' 가동 중','#e8a33a');else toast('E를 '+genHold(c)+'초간 누르고 있으면 '+(c.crn?'가동됩니다':c.vlt?'열립니다':(c.brk||c.ctl||c.trt)?'해킹됩니다':'가동됩니다'),'#e8a33a')}else if(c.lock)tryUnlock(c);else if(c.items.length||!c.opened)openLoot(c);else{toast('비어 있습니다');c.opened=true}}
+      else if(R.near){var c=R.near;if(c.sw)toggleBelts(c);else if(c.gen){if(c.hg&&!c.on&&!hospBO())toast(hgPrompt(c),'#e8a33a');else if(c.on&&!turRehack(c))toast(c.name+' 가동 중','#e8a33a');else toast('E를 '+genHold(c)+'초간 누르고 있으면 '+(c.crn?'가동됩니다':c.vlt?'열립니다':(c.brk||c.ctl||c.trt)?'해킹됩니다':'가동됩니다'),'#e8a33a')}else if(c.lock)tryUnlock(c);else if(c.items.length||!c.opened)openLoot(c);else{toast('비어 있습니다');c.opened=true}}
       else if(R.da)toast('E 를 5초 유지하면 동료를 소생시킵니다'+' · H: 치료 아이템으로 소생','#79b665');else if(R.dm)toast('E 를 '+defT(R.dm)+'초간 누르고 있으면 '+(R.dm.own?'지뢰를 회수합니다':'지뢰를 해체합니다'),'#e8a33a');
       break;
     case 'KeyG':if(mineCount()<=0)toast('지뢰가 없습니다 · 지뢰를 해체해 부품을 모은 뒤 메인 메뉴 제작소에서 만드세요');break;

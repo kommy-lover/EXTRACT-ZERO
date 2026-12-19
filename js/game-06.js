@@ -75,7 +75,7 @@ function renderLoot(){
 var lootHover=-1;
 function autoLoot(){
   if(!lootC){
-    if(R.near){var nc=R.near;if(nc.sw){toggleBelts(nc);return}if(nc.gen){toast(nc.rxc?'반응로 · 압력이 오르면 냉각 밸브(E 길게)로 식혀야 합니다':nc.rv?(nc.on?nc.name+' 냉각 중 · '+Math.ceil(nc.cdT)+'초 후 재사용':nc.name+'는 E를 '+RV_HOLD+'초간 누르고 있어야 합니다'):nc.crn?(nc.on?nc.name+' 가동 중':'크레인 제어실은 E를 '+CRANE_HOLD+'초간 누르고 있어야 가동됩니다'):nc.vlt?'금고는 E를 12초간 누르고 있어야 열립니다':nc.ctl?'제어실은 E를 '+CTL_HOLD+'초간 누르고 있어야 해킹됩니다':nc.brk?'배전함은 E를 '+BRK_HOLD+'초간 누르고 있어야 해킹됩니다':'발전기는 E를 8초간 누르고 있어야 가동됩니다','#e8a33a');return}if(nc.lock){tryUnlock(nc);return}if(nc.items.length||!nc.opened)openLoot(nc);else{toast('비어 있습니다');nc.opened=true;return}}
+    if(R.near){var nc=R.near;if(nc.sw){toggleBelts(nc);return}if(nc.gen){toast(nc.hg?hgPrompt(nc):nc.rxc?'반응로 · 압력이 오르면 냉각 밸브(E 길게)로 식혀야 합니다':nc.rv?(nc.on?nc.name+' 냉각 중 · '+Math.ceil(nc.cdT)+'초 후 재사용':nc.name+'는 E를 '+RV_HOLD+'초간 누르고 있어야 합니다'):nc.crn?(nc.on?nc.name+' 가동 중':'크레인 제어실은 E를 '+CRANE_HOLD+'초간 누르고 있어야 가동됩니다'):nc.vlt?'금고는 E를 12초간 누르고 있어야 열립니다':nc.ctl?'제어실은 E를 '+CTL_HOLD+'초간 누르고 있어야 해킹됩니다':nc.brk?'배전함은 E를 '+BRK_HOLD+'초간 누르고 있어야 해킹됩니다':'발전기는 E를 8초간 누르고 있어야 가동됩니다','#e8a33a');return}if(nc.lock){tryUnlock(nc);return}if(nc.items.length||!nc.opened)openLoot(nc);else{toast('비어 있습니다');nc.opened=true;return}}
     else return;
   }
   var c=lootC;
@@ -100,7 +100,7 @@ function autoLoot(){
   }
   afterLootChange();
 }
-function openLoot(c){lootC=c;c.opened=true;renderLoot();$('inv').hidden=false;renderInv()}
+function openLoot(c){if(c.pw!=null&&R.hosp&&!hospPw(c.pw)){toast('냉동고에 전원이 들어오지 않습니다 · '+(c.pw?'2':'1')+'층 비상 발전기를 가동하세요','#e0533f');return}lootC=c;c.opened=true;renderLoot();$('inv').hidden=false;renderInv()}
 function closeLoot(){lootC=null;$('loot').hidden=true}
 function takeLoot(i){
   var c=lootC;if(!c)return false;var it=c.items[i];if(!it)return false;
@@ -310,6 +310,7 @@ function startRaid(){
     toast('병원 (복층) · 1층 로비와 2층 병동은 계단 A·B(바닥 원 위에 0.8초 서 있기)로 이어집니다. 탈출: 1층 정문·응급 후문 / 2층 옥상 헬기장(10초 · 큰 소음)','#5fd0a8');
     toast('상자 대부분이 치료 아이템입니다 · 의료 약품 앰풀·의료 드론 모듈을 모아 제작소에서 치료 연막탄·치료 드론을 만드세요','#79e08a');
     toast('2층 약제 저장고는 잠겨 있습니다 · 카드키는 1층 검사실의 원무과 금고 · 안에 최상급 치료템과 정예 경비 2명','#4fd1c5');
+    toast('레이드 중 예고 없이 병원 전체가 정전됩니다 · 정전되면 층마다 비상 발전기(E '+HG_HOLD+'초)를 켜면 전력이 돌아오고, 최상급 전리품이 든 비상 전원 냉동고가 열립니다 · 가동음에 스캐브가 몰려듭니다','#e8a33a');
   }
   if(mp.melee)toast('백병전 구역 · 스캐브는 전부 칼만 듭니다. 총소리를 내면 사방에서 달려오니 거리를 벌리며 하나씩 처리하세요 · 뒤에서 칼(우클릭)로 기절','#d6453a');
   if(R.pickRoom)toast('락픽 전용 방이 이 맵 어딘가에 1곳 있습니다 · 카드키·해킹 등 다른 방법으로는 열리지 않고 락픽(문에서 E로 설치, 10초 후 개방)으로만 열립니다 · 미니맵에 주황색 락픽 표시','#e8a33a');
@@ -540,7 +541,7 @@ function update(dt){
   if(hasPick())solids.forEach(function(door){if(door.kind!=='lock'||door.cell)return;var d0=dist(P.x,P.y,door.x+door.w/2,door.y+door.h/2);if(d0>=52||d0>=bd)return;var lk=conts.filter(function(x){return x.lock&&x.rect===door})[0];if(!lk)lk=door.pickCont||(door.pickCont={lock:true,vid:door.vid||'문',name:'잠긴 문',x:0,y:0,w:18,h:18,rect:door});lk.x=door.x+door.w/2;lk.y=door.y+door.h/2;bd=d0;best=lk});
   if(R.prison&&hasPick())R.prison.cells.forEach(function(ce){if(!ce.locked)return;var d0=dist(P.x,P.y,ce.door.x+ce.door.w/2,ce.door.y+ce.door.h/2);if(d0<52&&d0<bd){bd=d0;best=ce.door.pickCont||(ce.door.pickCont={lock:true,vid:'감방',name:'잠긴 감방 문',x:ce.door.x+ce.door.w/2,y:ce.door.y+ce.door.h/2,w:18,h:18,rect:ce.door,cell:ce})}});
   if(P.downed)best=null;R.near=best;
-  if(keys.KeyE&&best&&best.gen&&!best.sw&&(!best.on||turRehack(best))&&!lootC&&!paused){
+  if(keys.KeyE&&best&&best.gen&&!best.sw&&(!best.on||turRehack(best))&&!(best.hg&&!hospBO())&&!lootC&&!paused){
     R.gc=(R.gc||0)+dt;R.gcN=(R.gcN||0)-dt;
     if(R.gcN<=0){R.gcN=2;alertScavs(best.x,best.y,(best.brk||best.ctl||best.trt||best.rv)?340:best.vlt?900:650);if(!best.brk&&!best.trt)sfxTick(130,.25,.08,'sawtooth')}
     if(R.gc>=genHold(best)){R.gc=0;R.gcN=0;useGen(best)}
@@ -673,7 +674,7 @@ function darkCone(c,base){
 function canSee(x,y){
   if(admOn('see')||(R&&R.range))return true;
   if(R.rv)for(var q=0;q<R.rv.length;q++){var rs=R.rv[q];if(Math.abs(rs.x-x)<=rs.r&&Math.abs(rs.y-y)<=rs.r&&dist(x,y,rs.x,rs.y)<=rs.r&&los(rs.x,rs.y,x,y,rs.cand))return true}
-var d=dist(x,y,P.x,P.y);if(d>VIS_R)return false;if(R.map.lab&&d>darkReach(LAB_R,x,y)&&!labLit(x,y))return false;if(R.map.port&&d>darkReach(PORT_R,x,y)&&!portLit(x,y))return false;if(thrZ.length&&d>0&&smokeCut(P.x,P.y,(x-P.x)/d,(y-P.y)/d,d)<d)return false;return los(P.x,P.y,x,y,R.cand)}
+var d=dist(x,y,P.x,P.y);if(d>VIS_R)return false;if(R.map.lab&&d>darkReach(LAB_R,x,y)&&!labLit(x,y))return false;if(R.map.port&&d>darkReach(PORT_R,x,y)&&!portLit(x,y))return false;if(R.hosp&&hospDarkAt(x,y)&&d>darkReach(HB_R,x,y))return false;if(thrZ.length&&d>0&&smokeCut(P.x,P.y,(x-P.x)/d,(y-P.y)/d,d)<d)return false;return los(P.x,P.y,x,y,R.cand)}
 /* ===== 리소스팩: 나·적·탄환을 PNG 로 바꾼다. 모양만 바뀌고 판정은 그대로. 이 기기에만 저장 ===== */
 var PACK_SLOTS=[['me','나',34],['foe','적 (스캐브 · 적 플레이어)',34],['bm','내 탄환',18],['bf','적 탄환',18]];
 var PACK={},PIMG={},packMsg='';
@@ -990,7 +991,7 @@ function render(){
   ctx.save();ctx.beginPath();ctx.moveTo(poly[0],poly[1]);for(i=2;i<poly.length;i+=2)ctx.lineTo(poly[i],poly[i+1]);ctx.closePath();ctx.clip();
   ctx.restore();
   }
-  if(!admOn('see')){if(R.map.lab)drawLabDark(z,vx,vy,now);if(R.map.port)drawPortDark(z,vx,vy,now)}
+  if(!admOn('see')){if(R.map.lab)drawLabDark(z,vx,vy,now);if(R.map.port)drawPortDark(z,vx,vy,now);if(R.hosp&&hospBO())drawHospDark(z,vx,vy,now)}
   if(R.barr&&R.barr.length)drawBarrUp(now);
   drawSeenConts(now,vx,vy,vw,vh);drawScoutDet(now,vx,vy,vw,vh);if(R.sh)drawBuried(now);
   drawRanges(vx,vy,vw,vh);
