@@ -16,6 +16,12 @@ var W=3600,H=2800,VIS_R=820,VIS_BASE=820,rollVault=false,rollBoost=false,gasZ=[]
 var RN=['','일반','고급','희귀','영웅','전설','신화','초월'];
 var RC=['#444','#9aa39a','#6fbf5a','#4aa3e0','#a566e0','#e8a33a','#e0533f','#ffffff'];
 var ROMAN=['','Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ','Ⅵ','Ⅶ','Ⅷ','Ⅸ','Ⅹ'];
+/* v313: 검색어 '6' · '6급' 만 입력해도 'Ⅵ급' 이 걸리게 한다 (한 자리 숫자·10 은 등급으로 취급, 그 밖의 숫자는 기존처럼 글자 그대로 찾음) */
+function srchHas(hay,t){
+  var m=/^(10|[1-9])급?$/.exec(t);
+  if(m)return new RegExp('(^|[^0-9])'+m[1]+'급').test(hay.replace(/[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩⅰⅱⅲⅳⅴⅵⅶⅷⅸⅹ]/g,function(c){return ROMAN.indexOf(c.toUpperCase())}));
+  return hay.indexOf(t)>=0;
+}
 var GEAR={
   helmet:{name:'방탄 헬멧',ico:'헬멧',max:[0,30,40,50,60,75,90],val:[0,1200,3000,6500,13000,26000,52000]},
   armor:{name:'방탄복',ico:'방탄',max:[0,50,70,90,115,140,170],val:[0,1800,4200,9000,18000,36000,70000]},

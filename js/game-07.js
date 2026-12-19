@@ -374,7 +374,7 @@ function renderStash(){
   h+='<div class="chips" style="margin-bottom:8px">'+cats.map(function(c){return chipHtml('filt','f',c[0],c[1],f===c[0])}).join('')+'</div>';
   h+='<div class="rowbar"><span>보관함 확장 +'+STASH_STEP+'칸 (현재 '+stashCap()+'칸)</span><button type="button" class="btn sm" data-act="expand"'+(SAVE.cash<expandPrice()?' disabled':'')+'>확장 ₩'+fmt(expandPrice())+'</button></div>';
   h+='<div class="rowbar"><span>장착·담기로 왼쪽에 챙기고, 현금화는 판매처에서</span><button type="button" class="btn sm" data-act="tab" data-v="sell">판매처로 이동 →</button></div>';
-  h+='<div class="rowbar" style="gap:6px"><input id="stashQ" type="search" value="'+esc2(HUB.q||'')+'" placeholder="장비 검색 (이름·종류·등급)" autocomplete="off" aria-label="창고 검색" style="flex:1;min-width:0;box-sizing:border-box;padding:7px 10px;background:#141913;color:#d8dfcf;border:1px solid #2b342a;border-radius:6px;font:inherit;font-size:13px"></div>';
+  h+='<div class="rowbar" style="gap:6px"><input id="stashQ" type="search" value="'+esc2(HUB.q||'')+'" placeholder="장비 검색 (이름·종류·등급 · 6 또는 Ⅵ)" autocomplete="off" aria-label="창고 검색" style="flex:1;min-width:0;box-sizing:border-box;padding:7px 10px;background:#141913;color:#d8dfcf;border:1px solid #2b342a;border-radius:6px;font:inherit;font-size:13px"></div>';
   h+='<div id="stashRows">'+stashRowsHtml()+'</div>';
   h+='</div></div>';
   return h;
@@ -418,7 +418,7 @@ function stashRowsHtml(){
     if(!(f==='all'||it.k===f||(f==='weapon'&&it.k==='melee')||(f==='mine'&&(it.k==='part'||it.k==='mat'||it.k==='thr'))))return false;
     if(!q.length)return true;
     var inf=itemInfo(it),hay=(inf.name+' '+(inf.det||inf.sub||'')+' '+rarTxt(it,itemRar(it))+' '+catName[stashCatId(it)]).toLowerCase();
-    return q.every(function(t){return hay.indexOf(t)>=0});
+    return q.every(function(t){return srchHas(hay,t)});
   });
   list.sort(function(a,b){return itemRar(b)-itemRar(a)||itemValue(b)-itemValue(a)});
   if(!list.length)return '<div class="hint">'+(q.length?'검색 결과가 없습니다.':'비어 있습니다.')+'</div>';
