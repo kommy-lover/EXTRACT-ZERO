@@ -635,7 +635,7 @@ function updBullets(dt){
       else hitScav(target,dmg,b.cls,hz,b.src==='a'?'ally':b.src==='r'?'remote':'bullet',hx,hy,angDiff(Math.atan2(b.vy,b.vx),target.ang)<Math.PI/2,b.fx,b.suppressed,b.src==='r'?b.owner:null);
       incImpact(b,hx,hy);bullets.splice(i,1);continue;
     }
-    if(hitRect){incImpact(b,sx+ux*(tHit-6),sy+uy*(tHit-6));spark(sx+ux*tHit,sy+uy*tHit,'#d9c27a',4);if(hr&&hr.kind==='barr')barrHit(hr,b.dmg);if(hr&&hr.kind==='drum')drumHit(hr,b);if(hr&&hr.rock&&R.sh&&R.sh.f&&(b.src==='p'||b.src==='r'||b.src==='a'))shaftChip(sx+ux*(tHit+4),sy+uy*(tHit+4),b.dmg,18);bullets.splice(i,1);continue}
+    if(hitRect){incImpact(b,sx+ux*(tHit-6),sy+uy*(tHit-6));spark(sx+ux*tHit,sy+uy*tHit,'#d9c27a',4);if(hr&&hr.kind==='barr')barrHit(hr,b.dmg,b.src);if(hr&&hr.kind==='drum')drumHit(hr,b);if(hr&&hr.rock&&R.sh&&R.sh.f&&(b.src==='p'||b.src==='r'||b.src==='a'))shaftChip(sx+ux*(tHit+4),sy+uy*(tHit+4),b.dmg,18);bullets.splice(i,1);continue}
     b.x=nx;b.y=ny;b.dist+=len;
     if(b.dist>b.maxD){incImpact(b,b.x,b.y);bullets.splice(i,1)}
   }

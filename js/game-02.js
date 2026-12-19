@@ -500,6 +500,7 @@ function mpWorld(o){
   if(o.k==='tl'){if(THR[o.id2])landThr({id:o.id2,tx:+o.x,ty:+o.y,ang:0,by:o.by,rem:true});return}
   if(o.k==='cb'){clusRemote({id:o.id2,x:o.x,y:o.y,gen:o.gen,q:o.q,by:o.by});return}
   if(o.k==='cv'){coverRemote(o);return}
+  if(o.k==='bp'||o.k==='bd'||o.k==='bs'||o.k==='bx'){barrRecv(o);return}
   if(o.k==='db'){var q=o.b;bullets.push({x:q[0],y:q[1],vx:q[2],vy:q[3],dmg:q[4],cls:3,dist:0,maxD:360,rng:360,fall:.18,src:'r',owner:o.id});return}
   if(o.k==='dem'){
     var dx=+o.x,dy=+o.y,dr=+o.r;if(!(dr>0&&dr<400))return;

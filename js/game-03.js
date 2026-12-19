@@ -944,6 +944,7 @@ function defT(m){return DEFUSE_T}
 function defuseMine(m){
   if(m.barr){
     m.dead=true;R.dc=0;R.dcM=null;solids=solids.filter(function(q){return q!==m.rect});
+    if(m.bid&&mpOn())mpEv({k:'bx',n:m.bid});
     var key=(m.wreck?1:clamp(Math.ceil(m.hp/BARR_HP),1,10))+100*BARR_TY,bi=mineItem(1,key);
     if(!addToInv(bi))dropItem(bi);
     toast('바리케이드 회수 ('+mineLabel(key)+')'+(mkPw(key)<=1?' · 귀환 후 수리 필요':''),'#79b665');sfxTick(900,.1,.08,'triangle');
@@ -1222,38 +1223,64 @@ function plantBarr(){
   var ang=P.ang||0,x=P.x+Math.cos(ang)*56,y=P.y+Math.sin(ang)*56,rc=barrRect(x,y,ang);
   if(solids.some(function(q){return rectsOverlap(rc,q,0)})){toast('설치할 공간이 없습니다 (벽·장애물과 겹침)','#e0533f');return}
   takeMine();
-  R.barr.push({x:x,y:y,ang:ang,rect:rc,hp:pw*BARR_HP,max:10*BARR_HP,arm:BARR_ARM,up:false,wreck:false,own:true,barr:true,dead:false});
+  var nb={x:x,y:y,ang:ang,rect:rc,hp:pw*BARR_HP,max:10*BARR_HP,arm:BARR_ARM,up:false,wreck:false,own:true,barr:true,dead:false};
+  if(mpOn()){nb.bid=MPG.myId()+'#'+(R.bseq=(R.bseq||0)+1);mpEv({k:'bp',n:nb.bid,x:Math.round(x),y:Math.round(y),a:+ang.toFixed(3),hp:nb.hp})}
+  R.barr.push(nb);
   toast('바리케이드 설치 · '+BARR_ARM+'초 뒤 펴짐 · 남은 '+mineCount()+'개 · E 로 회수','#e8a33a');sfxTick(500,.1,.08,'square');
   if(!$('inv').hidden)renderInv();
 }
-function barrHit(rc,dmg){
+/* v310: 멀티 — 바리케이드 내구는 설치한 사람 기기가 정한다.
+   내 총알이 남의 바리케이드를 때리면 피해량만 설치한 사람에게 보내고(bd), 설치한 사람이 깎은 내구를 모두에게 알린다(bs). 파손·회수도 같음(bs hp 0 / bx) */
+function barrSync(b){if(b.own&&b.bid&&mpOn())mpEv({k:'bs',n:b.bid,hp:Math.max(0,Math.round(b.hp))})}
+function barrHit(rc,dmg,src){
   for(var i=0;i<R.barr.length;i++){var b=R.barr[i];if(b.rect!==rc||!b.up||b.wreck)continue;
+    if(mpOn()&&b.bid){
+      if(b.own){if(src==='r')return}               /* 남이 쏜 총알: 쏜 사람이 bd 로 알려 준다 */
+      else{if(src==='p')mpEv({k:'bd',n:b.bid,d:Math.round(dmg)});spark(rc.x+rc.w/2,rc.y+rc.h/2,'#d9a64a',3);return}
+    }
     b.hp-=dmg;b.hit=.25;spark(rc.x+rc.w/2,rc.y+rc.h/2,'#d9a64a',3);
+    barrSync(b);
     if(b.hp<=0)barrBreak(b);return}
 }
 function barrBreak(b){
   b.wreck=true;b.hp=0;solids=solids.filter(function(q){return q!==b.rect});
-  spark(b.x,b.y,'#b98a3a',14);sfxTick(160,.25,.12,'square');toast('바리케이드 파손 · E 로 잔해를 회수하면 귀환 후 수리할 수 있습니다','#e8a33a');
+  spark(b.x,b.y,'#b98a3a',14);sfxTick(160,.25,.12,'square');if(b.own)toast('바리케이드 파손 · E 로 잔해를 회수하면 귀환 후 수리할 수 있습니다','#e8a33a');
 }
 function barrBlast(x,y,r,dmg){
   if(R&&R.drm)drumBlast(x,y,r);
   if(!R||!R.barr)return;
-  for(var i=0;i<R.barr.length;i++){var b=R.barr[i];if(!b.up||b.wreck)continue;var rc=b.rect,d=dist(x,y,clamp(x,rc.x,rc.x+rc.w),clamp(y,rc.y,rc.y+rc.h));
-    if(d<r){b.hp-=Math.round(dmg*2*(1-clamp(d/r,0,1)*.6));b.hit=.3;if(b.hp<=0)barrBreak(b)}}
+  for(var i=0;i<R.barr.length;i++){var b=R.barr[i];if(!b.up||b.wreck||b.rem)continue;var rc=b.rect,d=dist(x,y,clamp(x,rc.x,rc.x+rc.w),clamp(y,rc.y,rc.y+rc.h));
+    if(d<r){b.hp-=Math.round(dmg*2*(1-clamp(d/r,0,1)*.6));b.hit=.3;barrSync(b);if(b.hp<=0)barrBreak(b)}}
+}
+/* 받은 바리케이드 메시지 (game-02 mpWorld 에서 호출) */
+function barrRecv(o){
+  var k=o.k,n=String(o.n||''),b=null,i;if(!R||!R.barr||!n)return;
+  for(i=0;i<R.barr.length;i++)if(R.barr[i].bid===n){b=R.barr[i];break}
+  if(k==='bp'){
+    if(b)return;var x=+o.x,y=+o.y,a=+o.a,hp=+o.hp;if(!(isFinite(x)&&isFinite(y)&&isFinite(a)&&hp>0))return;
+    R.barr.push({x:x,y:y,ang:a,rect:barrRect(x,y,a),hp:Math.min(hp,10*BARR_HP),max:10*BARR_HP,arm:BARR_ARM,up:false,wreck:false,own:false,rem:true,oid:o.id,bid:n,barr:true,dead:false});return}
+  if(!b)return;
+  if(k==='bd'){
+    if(!b.own||!b.up||b.wreck)return;var d=+o.d;if(!(d>0&&d<=600))return;
+    b.hp-=d;b.hit=.25;barrSync(b);if(b.hp<=0)barrBreak(b);return}
+  if(b.own||b.oid!==o.id)return;
+  if(k==='bs'){var h=+o.hp;if(!isFinite(h))return;if(h<=0){if(!b.wreck)barrBreak(b)}else{b.hp=Math.min(h,b.max);b.hit=.25}return}
+  if(k==='bx'){b.dead=true;solids=solids.filter(function(q){return q!==b.rect})}
 }
 function updBarr(dt){
   if(!R||!R.barr)return;
   for(var i=R.barr.length-1;i>=0;i--){var b=R.barr[i];
     if(b.dead){R.barr.splice(i,1);continue}
+    if(b.rem&&mpOn()&&!MPG.peerOk(b.oid)){b.dead=true;solids=solids.filter(function(q){return q!==b.rect});continue}
     if(b.hit>0)b.hit-=dt;
     if(b.lossT>0)b.lossT-=dt;
     if(!b.up&&!b.wreck){b.arm-=dt;
       if(b.arm<=0){var rc=b.rect;
         if(dist(clamp(P.x,rc.x,rc.x+rc.w),clamp(P.y,rc.y,rc.y+rc.h),P.x,P.y)<P.r+3||scavs.some(function(s){return !s.dead&&dist(clamp(s.x,rc.x,rc.x+rc.w),clamp(s.y,rc.y,rc.y+rc.h),s.x,s.y)<s.r+2})){b.arm=0;continue}
-        solids.push(rc);b.up=true;spark(b.x,b.y,'#d9a64a',10);sfxTick(300,.15,.1,'square');alertScavs(b.x,b.y,260)}}
+        solids.push(rc);b.up=true;spark(b.x,b.y,'#d9a64a',10);sfxTick(300,.15,.1,'square');if(!b.rem)alertScavs(b.x,b.y,260)}}
   }
 }
-function nearBarr(rad){var b=null,bd=rad;for(var i=0;i<R.barr.length;i++){var o=R.barr[i];if(o.dead)continue;var rc=o.rect,d=dist(P.x,P.y,clamp(P.x,rc.x,rc.x+rc.w),clamp(P.y,rc.y,rc.y+rc.h));if(d<bd){bd=d;b=o}}return b}
+function nearBarr(rad){var b=null,bd=rad;for(var i=0;i<R.barr.length;i++){var o=R.barr[i];if(o.dead||o.rem)continue;var rc=o.rect,d=dist(P.x,P.y,clamp(P.x,rc.x,rc.x+rc.w),clamp(P.y,rc.y,rc.y+rc.h));if(d<bd){bd=d;b=o}}return b}
 function drawBarr(now){
   if(R.gb){var pa=P.ang||0,pr=barrRect(P.x+Math.cos(pa)*56,P.y+Math.sin(pa)*56,pa),bad=solids.some(function(q){return rectsOverlap(pr,q,0)});
     ctx.fillStyle=bad?'rgba(224,83,63,.25)':'rgba(232,170,70,.25)';ctx.fillRect(pr.x,pr.y,pr.w,pr.h);ctx.strokeStyle=bad?'#e0533f':'#e8aa46';ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.strokeRect(pr.x,pr.y,pr.w,pr.h);ctx.setLineDash([]);

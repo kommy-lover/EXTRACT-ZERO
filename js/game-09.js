@@ -438,6 +438,7 @@ window.MPG={
   peerBack:function(id){var r=RPL[id];if(!r||r.dead||r.gone||!r.drop)return;r.drop=false;addFeed(r.name+' 재접속','#79b665')},
   dropAll:function(){order.forEach(function(id){var r=RPL[id];if(r&&!r.dead&&!r.gone)r.drop=true})},
   backAll:function(){order.forEach(function(id){var r=RPL[id];if(r&&r.drop&&!r.dead&&!r.gone)r.drop=false})},
+  peerOk:function(id){var r=RPL[id];return !!(r&&!r.gone&&!r.dead&&!r.drop)},
   peerGone:function(id){var r=RPL[id];if(!r||r.gone||r.dead||r.drop)return;r.drop=true;r.fl=0;r.kt=0;addFeed(r.name+' 연결 끊김 · 제자리에 멈춰 있습니다','#9aa293')},
   recv:function(o){
     if(!o||o.id===me)return;var r=RPL[o.id];if(!r)return;
