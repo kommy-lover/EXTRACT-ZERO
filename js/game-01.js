@@ -587,6 +587,7 @@ var MELEE={
 var MEL_ALIAS={venom:'serrated',leech:'stiletto',flame:'pickaxe',quake:'breaker',scythe:'karambit'};
 (function(){var arr=(SAVE&&SAVE.stash)||[];arr.forEach(function(it){if(it&&it.k==='melee'&&MEL_ALIAS[it.id]){it.id=MEL_ALIAS[it.id];var m=MELEE[it.id];it.r=m.rar;it.v=m.val}})})();
 function meleeStats(){return (typeof P!=='undefined'&&P&&P.mel&&MELEE[P.mel.id])||KNIFE_STAT}
+function meleeById(id){return MELEE[id]||KNIFE_STAT}
 function meleeShort(){return meleeStats().short||'칼'}
 function meleeItem(id){var m=MELEE[id];return {k:'melee',id:id,n:1,r:m.rar,v:m.val}}
 function meleeBrief(m){var sp=Math.round((m.spd-1)*100);return '사거리 '+Math.round(m.range/12)+'m · 공격력 '+m.dmg+' · 딜레이 '+m.delay+'초 · 이동속도 '+(sp>0?'+':'')+sp+'%'}

@@ -725,26 +725,29 @@ function swAng(t){var e;if(t<.2){e=t/.2;e=e*e*(3-2*e);return -.95-e*.3}
   e=(t-.68)/.32;e=e*e*(3-2*e);return .95-e*.95}
 function swTwist(t){return t<.26?-.45*(t/.26):(t<.68?-.45+.95*Math.min(1,(t-.26)/.3):.5*(1-(t-.68)/.32))}
 function swLunge(t){return t<.26?-1.5*(t/.26):(t<.68?-1.5+6.5*Math.sin(Math.PI/2*(t-.26)/.42):5*(1-(t-.68)/.32))}
+/* v315: 휘두르는 모션을 무기 범위에 맞춘다 — 베기 폭 = 타격 부채꼴(arc), 부채꼴이 좁은 창류(arc<.6)는 베지 않고 앞으로 찌른다 */
+function swExt(t){return t<.26?1-.4*(t/.26):(t<.68?.6+.4*Math.sin(Math.PI/2*(t-.26)/.42):1-.3*(function(e){return e*e*(3-2*e)})((t-.68)/.32))}
 function knifeFx2D(x,y,ang,sw,rc,ar,col,lw){
   if(!(sw>=0))return;var KREACH=rc||62;ar=ar||.95;
-  var lg=swLunge(sw)*.4,f=swAng(sw),c=Math.cos(f),sn=Math.sin(f);
+  var thr=ar<.6,k=thr?.1:Math.max(.6,Math.min(1.5,ar/.95)),ex=thr?swExt(sw):1,KR=KREACH*ex;
+  var lg=swLunge(sw)*(thr?.6:.4),f=swAng(sw)*k,c=Math.cos(f),sn=Math.sin(f);
   ctx.save();ctx.translate(x+Math.cos(ang)*lg,y+Math.sin(ang)*lg);ctx.rotate(ang);ctx.lineCap='round';
   /* 타격 범위(히트박스) 부채꼴 */
   ctx.fillStyle='rgba(220,235,255,'+(.10*Math.sin(Math.PI*Math.min(1,sw*1.1)))+')';ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,KREACH+2,-ar,ar);ctx.closePath();ctx.fill();
-  /* 베기 잔상 */
+  /* 베기 잔상(찌르기는 앞으로 뻗는 줄기) */
   if(sw>.15&&sw<.95){ctx.globalCompositeOperation='lighter';
-    for(var i=1;i<=9;i++){var f2=swAng(Math.max(0,sw-i*.03)),c2=Math.cos(f2),s2=Math.sin(f2);ctx.strokeStyle='rgba(235,245,255,'+(.55-i*.055)+')';ctx.lineWidth=5-i*.4;
-      ctx.beginPath();ctx.moveTo(20*c2,20*s2);ctx.lineTo(KREACH*c2,KREACH*s2);ctx.stroke()}
-    ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(0,0,KREACH,swAng(Math.max(0,sw-.27)),f);ctx.stroke();
+    for(var i=1;i<=9;i++){var f2=swAng(Math.max(0,sw-i*.03))*k,c2=Math.cos(f2),s2=Math.sin(f2),e2=thr?swExt(Math.max(0,sw-i*.03)):1;ctx.strokeStyle='rgba(235,245,255,'+(.55-i*.055)+')';ctx.lineWidth=5-i*.4;
+      ctx.beginPath();ctx.moveTo(20*c2,20*s2);ctx.lineTo(KREACH*e2*c2,KREACH*e2*s2);ctx.stroke()}
+    if(!thr){ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1.6;ctx.beginPath();var a0=swAng(Math.max(0,sw-.27))*k;ctx.arc(0,0,KREACH,a0,f,a0>f);ctx.stroke()}
     ctx.globalCompositeOperation='source-over'}
-  /* 팔 -> 손잡이 -> 칼날(타격 거리까지) */
-  var hx=16*c,hy=16*sn;
+  /* 팔 -> 손잡이 -> 칼날(타격 거리까지). 찌를 때는 손도 함께 앞으로 */
+  var ha=16+(thr?12*(ex-.6)/.4:0),hx=ha*c,hy=ha*sn;
   ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=6.4;ctx.beginPath();ctx.moveTo(0,-9.5);ctx.lineTo(hx,hy);ctx.stroke();
   ctx.strokeStyle='#5d6650';ctx.lineWidth=4.6;ctx.beginPath();ctx.moveTo(0,-9.5);ctx.lineTo(hx,hy);ctx.stroke();
   ctx.strokeStyle='#15170f';ctx.lineWidth=4.6;ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(hx+7*c,hy+7*sn);ctx.stroke();
-  ctx.strokeStyle='rgba(0,0,0,.5)';ctx.lineWidth=4.4;ctx.beginPath();ctx.moveTo(hx+7*c,hy+7*sn);ctx.lineTo(KREACH*c,KREACH*sn);ctx.stroke();
-  ctx.strokeStyle=col||'#dfe5e9';ctx.lineWidth=lw||3.2;ctx.beginPath();ctx.moveTo(hx+7*c,hy+7*sn);ctx.lineTo(KREACH*c,KREACH*sn);ctx.stroke();
-  ctx.strokeStyle='#ffffff';ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(hx+9*c,hy+9*sn);ctx.lineTo(KREACH*c,KREACH*sn);ctx.stroke();
+  ctx.strokeStyle='rgba(0,0,0,.5)';ctx.lineWidth=4.4;ctx.beginPath();ctx.moveTo(hx+7*c,hy+7*sn);ctx.lineTo(KR*c,KR*sn);ctx.stroke();
+  ctx.strokeStyle=col||'#dfe5e9';ctx.lineWidth=lw||3.2;ctx.beginPath();ctx.moveTo(hx+7*c,hy+7*sn);ctx.lineTo(KR*c,KR*sn);ctx.stroke();
+  ctx.strokeStyle='#ffffff';ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(hx+9*c,hy+9*sn);ctx.lineTo(KR*c,KR*sn);ctx.stroke();
   ctx.fillStyle='#2a2d25';ctx.beginPath();ctx.arc(hx,hy,3,0,TAU);ctx.fill();
   ctx.restore()}
 /* v291: 특수 근접무기 — 감전(기절) · 출혈(지속 피해) · 충격(밀어내기) · (암살=뒤통수 배율, 관통=방어구 무시, 연타=콤보) */

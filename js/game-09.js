@@ -39,7 +39,7 @@ function specStop(){if(R)R.spec=null;specBar();var rs=document.getElementById('r
 function sendState(){
   if(!R||!R.mpAll||!P||state!=='raid')return;lastSend=performance.now();
   var w=curW(),wl=P.cur===3||!w?10:WEAP[w.id].len;
-  out({t:'s',id:me,x:Math.round(P.x),y:Math.round(P.y),a:Math.round(P.ang*100)/100,w:wl,h:P.eq.helmet?RC[P.eq.helmet.c]:'#d8b894',k:P.knifeAnim>0?1:0,sn:P.sneak?1:0,sp:P.sprint?1:0,nz:P.noise,v:Math.round(P.spd),hp:Math.round(P.hp),dn:P.downed?Math.ceil(P.downT):0,dr:droneList()});
+  out({t:'s',id:me,x:Math.round(P.x),y:Math.round(P.y),a:Math.round(P.ang*100)/100,w:wl,h:P.eq.helmet?RC[P.eq.helmet.c]:'#d8b894',k:P.knifeAnim>0?1:0,mi:(P.knifeAnim>0&&P.mel)?P.mel.id:undefined,sn:P.sneak?1:0,sp:P.sprint?1:0,nz:P.noise,v:Math.round(P.spd),hp:Math.round(P.hp),dn:P.downed?Math.ceil(P.downT):0,dr:droneList()});
 }
 var lastSend=0;
 /* v257: 내 드론 [종류, x, y, 방향] — 0 치료 · 1 정화 치료 · 2 전투 · 3 감시 · 4 지뢰 살포 */
@@ -447,7 +447,7 @@ window.MPG={
     if(o.t==='w'){if(R&&(state==='raid'||R.spec))mpWorld(o);return}
     if(o.t.charAt(0)==='c'){boxRecv(o);return}
     if(o.t.charAt(0)==='z'){zRecv(o,r);return}
-    if(o.t==='s'){r.sn=o.sn;r.sp=o.sp;r.nz=o.nz;r.v=o.v;r.tx=o.x;r.ty=o.y;r.ta=o.a;r.wl=o.w;r.hc=o.h;r.hp=o.hp;r.dn=o.dn||0;droneRecv(r,o.dr);if(o.k)r.kt=KNIFE_T;if(!r.seen){r.x=o.x;r.y=o.y;r.ang=o.a;r.seen=true}}
+    if(o.t==='s'){r.sn=o.sn;r.sp=o.sp;r.nz=o.nz;r.v=o.v;r.tx=o.x;r.ty=o.y;r.ta=o.a;r.wl=o.w;r.hc=o.h;r.hp=o.hp;r.dn=o.dn||0;droneRecv(r,o.dr);if(o.k){r.kt=KNIFE_T;r.mi=o.mi}if(!r.seen){r.x=o.x;r.y=o.y;r.ang=o.a;r.seen=true}}
     else if(o.t==='b'){
       if(!R||(state!=='raid'&&!R.spec))return;
       (o.b||[]).forEach(function(q){bullets.push({x:q[0],y:q[1],vx:q[2],vy:q[3],dmg:q[4],cls:q[5],dist:0,maxD:q[6],rng:q[7]||q[6],fall:q[8],fx:q[9]||undefined,gl:!!q[10],src:'r',owner:o.id})});
@@ -484,7 +484,7 @@ window.MPG={
         c.fillStyle='#e0533f';c.font='700 11px "Noto Sans KR",sans-serif';c.textAlign='center';c.fillText(r.name+' (사망)',r.x,r.y-18);return}
       if(r.dn){c.save();c.translate(r.x,r.y);c.rotate(r.ang);lyingBody(r.col,r.hc,false);c.restore();
         c.strokeStyle='#e8a33a';c.lineWidth=2;c.beginPath();c.arc(r.x,r.y,22,0,TAU);c.stroke();c.fillStyle='#e8a33a';c.font='700 11px "Noto Sans KR",sans-serif';c.textAlign='center';c.fillText(r.name+' 쓰러짐 '+r.dn+'초'+(mate(r)?' · E':''),r.x,r.y-26);return}
-      {var rsw=r.kt>0?1-r.kt/KNIFE_T:-1;drawHuman(r.x,r.y,r.ang,r.col,r.hc,r.wl,r.fl>0?1:0,false,mate(r)?'remm':'rem',rsw);if(rsw>=0)knifeFx2D(r.x,r.y,r.ang,rsw)}
+      {var rsw=r.kt>0?1-r.kt/KNIFE_T:-1;drawHuman(r.x,r.y,r.ang,r.col,r.hc,r.wl,r.fl>0?1:0,false,mate(r)?'remm':'rem',rsw);if(rsw>=0){var rms=meleeById(r.mi);knifeFx2D(r.x,r.y,r.ang,rsw,rms.range-2,rms.arc,rms.col,rms.lw+.6)}}
       c.fillStyle='rgba(0,0,0,.6)';c.font='700 11px "Noto Sans KR",sans-serif';c.textAlign='center';c.fillText(r.name,r.x+1,r.y-25);c.fillStyle=r.col;c.fillText(r.name,r.x,r.y-26);
       if(spec){var bw=34;c.fillStyle='rgba(0,0,0,.6)';c.fillRect(r.x-bw/2,r.y-22,bw,5);c.fillStyle='#d9d6c3';c.fillRect(r.x-bw/2+1,r.y-21,(bw-2)*clamp(r.hp/100,0,1),3)}
     };
