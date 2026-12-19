@@ -195,6 +195,10 @@ body.tm:has(#inv:not([hidden])):has(#loot:not([hidden])) #tutHud{left:50%;right:
 .lrw{display:grid;grid-template-columns:96px 1fr;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
 .lrw label,.lrw .lb{font:500 13px var(--f-body);color:var(--fg)}
 .chips{display:flex;gap:5px;flex-wrap:wrap;min-width:0}
+.wgrow{display:flex;gap:6px 14px;flex-wrap:wrap;margin:0 0 8px;font-size:13px}
+.wgrow label{display:inline-flex;align-items:center;gap:5px;cursor:pointer;min-height:28px}
+.wgrow input{width:18px;height:18px;margin:0;accent-color:var(--accent,#79b665)}
+.vwr .wgrow{display:none}
 .chip{min-width:34px;height:30px;padding:0 9px;border:1px solid var(--line);background:var(--panel2);font:700 12px var(--f-mono);cursor:pointer;border-radius:2px}
 .chip:hover{border-color:var(--c,var(--accent))}
 .chip[aria-pressed="true"]{background:var(--c,var(--accent));color:#10130f;border-color:var(--c,var(--accent))}

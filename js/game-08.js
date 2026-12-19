@@ -146,6 +146,10 @@ $('hub').addEventListener('click',function(e){
   else if(a==='thr'){LD.tp[k]=+v}
   else if(a==='loadPick'){LD.pick=Math.max(0,Math.floor(+v)||0)}
   else if(a==='filt'){HUB.filt=v;HUB.confirm=''}
+  else if(a==='wg'){ /* v314: 총기 종류 체크박스 — 전체 = 모두 해제, 종류를 전부 고르면 전체로 돌아감 */
+    if(!HUB.wg)HUB.wg={};
+    if(v==='all')HUB.wg={};else{HUB.wg[v]=!HUB.wg[v];if(WGROUPS.every(function(g){return HUB.wg[g[0]]}))HUB.wg={}}
+  }
   else if(a==='fold'){if(!HUB.fd)HUB.fd={};HUB.fd[k]=!foldOpen(k,v==='1')}
   else if(a==='xg'){if(!HUB.xg)HUB.xg={};HUB.xg[k]=!HUB.xg[k]}
   else if(a==='shop'){HUB.shop=v}
