@@ -718,6 +718,7 @@ function fire0(w){
   if(w.mag.n<=0&&!d.shell){}
 }
 var KNIFE_T=.42;
+function knifeDur(ms){return Math.min(KNIFE_T,Math.max(.2,(ms.delay||.5)*1.5))} /* 딜레이가 짧은 무기는 휘두르는 모션도 짧게 */
 /* 칼 휘두르기 곡선: 0..1 -> 팔 각도(라디안, 로컬). 뒤로 젖힘 -> 가로 베기 -> 회수 */
 var KREACH=62;
 function swAng(t){var e;if(t<.2){e=t/.2;e=e*e*(3-2*e);return -.95-e*.3}
@@ -761,7 +762,10 @@ function meleeFx(s,ms,hp0){
 function knifeAttack(){
   if(hatchBlock())return;
   var ms=meleeStats();
-  P.fireT=ms.delay;P.knifeAnim=KNIFE_T;sfxTick(ms.snd||900,.05,.05,'sawtooth');
+  /* v316: 휘두를 때마다 무기별 스태미너를 쓴다 (0 이 되면 지쳐서 달리기 불가, 바닥이면 휘두를 수 없음) */
+  if(P.sta<=.5){P.fireT=.25;toast('스태미너 부족','#e8a33a');return}
+  P.sta=Math.max(0,P.sta-(ms.sta||10));if(P.sta<=0)P.exhaust=true;
+  P.fireT=ms.delay;P.kdur=knifeDur(ms);P.knifeAnim=P.kdur;sfxTick(ms.snd||900,.05,.05,'sawtooth');
   for(var i=0;i<scavs.length;i++){var s=scavs[i];if(s.dead)continue;
     var d=dist(s.x,s.y,P.x,P.y);
     if(d<ms.range&&angDiff(Math.atan2(s.y-P.y,s.x-P.x),P.ang)<ms.arc&&los(P.x,P.y,s.x,s.y)){ /* v77: 벽 너머로는 칼이 닿지 않음 */

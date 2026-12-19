@@ -561,27 +561,38 @@ if(!Array.isArray(SAVE.stash)){
 /* ============ v289 근접무기 ============
    기본은 군용 칼(KNIFE_STAT). 상점에서 사서 장비창 '근접 무기' 칸에 장착하면 그 무기를 들고 출격한다. 들고 간 채 죽으면 잃고, 탈출하면 보관함으로 돌아온다.
    range=타격 사거리(px, 12px=1m) · arc=타격 부채꼴 반각(rad) · dmg=피해(뒤통수 ×2.4 + 기절) · delay=공격 후 딜레이(초) · spd=들고 있을 때(4번) 이동속도 배율 · noise=소음 반경 */
-var KNIFE_STAT={name:'군용 칼',short:'칼',range:64,arc:.95,dmg:38,delay:.55,spd:1,noise:160,snd:900,col:'#d8dde0',lw:2.5};
+var KNIFE_STAT={name:'군용 칼',short:'칼',range:64,arc:.95,dmg:38,delay:.55,spd:1,sta:10,noise:160,snd:900,col:'#d8dde0',lw:2.5};
 var MELEE={
-  dagger:{name:'전술 단검',short:'단검',range:52,arc:1.0,dmg:30,delay:.30,spd:1.10,noise:90,snd:1150,rar:2,val:1800,col:'#cfd8dc',lw:2,desc:'짧고 아주 빠른 단검 · 소음이 작음'},
-  machete:{name:'마체테',short:'마체테',range:78,arc:1.05,dmg:52,delay:.62,spd:1.0,noise:170,snd:850,rar:3,val:5200,col:'#c9d2c0',lw:3.2,desc:'균형 잡힌 넓은 칼날 · 칼보다 길고 강함'},
-  axe:{name:'소방 도끼',short:'도끼',range:74,arc:.95,dmg:78,delay:.90,spd:.96,noise:200,snd:560,rar:3,val:6800,col:'#b9b3a6',lw:4,desc:'묵직한 한 방 · 느리지만 칼의 두 배 피해'},
-  crowbar:{name:'쇠지렛대',short:'지렛대',range:82,arc:.9,dmg:64,delay:.80,spd:.97,noise:190,snd:480,rar:3,val:4800,col:'#8f6a4a',lw:3.4,desc:'길고 단단한 철봉 · 사거리가 긴 중간 무기'},
-  spear:{name:'전투 창',short:'창',range:118,arc:.45,dmg:62,delay:.95,spd:.94,noise:170,snd:700,rar:4,val:11000,col:'#d9c9a0',lw:2.6,desc:'아주 긴 사거리 · 정면 좁은 범위만 찌름'},
-  sledge:{name:'대형 망치',short:'망치',range:80,arc:1.2,dmg:150,delay:1.55,spd:.84,noise:260,snd:300,rar:5,val:19000,col:'#7d848a',lw:5.5,desc:'한 방이 치명적 · 매우 느리고 이동도 느려짐 · 넓게 휩쓺'},
-  saber:{name:'군도',short:'군도',range:92,arc:1.0,dmg:70,delay:.50,spd:1.04,noise:150,snd:1300,rar:6,val:42000,col:'#f1f6f9',lw:3,desc:'빠르고 길고 강한 최고급 근접무기'},
+  dagger:{name:'전술 단검',short:'단검',range:52,arc:1.0,dmg:30,delay:.30,spd:1.10,noise:90,snd:1150,rar:2,val:1800,col:'#cfd8dc',lw:2,sta:6,desc:'짧고 아주 빠른 단검 · 소음이 작음'},
+  machete:{name:'마체테',short:'마체테',range:78,arc:1.05,dmg:52,delay:.62,spd:1.0,noise:170,snd:850,rar:3,val:5200,col:'#c9d2c0',lw:3.2,sta:14,desc:'균형 잡힌 넓은 칼날 · 칼보다 길고 강함'},
+  axe:{name:'소방 도끼',short:'도끼',range:74,arc:.95,dmg:78,delay:.90,spd:.96,noise:200,snd:560,rar:3,val:6800,col:'#b9b3a6',lw:4,sta:22,desc:'묵직한 한 방 · 느리지만 칼의 두 배 피해'},
+  crowbar:{name:'쇠지렛대',short:'지렛대',range:82,arc:.9,dmg:64,delay:.80,spd:.97,noise:190,snd:480,rar:3,val:4800,col:'#8f6a4a',lw:3.4,sta:18,desc:'길고 단단한 철봉 · 사거리가 긴 중간 무기'},
+  spear:{name:'전투 창',short:'창',range:118,arc:.45,dmg:62,delay:.95,spd:.94,noise:170,snd:700,rar:4,val:11000,col:'#d9c9a0',lw:2.6,sta:16,desc:'아주 긴 사거리 · 정면 좁은 범위만 찌름'},
+  sledge:{name:'대형 망치',short:'망치',range:80,arc:1.2,dmg:150,delay:1.55,spd:.84,noise:260,snd:300,rar:5,val:19000,col:'#7d848a',lw:5.5,sta:38,desc:'한 방이 치명적 · 매우 느리고 이동도 느려짐 · 넓게 휩쓺'},
+  saber:{name:'군도',short:'군도',range:92,arc:1.0,dmg:70,delay:.50,spd:1.04,noise:150,snd:1300,rar:6,val:42000,col:'#f1f6f9',lw:3,sta:12,desc:'빠르고 길고 강한 최고급 근접무기'},
   /* v291 특수 근접무기 — 현실적인 장비 특성(감전·출혈·암살·관통·충격·연타) */
-  stunbaton:{name:'전기충격봉',short:'충격봉',range:66,arc:.95,dmg:26,delay:.70,spd:1.0,noise:140,snd:1700,rar:4,val:14000,col:'#7fd6ff',lw:3.6,stun:2,desc:'★ 전기충격: 맞은 적을 2초간 기절시킴(기절 면역 중엔 안 걸림) · 피해는 낮음'},
-  serrated:{name:'톱날 사냥칼',short:'사냥칼',range:58,arc:1.0,dmg:30,delay:.45,spd:1.04,noise:110,snd:1250,rar:4,val:16000,col:'#c9ced1',lw:2.6,bleed:[5,7],desc:'★ 출혈: 맞은 적이 5초간 초당 14 출혈 피해를 입음 · 도망쳐도 지속'},
-  stiletto:{name:'암살용 스틸레토',short:'스틸레토',range:54,arc:.9,dmg:22,delay:.36,spd:1.08,noise:25,snd:1500,rar:5,val:26000,col:'#aab4ba',lw:2,backMul:4.2,desc:'★ 암살: 뒤통수 공격 피해 ×4.2 · 소음이 거의 없음'},
-  pickaxe:{name:'전투 곡괭이',short:'곡괭이',range:74,arc:.95,dmg:56,delay:.85,spd:.97,noise:200,snd:520,rar:5,val:34000,col:'#9a8f80',lw:4,pierce:1,desc:'★ 관통: 방어구를 무시하고 그대로 피해를 입힘 · 중장갑 상대에 강함'},
-  breaker:{name:'파쇄 슬레지',short:'슬레지',range:76,arc:1.3,dmg:80,delay:1.2,spd:.9,noise:280,snd:280,rar:6,val:48000,col:'#8a9096',lw:5,knock:80,knockStun:.7,desc:'★ 충격: 부채꼴 안의 적을 80px 밀어내고 0.7초 비틀거리게 함'},
-  halberd:{name:'전투 할버드',short:'할버드',range:108,arc:.75,dmg:88,delay:1.05,spd:.92,noise:220,snd:420,rar:5,val:30000,col:'#b8bfc4',lw:4.2,knock:40,desc:'★ 장병기: 창 다음으로 긴 사거리에 도끼날의 강한 한 방 · 맞은 적을 40px 밀어냄 · 느리고 이동이 조금 느려짐'},
-  glaive:{name:'청룡언월도',short:'언월도',range:100,arc:1.3,dmg:66,delay:.85,spd:.94,noise:190,snd:760,rar:5,val:28000,col:'#cfd6da',lw:3.8,bleed:[4,6],desc:'★ 휩쓸기: 긴 자루로 아주 넓은 부채꼴을 베어 여러 명을 한 번에 공격 · 출혈 4초'},
-  flail:{name:'사슬 철퇴',short:'철퇴',range:96,arc:1.0,dmg:74,delay:.95,spd:.93,noise:230,snd:340,rar:5,val:32000,col:'#9ba0a4',lw:4.6,pierce:1,knockStun:.5,knock:25,desc:'★ 관통: 방어구를 무시하고 때림 · 맞은 적이 살짝 밀리며 0.5초 비틀거림'},
-  stunlance:{name:'전기충격창',short:'충격창',range:104,arc:.5,dmg:28,delay:.85,spd:.97,noise:150,snd:1750,rar:6,val:40000,col:'#7fd6ff',lw:3,stun:2.5,desc:'★ 전기충격: 긴 사거리에서 찔러 2.5초간 기절시킴(기절 면역 중엔 안 걸림) · 피해는 낮음'},
-  pike:{name:'장창 파이크',short:'파이크',range:140,arc:.35,dmg:76,delay:1.2,spd:.9,noise:200,snd:600,rar:6,val:55000,col:'#e0d2a8',lw:3.2,desc:'★ 최장 사거리: 11m 밖에서 정면 한 줄로 찌름 · 범위가 아주 좁고 느림'},
-  karambit:{name:'카람빗',short:'카람빗',range:56,arc:1.1,dmg:40,delay:.30,spd:1.12,noise:90,snd:1400,rar:6,val:80000,col:'#e3e8eb',lw:2.4,combo:1,bleed:[4,5],desc:'★ 연타: 1.2초 안에 같은 적을 이어 베면 피해 +20%씩(최대 +60%) · 출혈'}
+  stunbaton:{name:'전기충격봉',short:'충격봉',range:66,arc:.95,dmg:26,delay:.70,spd:1.0,noise:140,snd:1700,rar:4,val:14000,col:'#7fd6ff',lw:3.6,stun:2,sta:12,desc:'★ 전기충격: 맞은 적을 2초간 기절시킴(기절 면역 중엔 안 걸림) · 피해는 낮음'},
+  serrated:{name:'톱날 사냥칼',short:'사냥칼',range:58,arc:1.0,dmg:30,delay:.45,spd:1.04,noise:110,snd:1250,rar:4,val:16000,col:'#c9ced1',lw:2.6,bleed:[5,7],sta:8,desc:'★ 출혈: 맞은 적이 5초간 초당 14 출혈 피해를 입음 · 도망쳐도 지속'},
+  stiletto:{name:'암살용 스틸레토',short:'스틸레토',range:54,arc:.9,dmg:22,delay:.36,spd:1.08,noise:25,snd:1500,rar:5,val:26000,col:'#aab4ba',lw:2,backMul:4.2,sta:6,desc:'★ 암살: 뒤통수 공격 피해 ×4.2 · 소음이 거의 없음'},
+  pickaxe:{name:'전투 곡괭이',short:'곡괭이',range:74,arc:.95,dmg:56,delay:.85,spd:.97,noise:200,snd:520,rar:5,val:34000,col:'#9a8f80',lw:4,pierce:1,sta:20,desc:'★ 관통: 방어구를 무시하고 그대로 피해를 입힘 · 중장갑 상대에 강함'},
+  breaker:{name:'파쇄 슬레지',short:'슬레지',range:76,arc:1.3,dmg:80,delay:1.2,spd:.9,noise:280,snd:280,rar:6,val:48000,col:'#8a9096',lw:5,knock:80,knockStun:.7,sta:32,desc:'★ 충격: 부채꼴 안의 적을 80px 밀어내고 0.7초 비틀거리게 함'},
+  halberd:{name:'전투 할버드',short:'할버드',range:108,arc:.75,dmg:88,delay:1.05,spd:.92,noise:220,snd:420,rar:5,val:30000,col:'#b8bfc4',lw:4.2,knock:40,sta:26,desc:'★ 장병기: 창 다음으로 긴 사거리에 도끼날의 강한 한 방 · 맞은 적을 40px 밀어냄 · 느리고 이동이 조금 느려짐'},
+  glaive:{name:'청룡언월도',short:'언월도',range:100,arc:1.3,dmg:66,delay:.85,spd:.94,noise:190,snd:760,rar:5,val:28000,col:'#cfd6da',lw:3.8,bleed:[4,6],sta:22,desc:'★ 휩쓸기: 긴 자루로 아주 넓은 부채꼴을 베어 여러 명을 한 번에 공격 · 출혈 4초'},
+  flail:{name:'사슬 철퇴',short:'철퇴',range:96,arc:1.0,dmg:74,delay:.95,spd:.93,noise:230,snd:340,rar:5,val:32000,col:'#9ba0a4',lw:4.6,pierce:1,knockStun:.5,knock:25,sta:24,desc:'★ 관통: 방어구를 무시하고 때림 · 맞은 적이 살짝 밀리며 0.5초 비틀거림'},
+  stunlance:{name:'전기충격창',short:'충격창',range:104,arc:.5,dmg:28,delay:.85,spd:.97,noise:150,snd:1750,rar:6,val:40000,col:'#7fd6ff',lw:3,stun:2.5,sta:14,desc:'★ 전기충격: 긴 사거리에서 찔러 2.5초간 기절시킴(기절 면역 중엔 안 걸림) · 피해는 낮음'},
+  pike:{name:'장창 파이크',short:'파이크',range:140,arc:.35,dmg:76,delay:1.2,spd:.9,noise:200,snd:600,rar:6,val:55000,col:'#e0d2a8',lw:3.2,sta:26,desc:'★ 최장 사거리: 11m 밖에서 정면 한 줄로 찌름 · 범위가 아주 좁고 느림'},
+  /* v316 입문용 저등급 + 속도형 + 초장거리 느림형 */
+  boxcutter:{name:'커터칼',short:'커터',range:40,arc:1.0,dmg:16,delay:.28,spd:1.12,noise:55,snd:1600,rar:1,val:300,col:'#e0b94a',lw:1.8,sta:3,desc:'가장 싸고 가벼운 칼 · 짧고 약하지만 빠름'},
+  kitchen:{name:'식칼',short:'식칼',range:50,arc:1.0,dmg:24,delay:.50,spd:1.04,noise:100,snd:1000,rar:1,val:500,col:'#c6ccd0',lw:2.6,sta:8,desc:'주방에서 들고 나온 평범한 칼'},
+  pipe:{name:'쇠파이프',short:'파이프',range:76,arc:.9,dmg:34,delay:.85,spd:.98,noise:210,snd:420,rar:1,val:700,col:'#7d858a',lw:3.6,sta:16,desc:'싸고 길지만 느리고 시끄러움'},
+  hatchet:{name:'손도끼',short:'손도끼',range:56,arc:1.0,dmg:46,delay:.60,spd:1.0,noise:150,snd:700,rar:2,val:2200,col:'#a9a39a',lw:3.6,sta:13,desc:'짧고 묵직한 한 방 · 저렴한 도끼'},
+  bayonet:{name:'군용 총검',short:'총검',range:60,arc:.95,dmg:34,delay:.40,spd:1.05,noise:100,snd:1100,rar:2,val:2600,col:'#cfd5d8',lw:2.4,sta:8,desc:'균형 잡힌 보급형 · 칼보다 빠르고 길다'},
+  bat:{name:'야구 배트',short:'배트',range:80,arc:1.1,dmg:42,delay:.80,spd:.98,noise:200,snd:380,rar:2,val:1500,col:'#b98a4a',lw:4.4,sta:17,desc:'길고 넓게 휘두르는 둔기 · 사거리가 긴 저가형'},
+  butterfly:{name:'버터플라이 나이프',short:'나비칼',range:46,arc:1.05,dmg:17,delay:.17,spd:1.15,noise:60,snd:1750,rar:3,val:7000,col:'#d9dfe3',lw:2.2,sta:5,desc:'★ 속도형: 딜레이 0.17초 · 피해는 낮지만 연타 가능'},
+  twinblade:{name:'광속 쌍검',short:'쌍검',range:48,arc:1.15,dmg:13,delay:.10,spd:1.30,noise:30,snd:1900,rar:6,val:70000,col:'#e8f2f7',lw:2,bleed:[3,4],sta:3,desc:'★ 속도 몰빵: 딜레이 0.10초 · 이동속도 +30% · 소음 거의 없음 · 한 번에 약하지만 출혈이 계속 쌓임'},
+  nodachi:{name:'노다치',short:'노다치',range:112,arc:.7,dmg:100,delay:1.5,spd:.9,noise:210,snd:900,rar:5,val:36000,col:'#e6edf0',lw:3,bleed:[4,6],sta:28,desc:'★ 장도: 사거리 9.3m · 느리지만 강하고 출혈'},
+  zanbato:{name:'참마도',short:'참마도',range:126,arc:.85,dmg:150,delay:1.9,spd:.85,noise:260,snd:260,rar:6,val:62000,col:'#d5dce0',lw:5.2,sta:40,desc:'★ 초장거리 대검: 사거리 10.5m · 딜레이 1.9초로 아주 느리지만 한 방이 치명적 · 이동도 느려짐'},
+  karambit:{name:'카람빗',short:'카람빗',range:56,arc:1.1,dmg:40,delay:.30,spd:1.12,noise:90,snd:1400,rar:6,val:80000,col:'#e3e8eb',lw:2.4,combo:1,bleed:[4,5],sta:6,desc:'★ 연타: 1.2초 안에 같은 적을 이어 베면 피해 +20%씩(최대 +60%) · 출혈'}
 };
 /* v291: v290 의 구 특수무기 id 를 새 무기로 이전 */
 var MEL_ALIAS={venom:'serrated',leech:'stiletto',flame:'pickaxe',quake:'breaker',scythe:'karambit'};
@@ -590,7 +601,7 @@ function meleeStats(){return (typeof P!=='undefined'&&P&&P.mel&&MELEE[P.mel.id])
 function meleeById(id){return MELEE[id]||KNIFE_STAT}
 function meleeShort(){return meleeStats().short||'칼'}
 function meleeItem(id){var m=MELEE[id];return {k:'melee',id:id,n:1,r:m.rar,v:m.val}}
-function meleeBrief(m){var sp=Math.round((m.spd-1)*100);return '사거리 '+Math.round(m.range/12)+'m · 공격력 '+m.dmg+' · 딜레이 '+m.delay+'초 · 이동속도 '+(sp>0?'+':'')+sp+'%'}
+function meleeBrief(m){var sp=Math.round((m.spd-1)*100);return '사거리 '+Math.round(m.range/12)+'m · 공격력 '+m.dmg+' · 딜레이 '+m.delay+'초 · 스태미너 -'+(m.sta||10)+' · 이동속도 '+(sp>0?'+':'')+sp+'%'}
 var LD={helmet:0,armor:0,pack:0,rig:0,w0:0,w1:0,w2:0,mel:0,ammo:{},med:{},mine:0,mp:{},tp:{},pick:0};MEDNAMES.forEach(function(m){LD.med[m]=0});
 Object.keys(CAL).forEach(function(c){LD.ammo[c]={c:3,n:0}});
 var freshLD=!(SAVE.ld&&typeof SAVE.ld==='object');
