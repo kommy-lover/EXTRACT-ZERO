@@ -862,7 +862,7 @@ function makeBuilding(bx,by,bw,bh,t,vid){
 var MINE_PARTS=['지뢰 뇌관','신관 모듈','폭약 뭉치','압력 센서 기판'],DEFUSE_T=.5,MINE_BLAST=120,blasts=[];
 /* v344: 지뢰는 구역 없이 맵 전체에 깔린다(R.mineZ 는 비어 있음). 실제 배치는 buildMines */
 function setupMines(){
-  R.mineZ=[];R.barr=[];R.gb=false;R.mines=[];R.mdef=0;R.dc=0;R.dcM=null;R.dm=null;R.mw=0;blasts=[];
+  R.mineZ=[];R.barr=[];R.gb=false;R.mines=[];R.mdef=0;R.dc=0;R.dcM=null;R.dm=null;R.mw=0;blasts=[];R.mtr=[];
 }
 function inMine(x,y,m){if(!R.mineZ)return false;for(var i=0;i<R.mineZ.length;i++){var z=R.mineZ[i];if(dist(x,y,z.x,z.y)<z.r+m)return true}return false}
 /* v344: 맵 전체 지뢰밭. 상급 상자(한 단계 상향) MINE_CHEST_N 개를 곳곳에 놓고 그 둘레에 지뢰를 먼저 깐 뒤, 나머지는 맵 전체에 흩뿌려 총 MINE_ALL_N 개를 맞춘다.
@@ -1138,7 +1138,32 @@ function drawGround(vx,vy,vw,vh){
 }
 /* v345: 앉아서(C 살금걸음) 움직일 때 지뢰 탐지 범위 — 표시 70→MINE_REVEAL, 경고음 150→MINE_WARN */
 var MINE_REVEAL=120,MINE_WARN=240;
+/* v346: 지나온 길 — 내가 밟고 지나간 자리는 지뢰가 없다. 일정 간격(MTR_STEP px)마다 점을 남기고 바닥에 희미하게 그린다 */
+var MTR_STEP=26,MTR_MAX=3200;
+function stampMineTrail(){
+  var L=R.mtr;if(!L||P.downed)return;
+  var lp=L.length?L[L.length-1]:null;
+  if(!lp||dist(P.x,P.y,lp.x,lp.y)>=MTR_STEP){L.push({x:P.x,y:P.y});if(L.length>MTR_MAX)L.splice(0,L.length-MTR_MAX)}
+}
+function drawMineTrail(vx,vy,vw,vh){
+  var L=R.mtr;if(!L||!L.length)return;
+  var i,p,q=null;
+  ctx.save();
+  ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.strokeStyle='rgba(210,230,190,.10)';ctx.lineWidth=14;ctx.beginPath();
+  for(i=0;i<L.length;i++){p=L[i];
+    if(p.x<vx-40||p.x>vx+vw+40||p.y<vy-40||p.y>vy+vh+40){q=null;continue}
+    if(q&&dist(p.x,p.y,q.x,q.y)<MTR_STEP*2.2){ctx.lineTo(p.x,p.y)}else ctx.moveTo(p.x,p.y);
+    q=p}
+  ctx.stroke();
+  ctx.fillStyle='rgba(225,240,205,.16)';
+  for(i=0;i<L.length;i++){p=L[i];
+    if(p.x<vx-10||p.x>vx+vw+10||p.y<vy-10||p.y>vy+vh+10)continue;
+    ctx.beginPath();ctx.arc(p.x,p.y,4,0,TAU);ctx.fill()}
+  ctx.restore();
+}
 function updMines(dt){
+  stampMineTrail();
   var L=R.mines,i,j,near=1e9;
   for(i=blasts.length-1;i>=0;i--){blasts[i].t+=dt;if(blasts[i].t>BOOM_T)blasts.splice(i,1)}
   if(R.mw>0)R.mw-=dt;
@@ -1157,6 +1182,7 @@ function updMines(dt){
 }
 function drawMines(now,vx,vy,vw,vh){
   var i,z,m;
+  drawMineTrail(vx,vy,vw,vh);
   for(i=0;i<R.mineZ.length;i++){z=R.mineZ[i];
     if(z.x+z.r<vx||z.x-z.r>vx+vw||z.y+z.r<vy||z.y-z.r>vy+vh)continue;
     var g=ctx.createRadialGradient(z.x,z.y,z.r*.2,z.x,z.y,z.r);g.addColorStop(0,'rgba(224,120,60,.08)');g.addColorStop(1,'rgba(224,83,63,.20)');

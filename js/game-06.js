@@ -340,6 +340,7 @@ function startRaid0(){
     toast('지뢰밭 폐기지 · 맵 전체에 지뢰가 숨어 있습니다. 밟으면 큰 피해와 폭발음','#d9843a');
     toast('C 살금걸음(앉기)으로 가까이 가면 경고음이 빨라지고, 120px 안에서는 지뢰가 표시됩니다. E 0.5초 유지로 해체하면 지뢰 부품을 6~10개 얻고, 귀환 후 제작소에서 부품 n개로 위력 n 지뢰를 만들어 G 로 설치할 수 있습니다','#e8a33a');
     toast('지뢰 둘레의 상자는 한 단계 높고, 스캐브도 지뢰를 밟습니다 · 보이지 않는 지뢰도 총알이 지나가면 터집니다','#e0533f');
+    toast('내가 지나온 길은 바닥에 희미하게 남습니다 · 그 길 위에는 지뢰가 없습니다','#b7d9a0');
   }
   if(mp.lab){
     toast('지하 연구소 · 비상등뿐이라 시야 38m · 조명이 켜진 구역만 멀리 보입니다','#7aa2ff');
@@ -903,7 +904,7 @@ function render(){
   for(i=0;i<gasZ.length;i++){var gz=gasZ[i];if(gz.rect){drawGasRoom(gz,now,vx,vy,vw,vh);continue}if(gz.x+gz.r<vx||gz.x-gz.r>vx+vw||gz.y+gz.r<vy||gz.y-gz.r>vy+vh)continue;
     drawGasCloud(gz,now);}
   if(R.fac)drawFactory(now,vx,vy,vw,vh);
-  if(R.mines.length||blasts.length)drawMines(now,vx,vy,vw,vh);
+  if(R.mines.length||blasts.length||(R.mtr&&R.mtr.length))drawMines(now,vx,vy,vw,vh);
   if((R.barr&&R.barr.length)||R.gb)drawBarr(now);
   if(R.radZ&&R.radZ.length)drawRadSigns(now,vx,vy,vw,vh);
   /* containers, corpses */
