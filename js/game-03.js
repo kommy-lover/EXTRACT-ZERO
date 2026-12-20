@@ -1233,12 +1233,29 @@ function barrRect(x,y,ang){
   var vert=Math.abs(Math.cos(ang))>=Math.abs(Math.sin(ang)),rc=vert?{x:x-BARR_TH/2,y:y-BARR_LEN/2,w:BARR_TH,h:BARR_LEN}:{x:x-BARR_LEN/2,y:y-BARR_TH/2,w:BARR_LEN,h:BARR_TH};
   rc.x=clamp(rc.x,8,W-8-rc.w);rc.y=clamp(rc.y,8,H-8-rc.h);rc.kind='barr';rc.tmp=1;return rc;
 }
+/* v326: 벽·장애물에 걸리면 설치 실패 대신 가장 가까운 빈 자리로 옆으로 밀어서 놓는다 (미리보기도 같은 위치를 보여 줌).
+   겹친 면의 가장 얕은 쪽으로 밀어내고(여러 장애물이면 반복), 너무 멀리 밀리거나 끝내 빈 자리가 없으면 null */
+var BARR_PUSH_MAX=70;
+function barrFit(x,y,ang){
+  var rc=barrRect(x,y,ang),ox=rc.x,oy=rc.y,hit,n,k;
+  for(n=0;n<10;n++){
+    hit=null;for(k=0;k<solids.length;k++){if(rectsOverlap(rc,solids[k],0)){hit=solids[k];break}}
+    if(!hit)break;
+    var pl=hit.x+hit.w-rc.x,pr=rc.x+rc.w-hit.x,pu=rc.y+rc.h-hit.y,pd=hit.y+hit.h-rc.y,m=Math.min(pl,pr,pu,pd);
+    if(m===pl)rc.x=hit.x+hit.w;else if(m===pr)rc.x=hit.x-rc.w;else if(m===pu)rc.y=hit.y-rc.h;else rc.y=hit.y+hit.h;
+    rc.x=clamp(rc.x,8,W-8-rc.w);rc.y=clamp(rc.y,8,H-8-rc.h);
+    if(dist(rc.x,rc.y,ox,oy)>BARR_PUSH_MAX)return null;
+  }
+  if(hit)return null;
+  return {x:rc.x+rc.w/2,y:rc.y+rc.h/2,rect:rc};
+}
 function plantBarr(){
   R.barr=R.barr||[];
   var k=selMine(),pw=mkPw(k);
   if(pw<=1){toast('파손된 바리케이드입니다 · 귀환 후 제작소에서 수리하세요','#e0533f');return}
-  var ang=P.ang||0,x=P.x+Math.cos(ang)*56,y=P.y+Math.sin(ang)*56,rc=barrRect(x,y,ang);
-  if(solids.some(function(q){return rectsOverlap(rc,q,0)})){toast('설치할 공간이 없습니다 (벽·장애물과 겹침)','#e0533f');return}
+  var ang=P.ang||0,fit=barrFit(P.x+Math.cos(ang)*56,P.y+Math.sin(ang)*56,ang);
+  if(!fit){toast('설치할 공간이 없습니다 (벽·장애물과 겹침)','#e0533f');return}
+  var x=fit.x,y=fit.y,rc=fit.rect;
   takeMine();
   var nb={x:x,y:y,ang:ang,rect:rc,hp:pw*BARR_HP,max:10*BARR_HP,arm:BARR_ARM,up:false,wreck:false,own:true,barr:true,dead:false};
   if(mpOn()){nb.bid=MPG.myId()+'#'+(R.bseq=(R.bseq||0)+1);mpEv({k:'bp',n:nb.bid,x:Math.round(x),y:Math.round(y),a:+ang.toFixed(3),hp:nb.hp})}
@@ -1299,7 +1316,7 @@ function updBarr(dt){
 }
 function nearBarr(rad){var b=null,bd=rad;for(var i=0;i<R.barr.length;i++){var o=R.barr[i];if(o.dead||o.rem)continue;var rc=o.rect,d=dist(P.x,P.y,clamp(P.x,rc.x,rc.x+rc.w),clamp(P.y,rc.y,rc.y+rc.h));if(d<bd){bd=d;b=o}}return b}
 function drawBarr(now){
-  if(R.gb){var pa=P.ang||0,pr=barrRect(P.x+Math.cos(pa)*56,P.y+Math.sin(pa)*56,pa),bad=solids.some(function(q){return rectsOverlap(pr,q,0)});
+  if(R.gb){var pa=P.ang||0,pf=barrFit(P.x+Math.cos(pa)*56,P.y+Math.sin(pa)*56,pa),bad=!pf,pr=pf?pf.rect:barrRect(P.x+Math.cos(pa)*56,P.y+Math.sin(pa)*56,pa);
     ctx.fillStyle=bad?'rgba(224,83,63,.25)':'rgba(232,170,70,.25)';ctx.fillRect(pr.x,pr.y,pr.w,pr.h);ctx.strokeStyle=bad?'#e0533f':'#e8aa46';ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.strokeRect(pr.x,pr.y,pr.w,pr.h);ctx.setLineDash([]);
     var pu=mkPw(selMine());barrPips(pr.x+pr.w/2,pr.y-12,pu,pu,1,now,null)}
   if(!R.barr)return;

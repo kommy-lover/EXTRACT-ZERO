@@ -1025,6 +1025,9 @@ function vwSzUi(){
     '<button type="button" class="vwb" data-vsz="all"'+(VW.save.stash.length?'':' disabled')+'>보관함 전체</button>'+
     '<span class="vwnote" aria-live="polite">'+vwEsc(VW.note)+'</span>';
   body.insertBefore(bar,body.querySelector('.stats').nextSibling);
+  vwSzRows(body);
+}
+function vwSzRows(body){
   Array.prototype.forEach.call(body.querySelectorAll('.sr[data-uid]'),function(row){
     var uid=+row.getAttribute('data-uid'),it=VW.save.stash.filter(function(x){return x.uid===uid})[0];if(!it)return;
     var sp=document.createElement('span');sp.className='vwsz';
@@ -1060,23 +1063,41 @@ function vwBuildLD(src){
   }
   return l;
 }
+/* v327: 관리자 보관함 뷰어도 창고의 펼치기·검색·총기 종류 선택이 되게 한다. 상태는 뷰어 전용(VW.*)으로 두어 내 창고 화면과 섞이지 않는다.
+   v=null 이면 지금 HUB 상태를 저장해 돌려주고, 저장된 값을 넘기면 되돌린다 */
+function vwHubSwap(v){
+  if(v&&v.__hub){HUB.filt=v.filt;HUB.xg=v.xg;HUB.wg=v.wg;HUB.q=v.q;HUB.fd=v.fd;return}
+  if(v){HUB.filt=v.f;HUB.xg=v.xg;HUB.wg=v.wg;HUB.q=v.q;HUB.fd=v.fd;return}
+  return {__hub:1,filt:HUB.filt,xg:HUB.xg,wg:HUB.wg,q:HUB.q,fd:HUB.fd};
+}
+function vwList(){
+  var box=VW&&VW.el.querySelector('#stashRows');if(!box)return;
+  var sb=SAVE,lb=LD,fb=vwHubSwap(null);
+  try{SAVE=VW.save;LD=VW.ld;vwHubSwap(VW);box.innerHTML=stashRowsHtml()}
+  catch(e){box.innerHTML='<div class="hint">목록을 그릴 수 없습니다 ('+vwEsc(e.message||e)+')</div>'}
+  finally{SAVE=sb;LD=lb;vwHubSwap(fb)}
+  Array.prototype.forEach.call(box.querySelectorAll('input'),function(n){n.disabled=true});
+  if(VW.sz)vwSzRows(box);
+}
 function vwRender(){
   if(!VW)return;
-  var sb=SAVE,lb=LD,fb=HUB.filt,html='';
+  var sb=SAVE,lb=LD,fb=vwHubSwap(null),html='';
   try{
-    SAVE=VW.save;LD=VW.ld;HUB.filt=VW.f;
+    SAVE=VW.save;LD=VW.ld;vwHubSwap(VW);
     try{html=renderStash()}catch(e){html='<div class="hint">이 저장은 화면으로 그릴 수 없습니다 ('+vwEsc(e.message||e)+')</div>'}
     var st=VW.save;
     var hd='<div class="vwhd"><b>'+vwEsc(VW.name)+'</b> 의 보관함 <small>'+(VW.sz?'압수 가능':'보기 전용')+'</small><span class="cash">₩'+fmt(st.cash||0)+'</span><button type="button" class="btn sm" data-vwx="1">닫기</button></div>'+
       '<div class="stats" style="margin:6px 0 10px"><span>출격 <b>'+(st.raids|0)+'</b></span><span>탈출 <b>'+(st.ext|0)+'</b></span><span>사망·실종 <b>'+(st.dead|0)+'</b></span><span>최고 수익 <b>₩'+fmt(st.best||0)+'</b></span></div>';
     VW.el.querySelector('.vwbody').innerHTML=hd+html;
-  }finally{SAVE=sb;LD=lb;HUB.filt=fb}
+  }finally{SAVE=sb;LD=lb;vwHubSwap(fb)}
   /* 조작 전용 부분(맵·모드 선택, 탄약·소모품 수량, 출격)은 빼고 창고와 지참 장비만 남긴다 */
   Array.prototype.forEach.call(VW.el.querySelectorAll('.maps,.modes'),function(n){var p=n.previousElementSibling;if(p&&p.classList.contains('sub'))p.remove();n.remove()});
-  Array.prototype.forEach.call(VW.el.querySelectorAll('.ammorow,.lr2,.grp,.sumbar,.capbar,.capline,.rowbar,.stashwarn'),function(n){n.remove()});
+  Array.prototype.forEach.call(VW.el.querySelectorAll('.ammorow,.lr2,.sumbar,.capbar,.capline,.rowbar,.stashwarn'),function(n){if(n.querySelector&&n.querySelector('#stashQ'))return;n.remove()});
   var ps=VW.el.querySelectorAll('.split > .pane');
+  /* 왼쪽(다음 탐사 장비) 접기 버튼만 빼고, 오른쪽 창고의 종류 제목은 남긴다 */
+  if(ps.length>0)Array.prototype.forEach.call(ps[0].querySelectorAll('.grp'),function(n){n.remove()});
   if(ps.length>1){var h0=ps[0].querySelector('.sub');Array.prototype.forEach.call(ps[0].querySelectorAll(':scope > .sub'),function(n){n.remove()})}
-  var inputs=VW.el.querySelectorAll('input');for(var i=0;i<inputs.length;i++){inputs[i].disabled=true}
+  var inputs=VW.el.querySelectorAll('input');for(var i=0;i<inputs.length;i++){if(inputs[i].id==='stashQ'||inputs[i].dataset.act==='wg')continue;inputs[i].disabled=true}
   if(VW.sz)vwSzUi();
 }
 function vwOpen(name,o,sz){
@@ -1086,13 +1107,21 @@ function vwOpen(name,o,sz){
   var el=$('vwr');
   if(!el){el=document.createElement('div');el.id='vwr';el.className='vwr';el.innerHTML='<div class="vwbody"></div>';document.body.appendChild(el);
     el.addEventListener('click',function(e){
-      var t=e.target.closest('button');if(!t||!VW)return;
+      var t=e.target.closest('button');
+      if(VW&&(!t||!(t.dataset.vwx||t.dataset.vsz))){
+        var ta=e.target.closest('[data-act]'),a=ta&&ta.dataset.act;
+        if(a==='xg'){VW.xg[ta.dataset.k]=!VW.xg[ta.dataset.k];vwList();return}
+        if(a==='fold'){VW.fd[ta.dataset.k]=!(VW.fd[ta.dataset.k]!==undefined?VW.fd[ta.dataset.k]:ta.dataset.v==='1');vwRender();return}
+        if(a==='wg'){var w=ta.dataset.v;if(w==='all')VW.wg={};else{VW.wg[w]=!VW.wg[w];if(WGROUPS.every(function(g){return VW.wg[g[0]]}))VW.wg={}}vwRender();return}
+      }
+      if(!t||!VW)return;
       if(t.dataset.vwx){VW=null;el.hidden=true;return}
       if(t.dataset.vsz){vwSzClick(t);return}
       if(t.dataset.act==='filt'){VW.f=t.dataset.v;vwRender()}
     });
+    el.addEventListener('input',function(e){var t=e.target;if(!VW||!t||t.id!=='stashQ')return;VW.q=t.value;vwList()});
     document.addEventListener('keydown',function(e){if(VW&&e.code==='Escape'){VW=null;el.hidden=true;e.stopPropagation()}},true)}
-  VW={name:name,save:sv,ld:vwBuildLD(sv.ld),f:'all',el:el,sz:sz||null,note:''};el.hidden=false;el.scrollTop=0;vwRender();
+  VW={name:name,save:sv,ld:vwBuildLD(sv.ld),f:'all',xg:{},fd:{},wg:{},q:'',el:el,sz:sz||null,note:''};el.hidden=false;el.scrollTop=0;vwRender();
 }
 function renderHub(sig){try{capCash()}catch(e){}
   normSave();relief();try{dsEnsure()}catch(e){}
