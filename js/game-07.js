@@ -1145,14 +1145,14 @@ function cwPrevHtml(){
   var sp=cwClamp(CWF);sp.by=cwBy();var d=cwDef(sp),price=d.val,cal=CAL[sp.c];
   var dm3=Math.round(calDmg(sp.c,3)*d.mul),dm6=Math.round(calDmg(sp.c,6)*d.mul);
   var can=SAVE.cash>=price,room=SAVE.stash.length<stashCap();
-  return '<div class="sr" style="--rc:'+RC[6]+'"><span class="t">총</span><span class="n">'+vwEsc(sp.n)+'<small>6급 · '+cal.name+(cal.note?' ('+cal.note+'탄)':'')+' · 피해 '+dm3+'~'+dm6+(sp.p>1?' ×'+sp.p+'발':'')+' (3~6급 탄) · '+Math.round(sp.r)+'RPM · '+(sp.a?'자동':'단발')+'</small><small>탄창 '+sp.m+'발 · '+(sp.t==='p'?'펌프식 · 한 번에 '+sp.i+'발 · 발당 '+sp.l+'초':'탄창식 · 장전 '+sp.l+'초')+' · 탄속 '+sp.v+' · 사거리 '+sp.g+'m · 탄퍼짐 '+sp.s+' · 반동 '+sp.k+(sp.x?' · 보조무기':'')+(sp.u?' · 소음기':'')+' · 제작: '+vwEsc(sp.by)+'</small></span></div>'+
+  return '<div class="sr" style="--rc:'+RC[6]+'"><span class="t">총</span><span class="n">'+vwEsc(sp.n)+'<small>6급 · '+cal.name+(cal.note?' ('+cal.note+'탄)':'')+' · 피해 '+dm3+'~'+dm6+(sp.p>1?' ×'+sp.p+'발':'')+(cwDbl(sp)?' · 쏠 때 탄창 2발 소모':'')+' (3~6급 탄) · '+Math.round(sp.r)+'RPM · '+(sp.a?'자동':'단발')+'</small><small>탄창 '+sp.m+'발 · '+(sp.t==='p'?'펌프식 · 한 번에 '+sp.i+'발 · 발당 '+sp.l+'초':'탄창식 · 장전 '+sp.l+'초')+' · 탄속 '+sp.v+' · 사거리 '+sp.g+'m · 탄퍼짐 '+sp.s+' · 반동 '+sp.k+(sp.x?' · 보조무기':'')+(sp.u?' · 소음기':'')+' · 제작: '+vwEsc(sp.by)+'</small></span></div>'+
     '<div class="rowbar"><span>제작 비용 <b style="color:'+(can?'#79b665':'#e0533f')+'">₩'+fmt(price)+'</b> <small style="color:#8d9685">(보유 ₩'+fmt(SAVE.cash)+')</small></span><button type="button" class="btn sm primary" data-cwa="make"'+(can&&room?'':' disabled')+'>'+(!room?'보관함 가득':can?'제작':'현금 부족')+'</button></div>';
 }
 /* v338: 펠릿이 2발 이상(산탄)이면 탄종은 12게이지 계열만 고를 수 있다 */
-function cwCalOpts(){var sh=+CWF.p>1;return cwCals().filter(function(c){return !sh||/^g12/.test(c)}).map(function(c){return [c,CAL[c].name+(CAL[c].note?' ('+CAL[c].note+')':'')]})}
+function cwCalOpts(){var sh=+CWF.p>2;return cwCals().filter(function(c){return !sh||/^g12/.test(c)}).map(function(c){return [c,CAL[c].name+(CAL[c].note?' ('+CAL[c].note+')':'')]})}
 function cwSyncCal(hub){
   var sel=hub.querySelector('[data-cwf="c"]');if(!sel)return;
-  if(+CWF.p>1&&!/^g12/.test(CWF.c))CWF.c='g12';
+  if(+CWF.p>2&&!/^g12/.test(CWF.c))CWF.c='g12';
   sel.innerHTML=cwCalOpts().map(function(o){return '<option value="'+o[0]+'">'+o[1]+'</option>'}).join('');sel.value=CWF.c;
 }
 function cwGunForm(){
@@ -1161,7 +1161,7 @@ function cwGunForm(){
   var h='<div class="hint" style="margin:0 0 8px">총의 모든 수치를 직접 정해 만드는 공방입니다. 성능에 따라 비용이 크게 올라가며(최소 ₩400,000), 만든 총은 6급으로 보관함에 들어갑니다. 탄창은 빈 상태로 나옵니다. 설명창에 <b>제작: 내 아이디</b>가 표시됩니다.</div>'+
   '<div class="cwf">'+
   '<label class="cwl wide"><span>무기 이름</span><input type="text" maxlength="16" data-cwf="n" value="'+vwEsc(CWF.n)+'" autocomplete="off"><small>한글·영문·숫자·공백만 (16자)</small></label>'+
-  cwSel('c','탄종',calOpts,'탄약은 이 탄종을 씁니다 · 산탄(펠릿 2발 이상)은 12게이지만')+
+  cwSel('c','탄종',calOpts,'탄약은 이 탄종을 씁니다 · 펠릿 3발 이상(산탄)은 12게이지만 · 2발은 아무 탄종이지만 한 번 쏠 때 탄창 2발 소모')+
   cwF('p','펠릿 수 (산탄)',1,40,1,'1 = 단발탄 · 탄종 기본값으로 바뀜')+
   cwF('d','피해 배율 (%)',10,500,5,'탄 피해에 곱함')+
   cwF('r','RPM (분당 발사 수)',30,3000,10)+

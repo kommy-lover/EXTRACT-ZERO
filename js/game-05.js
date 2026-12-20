@@ -696,7 +696,7 @@ function fire(w){var n0=bullets.length;fire0(w);if(R&&R.range&&bullets.length>n0
 function fire0(w){
   if(hatchBlock())return;
   var d=WEAP[w.id],cal=CAL[d.cal];
-  if(!d.free)w.mag.n--;P.fireT=d.delay;
+  var use=d.use||1,cons=d.free?0:Math.min(use,w.mag.n);if(!d.free)w.mag.n-=cons;P.fireT=d.delay; /* v339: 한 번에 여러 발 소모하는 커스텀 총 */
   var dmg=calDmg(d.cal,w.mag.cls)*d.mul;
   var moving=P.spd>20;
   var sp=(d.spread*(P.sneak?SNEAK_SPREAD:1)*(moving?(P.sprint?2.2:1.5):1)+P.recoil)*P_SPREAD*coldSpread();
@@ -707,7 +707,7 @@ function fire0(w){
     P.recoil=Math.min(P.recoil+d.rec*(P.sneak?SNEAK_RECOIL:1),.1);P.flash=.05;shake=Math.min(shake+3,6);
     alertScavs(P.x,P.y,d.noise*.5);sfxWeapon(w.id,.3);if(R.aval)avalNoise(P.x,P.y,8);return;
   }
-  var pn=pelOf(d);
+  var pn=use>1&&cons>0?cons:pelOf(d);
   for(var i=0;i<pn;i++){
     var a=P.ang+(Math.random()+Math.random()-1)*sp*(pn>1?1.2:1);
     var sx=P.x+Math.cos(P.ang)*(14+d.len*.5),sy=P.y+Math.sin(P.ang)*(14+d.len*.5);

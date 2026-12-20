@@ -673,6 +673,7 @@ function gearItem(t,g){return {k:'gear',t:t,c:g.c,dur:g.dur,max:g.max,n:1,uid:g.
    설정값(spec)을 무기 상태 w.cw 에 그대로 넣어 둔다 → 보관함·출격·우편·저장 어디를 거쳐도 따라다니고, 읽을 때마다 WEAP 에 다시 등록한다.
    spec: n 이름 · c 탄종 · p 펠릿 수 · d 피해 배율(%) · r RPM · a 자동(1)/단발(0) · s 탄퍼짐 · k 반동 · v 총알 속도 · g 사거리(m)
          m 탄창 용량 · t 'm' 탄창식 / 'p' 펌프식(한 발씩) · i 펌프식 한 번에 넣는 발수 · l 장전 시간(초) · x 보조무기(1) · u 소음기(1) · by 제작자 */
+function cwDbl(s){return s.p===2&&!/^g12/.test(s.c)} /* 펠릿 2발 + 12게이지 아님 = 한 번 쏠 때 탄창 2발 소모 */
 function pelOf(d){return d.pel||CAL[d.cal].pel}
 function weapIds(){return Object.keys(WEAP).filter(function(id){return !WEAP[id].cw})}
 function cwTxt(s,max){return String(s==null?'':s).replace(/[^\u3131-\u318E\uAC00-\uD7A3A-Za-z0-9 ._\-+·×]/g,'').replace(/\s+/g,' ').trim().slice(0,max)}
@@ -681,7 +682,7 @@ function cwCals(){return Object.keys(CAL).filter(function(c){return !CAL[c].gl})
 function cwClamp(o){
   o=o&&typeof o==='object'?o:{};
   var c=CAL[o.c]&&!CAL[o.c].gl?o.c:'c556',pm=cwNum(o.m,1,300,30),t=o.t==='p'?'p':'m',pp=cwNum(o.p,1,40,CAL[c].pel);
-  if(pp>1&&!/^g12/.test(c))c='g12'; /* v338: 산탄(펠릿 2발 이상)은 12게이지 계열만 */
+  if(pp>2&&!/^g12/.test(c))c='g12'; /* v338/v339: 산탄(펠릿 3발 이상)은 12게이지 계열만. 펠릿 2발은 아무 탄종 — 대신 한 번 쏠 때 탄창에서 2발씩 나간다 */
   return {n:cwTxt(o.n,16)||'커스텀 총',c:c,p:pp,d:cwNum(o.d,10,500,100),r:cwNum(o.r,30,3000,600),a:o.a?1:0,
     s:cwNum(o.s,0,.3,.03,1000),k:cwNum(o.k,0,.08,.006,1000),v:cwNum(o.v,300,3000,1100),g:cwNum(o.g,15,250,90),
     m:pm,t:t,i:cwNum(o.i,1,pm,1),l:cwNum(o.l,.2,12,2.2,10),x:o.x?1:0,u:o.u?1:0,by:cwTxt(o.by,20)||'게스트'};
@@ -690,7 +691,7 @@ function cwClamp(o){
 function cwPts(s){
   var dps=calDmg(s.c,3)*(s.d/100)*s.p*(s.r/60)*(s.a?1:.6);
   var acc=Math.max(.5,Math.min(1.6,Math.sqrt(.05/(s.s+.01)))),rcl=Math.max(.6,Math.min(1.5,1.5-s.k*14));
-  var mg=.5+Math.min(s.m,300)/120,rl=Math.max(.5,1.4-Math.min(s.l,8)/10);
+  var mg=.5+Math.min(s.m/(cwDbl(s)?2:1),300)/120,rl=Math.max(.5,1.4-Math.min(s.l,8)/10);
   return dps*(.5+s.g/100)*(.6+s.v/2000)*acc*mg*rcl*rl*(s.t==='p'?.85:1)*(s.x?1.5:1)*(s.u?1.15:1)*(CAL[s.c].sp?1.3:1);
 }
 /* v336: 가격 = 성능 점수 × 기하급수 (점수 2000 오를 때마다 2배). 반대로 성능을 깎으면(느린 연사·큰 탄퍼짐·작은 탄창 등) 그만큼 싸진다.
@@ -704,7 +705,7 @@ function cwId(s){var str=JSON.stringify([s.n,s.c,s.p,s.d,s.r,s.a,s.s,s.k,s.v,s.g
 function cwDef(s){
   var pump=s.t==='p',pl=s.p;
   return {name:s.n,short:s.n.slice(0,6),cal:s.c,pel:s.p,mag:s.m,delay:60/s.r,auto:!!s.a,spread:s.s,rec:s.k,reload:s.l,speed:s.v,mul:s.d/100,rar:6,range:Math.round(s.g*12),
-    noise:s.u?650:(pl>1?1000:950),val:cwPrice(s),len:s.x?14:(pump||pl>1?27:26),sec:!!s.x,shell:pump,ins:s.i,suppressed:!!s.u,cw:1,by:s.by,
+    noise:s.u?650:(pl>1?1000:950),val:cwPrice(s),len:s.x?14:(pump||pl>1?27:26),sec:!!s.x,shell:pump,ins:s.i,suppressed:!!s.u,cw:1,by:s.by,use:cwDbl(s)?2:1,
     snd:s.u?[3000,.04]:(pl>1?[850,.2]:(s.k>.03?[1000,.22]:[1700,.1]))};
 }
 function cwReg(w){
@@ -747,7 +748,7 @@ function itemInfo(it){
     case 'mat':{var mt=MATS[it.id];return {name:mt.name,sub:mt.src+' 전용 · ₩'+fmt(it.v),ico:'재료',det:mt.src+'에서만 얻는 제작 재료 · 메인 메뉴 제작소에서 소모품으로 제작'}}
     case 'part':return {name:'지뢰 부품',sub:'제작소 재료 · ₩'+fmt(it.v),ico:'부품',det:'지뢰 해체로 얻는 부품 · 메인 메뉴 제작소에서 부품 n개로 위력 n 지뢰 제작'};
     case 'pick':return {name:'락픽',sub:'설치형 · 잠긴 보안문을 10초 후 개방',ico:'락픽',det:'잠긴 보안문에서 E를 눌러 설치 · 10초 후 문 개방 · 출격 시 원하는 만큼 휴대'};
-    case 'weapon':{var d=WEAP[it.w.id],pl=pelOf(d);return {name:d.name,sub:d.free?'탄약 불필요':it.w.mag.n+'/'+d.mag,ico:'총',det:(d.free?'탄약 불필요':CAL[d.cal].name)+' · 피해 '+Math.round(calDmg(d.cal,it.w.sel||1)*d.mul)+(pl>1?'×'+pl:'')+' · '+Math.round(60/d.delay)+'RPM · '+(d.free?'탄창 없음':'탄창 '+it.w.mag.n+'/'+d.mag)+(CAL[d.cal].note?' · '+CAL[d.cal].note+'탄':'')+(d.slow?' · 이동 −'+Math.round(d.slow*100)+'%':'')+(d.cw?' · 커스텀 · '+(d.shell?'펌프식 (한 번에 '+(d.ins||1)+'발)':'탄창식')+' · 제작: '+d.by:'')}}
+    case 'weapon':{var d=WEAP[it.w.id],pl=pelOf(d);return {name:d.name,sub:d.free?'탄약 불필요':it.w.mag.n+'/'+d.mag,ico:'총',det:(d.free?'탄약 불필요':CAL[d.cal].name)+' · 피해 '+Math.round(calDmg(d.cal,it.w.sel||1)*d.mul)+(pl>1?'×'+pl:'')+' · '+Math.round(60/d.delay)+'RPM · '+(d.free?'탄창 없음':'탄창 '+it.w.mag.n+'/'+d.mag)+(CAL[d.cal].note?' · '+CAL[d.cal].note+'탄':'')+(d.slow?' · 이동 −'+Math.round(d.slow*100)+'%':'')+(d.use>1?' · 한 번에 탄창 '+d.use+'발 소모':'')+(d.cw?' · 커스텀 · '+(d.shell?'펌프식 (한 번에 '+(d.ins||1)+'발)':'탄창식')+' · 제작: '+d.by:'')}}
     default:return it.pkx?{name:it.name,sub:'락픽실 전용 · ₩'+fmt(it.v),ico:'물품',det:'이 맵의 락픽 전용 방에서만 나오는 고유 물품 · ₩'+fmt(it.v)}:{name:it.name,sub:'₩'+fmt(it.v),ico:'물품'};
   }
 }
