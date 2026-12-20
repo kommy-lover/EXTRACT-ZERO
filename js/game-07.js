@@ -1149,7 +1149,7 @@ function cwPrevHtml(){
   var dm3=Math.round(calDmg(sp.c,3)*d.mul),dm6=Math.round(calDmg(sp.c,6)*d.mul);
   var pay=cwPay(price),can=SAVE.cash>=pay,room=SAVE.stash.length<stashCap();
   return '<div class="sr" style="--rc:'+RC[6]+'"><span class="t">총</span><span class="n">'+vwEsc(sp.n)+'<small>6급 · '+cal.name+(cal.note?' ('+cal.note+'탄)':'')+' · 피해 '+dm3+'~'+dm6+(sp.p>1?' ×'+sp.p+'발':'')+(cwDbl(sp)?' · 쏠 때 탄창 2발 소모':'')+' (3~6급 탄) · '+Math.round(sp.r)+'RPM · '+(sp.a?'자동':'단발')+'</small><small>탄창 '+sp.m+'발 · '+(sp.t==='p'?'펌프식 · 한 번에 '+sp.i+'발 · 발당 '+sp.l+'초':'탄창식 · 장전 '+sp.l+'초')+' · 탄속 '+sp.v+' · 사거리 '+sp.g+'m · 탄퍼짐 '+sp.s+' · 반동 '+sp.k+(sp.x?' · 보조무기':'')+(sp.u?' · 소음기':'')+' · 제작: '+vwEsc(sp.by)+'</small></span></div>'+
-    '<div class="rowbar"><span>제작 비용 <b style="color:'+(can?'#79b665':'#e0533f')+'">'+(pay?'₩'+fmt(price):'₩0 (관리자 무료)')+'</b> <small style="color:#8d9685">(보유 ₩'+fmt(SAVE.cash)+')</small></span><button type="button" class="btn sm primary" data-cwa="make"'+(can&&room?'':' disabled')+'>'+(!room?'보관함 가득':can?'제작':'현금 부족')+'</button></div>';
+    '<div class="rowbar"><span>제작 비용 <b style="color:'+(can?'#79b665':'#e0533f')+'">'+('₩'+fmt(price)+(pay?'':' <small style="color:#79b665">→ 관리자 무료 (₩0)</small>'))+'</b> <small style="color:#8d9685">(보유 ₩'+fmt(SAVE.cash)+')</small></span><button type="button" class="btn sm primary" data-cwa="make"'+(can&&room?'':' disabled')+'>'+(!room?'보관함 가득':can?'제작':'현금 부족')+'</button></div>';
 }
 /* v338: 펠릿이 2발 이상(산탄)이면 탄종은 12게이지 계열만 고를 수 있다 */
 function cwCalOpts(){var sh=+CWF.p>2;return cwCals().filter(function(c){return !sh||/^g12/.test(c)}).map(function(c){return [c,CAL[c].name+(CAL[c].note?' ('+CAL[c].note+')':'')]})}
@@ -1197,7 +1197,7 @@ function cwMPrevHtml(){
   var sp=cwMelClamp(CWM);sp.by=cwBy();var d=cwMelDef(sp),price=d.val;
   var pay=cwPay(price),can=SAVE.cash>=pay,room=SAVE.stash.length<stashCap();
   return '<div class="sr" style="--rc:'+RC[6]+'"><span class="t">근접</span><span class="n">'+vwEsc(sp.n)+'<small>6급 · '+meleeBrief(d)+'</small><small>'+vwEsc(d.desc)+'</small></span></div>'+
-    '<div class="rowbar"><span>제작 비용 <b style="color:'+(can?'#79b665':'#e0533f')+'">'+(pay?'₩'+fmt(price):'₩0 (관리자 무료)')+'</b> <small style="color:#8d9685">(보유 ₩'+fmt(SAVE.cash)+')</small></span><button type="button" class="btn sm primary" data-cwa="make"'+(can&&room?'':' disabled')+'>'+(!room?'보관함 가득':can?'제작':'현금 부족')+'</button></div>';
+    '<div class="rowbar"><span>제작 비용 <b style="color:'+(can?'#79b665':'#e0533f')+'">'+('₩'+fmt(price)+(pay?'':' <small style="color:#79b665">→ 관리자 무료 (₩0)</small>'))+'</b> <small style="color:#8d9685">(보유 ₩'+fmt(SAVE.cash)+')</small></span><button type="button" class="btn sm primary" data-cwa="make"'+(can&&room?'':' disabled')+'>'+(!room?'보관함 가득':can?'제작':'현금 부족')+'</button></div>';
 }
 function cwMelForm(){
   cwMInit();SAVE.cwHist=Array.isArray(SAVE.cwHist)?SAVE.cwHist:[];
