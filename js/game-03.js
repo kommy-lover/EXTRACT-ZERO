@@ -452,7 +452,7 @@ function drawLabDark(z,vx,vy,now){
    전력이 들어온 층의 '비상 전원 냉동고'(최상급 치료템·재료)가 열린다. 단, 발전기 효과는 영구가 아니라 HG_ON 초 뒤 자동으로 다시 꺼지므로 계속 다시 가동해야 한다.
    정전은 두 층의 발전기가 동시에 켜져 있는 순간에만 "복구"로 표시되고, 그 중 하나라도 자동으로 꺼지면 곧바로 다시 정전 상태가 되므로
    실질적으로 레이드 내내 정전이 주기적으로 반복된다(예고 없음). 발전기는 큰 소음을 내 스캐브를 끌어들인다. */
-var HB_MIN=120,HB_MAX=780,HG_ON=20,HB_R=330,HG_HOLD=6; /* 첫 정전 시각은 레이드 2~13분 사이 무작위(맵 시드로 정해 멀티에서도 같음), 예고 없음. 발전기는 가동 후 20초 뒤 자동으로 꺼짐 */
+var HB_MIN=120,HB_MAX=780,HG_ON=120,HB_R=330,HG_HOLD=6; /* 첫 정전 시각은 레이드 2~13분 사이 무작위(맵 시드로 정해 멀티에서도 같음), 예고 없음. 발전기는 가동 후 2분(120초) 뒤 자동으로 꺼짐 */
 function hospBO(){return !!(R&&R.hosp&&R.hosp.bo&&R.hosp.bo.on)}
 function hospPw(fl){return !hospBO()||!!(R.hosp.cells[fl]&&R.hosp.cells[fl].on)}
 function hospDarkAt(x,y){return hospBO()&&!R.hosp.cells[x>=HX2?1:0].on}
