@@ -514,7 +514,8 @@ function renderShop(){
    관리자가 다른 플레이어의 목록도 그대로 계산해서 볼 수 있다. 구매 현황은 SAVE.ds={slot,buys:[..]} 에 저장 (칸이 바뀌면 초기화).
    가격 = 정가(시세 125%)에서 DS_MIN% 이상 깎되, 바로 판매처에 되팔아도(70%) 이득이 나지 않는 선(= 판매가) 아래로는 내리지 않는다. */
 var DS_MIN=5,DS_N=6,DS_PERIOD=20*60*1000;
-var DS_CATS=[['gear',18],['weapon',24],['melee',6],['ammo',16],['med',14],['thr',12],['mat',4],['mine',6]];
+/* 방어구·배낭·리그(gear)와 총(weapon)이 주력, 맵 고유 재료(mat)는 낮은 확률 */
+var DS_CATS=[['gear',36],['weapon',34],['melee',4],['ammo',6],['med',5],['thr',4],['mine',3],['mat',8]];
 function dsMul(a,b){return Math.imul?Math.imul(a,b):(((a&0xffff)*b)+((((a>>>16)*b)&0xffff)<<16))|0}
 function dsHash(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=dsMul(h,16777619)}return h>>>0}
 function dsRng(seed){var a=seed>>>0;return function(){a=(a+0x6D2B79F5)>>>0;var t=dsMul(a^(a>>>15),a|1);t^=t+dsMul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
