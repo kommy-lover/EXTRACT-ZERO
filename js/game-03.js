@@ -1136,6 +1136,8 @@ function drawGround(vx,vy,vw,vh){
   ctx.globalAlpha=1;
   return G.st;
 }
+/* v345: 앉아서(C 살금걸음) 움직일 때 지뢰 탐지 범위 — 표시 70→MINE_REVEAL, 경고음 150→MINE_WARN */
+var MINE_REVEAL=120,MINE_WARN=240;
 function updMines(dt){
   var L=R.mines,i,j,near=1e9;
   for(i=blasts.length-1;i>=0;i--){blasts[i].t+=dt;if(blasts[i].t>BOOM_T)blasts.splice(i,1)}
@@ -1146,12 +1148,12 @@ function updMines(dt){
     if(m.arm>0)m.arm-=dt;
     if(!m.own&&!(m.arm>0)&&d<m.r){explodeMine(m,'p');if(state!=='raid')return;continue}
     if(!m.own&&d<near)near=d;
-    if(!m.own&&P.sneak&&d<70&&!m.rev){m.rev=true;if(!R.mineSeen){R.mineSeen=true;toast('지뢰 발견! 피하거나 E 를 0.5초 눌러 해체하세요 · 쏘면 터집니다','#e0533f')}}
+    if(!m.own&&P.sneak&&d<MINE_REVEAL&&!m.rev){m.rev=true;if(!R.mineSeen){R.mineSeen=true;toast('지뢰 발견! 피하거나 E 를 0.5초 눌러 해체하세요 · 쏘면 터집니다','#e0533f')}}
     if(m.arm>0||m.ty===C4_TY)continue;
     for(j=0;j<scavs.length;j++){var sc=scavs[j];if(sc.dead||Math.abs(sc.x-m.x)>m.r||Math.abs(sc.y-m.y)>m.r)continue;
       if(dist(sc.x,sc.y,m.x,m.y)<m.r){explodeMine(m,'s');break}}
   }
-  if(P.sneak&&near<150){R.mwT=(R.mwT||0)-dt;if(R.mwT<=0){R.mwT=.12+.75*(near/150);R.mw=.2;sfxTick(near<70?1500:1100,.05,.07,'square')}}else R.mwT=0;
+  if(P.sneak&&near<MINE_WARN){R.mwT=(R.mwT||0)-dt;if(R.mwT<=0){R.mwT=.12+.75*(near/MINE_WARN);R.mw=.2;sfxTick(near<MINE_REVEAL?1500:1100,.05,.07,'square')}}else R.mwT=0;
 }
 function drawMines(now,vx,vy,vw,vh){
   var i,z,m;
