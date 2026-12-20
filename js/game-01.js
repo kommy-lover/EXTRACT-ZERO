@@ -361,7 +361,7 @@ var QTY={g40:[0,2,4,6,9,12,18],c556:[0,30,60,90,120,180,240],c762:[0,20,40,60,10
 var GL_GR={2:'표준',4:'고폭',6:'열압력'},GL_PRICE={2:6600,4:9900,6:14850};
 function glC(c){return c<=2?2:c<=4?4:6}
 function isGL(cal){return !!(CAL[cal]&&CAL[cal].gl)}
-function normAmmo(it){if(it&&it.k==='weapon'&&it.w&&it.w.cw)cwReg(it.w);if(it&&it.k==='ammo'&&isGL(it.cal))it.c=glC(it.c);if(it&&it.k==='weapon'&&it.w&&WEAP[it.w.id]&&isGL(WEAP[it.w.id].cal))it.w.mag.cls=glC(it.w.mag.cls);return it}
+function normAmmo(it){if(it&&it.k==='weapon'&&it.w&&it.w.cw)cwReg(it.w);if(it&&it.k==='melee'&&it.cw)cwMelReg(it);if(it&&it.k==='ammo'&&isGL(it.cal))it.c=glC(it.c);if(it&&it.k==='weapon'&&it.w&&WEAP[it.w.id]&&isGL(WEAP[it.w.id].cal))it.w.mag.cls=glC(it.w.mag.cls);return it}
 function roundVal(cal,c){return isGL(cal)?GL_PRICE[glC(c)]:ROUND_VAL[c]*CAL[cal].rv}
 Object.keys(CAL).forEach(function(c){if(CAL[c].gl)QTY[c]=[0,2,4,6,9,12,18]});
 Object.keys(CAL).forEach(function(c){if(!QTY[c])QTY[c]=CAL[c].hv?[0,5,10,20,30,50]:CAL[c].sh?[0,8,16,24,32,48]:[0,30,60,90,120,180,240]});
@@ -600,7 +600,53 @@ var MEL_ALIAS={venom:'serrated',leech:'stiletto',flame:'pickaxe',quake:'breaker'
 function meleeStats(){return (typeof P!=='undefined'&&P&&P.mel&&MELEE[P.mel.id])||KNIFE_STAT}
 function meleeById(id){return MELEE[id]||KNIFE_STAT}
 function meleeShort(){return meleeStats().short||'칼'}
-function meleeItem(id){var m=MELEE[id];return {k:'melee',id:id,n:1,r:m.rar,v:m.val}}
+function meleeItem(id){var m=MELEE[id],o={k:'melee',id:id,n:1,r:m.rar,v:m.val};if(m.cw)o.cw=m.cwSpec;return o}
+function meleeIds(){return Object.keys(MELEE).filter(function(id){return !MELEE[id].cw})}
+/* ===== v337: 커스텀 근접무기 (공방) =====
+   spec: n 이름 · rg 사거리(m) · ar 타격 각도(도, 부채꼴 전체) · dm 피해 · dl 딜레이(초) · sp 이동속도(%) · nz 소음 · st 스태미너 소모
+         sn 기절(초) · bl 출혈 시간(초) · bd 출혈 초당 피해 · bm 뒤통수 피해 배수 · pc 방어구 관통 · kn 밀치기(px) · ks 비틀거림(초) · cb 연타 보너스 · by 제작자
+   아이템에는 it.cw 로 spec 을 그대로 넣어 둔다 (총과 같은 방식) */
+function cwMelClamp(o){
+  o=o&&typeof o==='object'?o:{};
+  return {n:cwTxt(o.n,16)||'커스텀 근접',rg:cwNum(o.rg,2,20,7,10),ar:cwNum(o.ar,10,330,110),dm:cwNum(o.dm,5,600,60),dl:cwNum(o.dl,.08,4,.6,100),sp:cwNum(o.sp,50,150,100),
+    nz:cwNum(o.nz,10,400,150),st:cwNum(o.st,0,60,12),sn:cwNum(o.sn,0,5,0,10),bl:cwNum(o.bl,0,10,0,10),bd:cwNum(o.bd,0,60,14),bm:cwNum(o.bm,1,8,2.4,10),
+    pc:o.pc?1:0,kn:cwNum(o.kn,0,200,0),ks:cwNum(o.ks,0,3,0,10),cb:o.cb?1:0,by:cwTxt(o.by,20)||'게스트'};
+}
+function cwMelPts(s){
+  var rpx=s.rg*12,bleed=s.bl*s.bd,dps=(s.dm+bleed*.6)/s.dl;
+  var f=(.5+rpx/100)*(.6+s.ar/180*.8)*(.5+s.sp/200)*Math.max(.6,1.2-s.st/100)*Math.max(.7,1.15-s.nz/800);
+  f*=1+.25*s.sn;f*=s.bm>=2.4?1+(s.bm-2.4)*.08:1-(2.4-s.bm)*.05;f*=s.pc?1.35:1;f*=1+s.kn/200*.3;f*=1+s.ks*.15;f*=s.cb?1.25:1;
+  return dps*f;
+}
+/* 가격 배수 4000: 군도급 ≈ ₩1,000,000 */
+function cwMelPrice(s){
+  var pts=cwMelPts(s);
+  return Math.min(9.5e15,Math.max(20000,Math.round(pts*4000*Math.pow(2,Math.min(pts/800,60))/1000)*1000));
+}
+function cwMelId(s){var str=JSON.stringify([s.n,s.rg,s.ar,s.dm,s.dl,s.sp,s.nz,s.st,s.sn,s.bl,s.bd,s.bm,s.pc,s.kn,s.ks,s.cb,s.by]),h=2166136261;for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul?Math.imul(h,16777619):(h*16777619)|0}return 'cm'+(h>>>0).toString(36)}
+function cwMelDef(s){
+  var fx=[];
+  if(s.sn>0)fx.push('전기충격 '+s.sn+'초 기절');if(s.bl>0&&s.bd>0)fx.push('출혈 '+s.bl+'초(초당 '+s.bd+')');if(s.bm!==2.4)fx.push('뒤통수 ×'+s.bm);
+  if(s.pc)fx.push('방어구 관통');if(s.kn>0)fx.push('밀치기 '+s.kn+'px');if(s.ks>0)fx.push('비틀거림 '+s.ks+'초');if(s.cb)fx.push('연타 보너스');
+  var d={name:s.n,short:s.n.slice(0,6),range:Math.round(s.rg*12),arc:s.ar/2*Math.PI/180,dmg:s.dm,delay:s.dl,spd:s.sp/100,noise:s.nz,snd:s.dm>=150?300:s.dm>=60?650:1200,rar:6,val:cwMelPrice(s),
+    col:'#e6edf0',lw:Math.max(2,Math.min(6,s.rg/3+s.dm/80)),sta:s.st,backMul:s.bm,desc:'커스텀 · '+(fx.length?'★ '+fx.join(' · ')+' · ':'')+'제작: '+s.by,cw:1,by:s.by,cwSpec:s};
+  if(s.sn>0)d.stun=s.sn;if(s.bl>0&&s.bd>0)d.bleed=[s.bl,s.bd/2];if(s.pc)d.pierce=1;if(s.kn>0)d.knock=s.kn;if(s.ks>0)d.knockStun=s.ks;if(s.cb)d.combo=1;
+  return d;
+}
+function cwMelReg(it){
+  if(typeof MELEE==='undefined')return; /* 저장을 읽는 초반에는 아직 MELEE 가 없다 — 허브가 그려질 때 normSave 가 다시 등록한다 */
+  if(!it||!it.cw||typeof it.cw!=='object')return;
+  if(MELEE[it.id]&&MELEE[it.id].cw)return;
+  var s=cwMelClamp(it.cw),id=cwMelId(s);it.cw=s;it.id=id;
+  if(!MELEE[id])MELEE[id]=cwMelDef(s);
+  it.r=6;it.v=MELEE[id].val;
+}
+function cwMelText(s){return 'XZM1'+JSON.stringify({n:s.n,rg:s.rg,ar:s.ar,dm:s.dm,dl:s.dl,sp:s.sp,nz:s.nz,st:s.st,sn:s.sn,bl:s.bl,bd:s.bd,bm:s.bm,pc:s.pc,kn:s.kn,ks:s.ks,cb:s.cb})}
+function cwMelParse(t){
+  t=String(t||'').trim();var i=t.indexOf('{'),j=t.lastIndexOf('}');
+  if(i<0||j<i)return null;
+  try{var o=JSON.parse(t.slice(i,j+1));return o&&typeof o==='object'?cwMelClamp(o):null}catch(e){return null}
+}
 function meleeBrief(m){var sp=Math.round((m.spd-1)*100);return '사거리 '+Math.round(m.range/12)+'m · 공격력 '+m.dmg+' · 딜레이 '+m.delay+'초 · 스태미너 -'+(m.sta||10)+' · 이동속도 '+(sp>0?'+':'')+sp+'%'}
 var LD={helmet:0,armor:0,pack:0,rig:0,w0:0,w1:0,w2:0,mel:0,ammo:{},med:{},mine:0,mp:{},tp:{},pick:0};MEDNAMES.forEach(function(m){LD.med[m]=0});
 Object.keys(CAL).forEach(function(c){LD.ammo[c]={c:3,n:0}});
@@ -640,7 +686,6 @@ function cwClamp(o){
     m:pm,t:t,i:cwNum(o.i,1,pm,1),l:cwNum(o.l,.2,12,2.2,10),x:o.x?1:0,u:o.u?1:0,by:cwTxt(o.by,20)||'게스트'};
 }
 /* 가격: 초당 피해 × 사거리·탄속·정확도·탄창 보정. 최소 ₩400,000 부터 시작하는 아주 비싼 무기 */
-var K_CWP=1300; /* 가격 배수: 돌격소총급 ≈ ₩1,200,000 */
 function cwPts(s){
   var dps=calDmg(s.c,3)*(s.d/100)*s.p*(s.r/60)*(s.a?1:.6);
   var acc=Math.max(.5,Math.min(1.6,Math.sqrt(.05/(s.s+.01)))),rcl=Math.max(.6,Math.min(1.5,1.5-s.k*14));
@@ -649,9 +694,10 @@ function cwPts(s){
 }
 /* v336: 가격 = 성능 점수 × 기하급수 (점수 2000 오를 때마다 2배). 반대로 성능을 깎으면(느린 연사·큰 탄퍼짐·작은 탄창 등) 그만큼 싸진다.
    최저 ₩20,000. 현금 상한(9e15)을 넘으면 아예 살 수 없다 */
+/* 가격 배수 1300: 돌격소총급 ≈ ₩1,200,000 (일부러 var 로 빼지 않음 — 저장을 읽는 초반에 호출돼도 안전하게) */
 function cwPrice(s){
   var pts=cwPts(s);
-  return Math.min(9.5e15,Math.max(20000,Math.round(pts*K_CWP*Math.pow(2,Math.min(pts/2000,60))/1000)*1000));
+  return Math.min(9.5e15,Math.max(20000,Math.round(pts*1300*Math.pow(2,Math.min(pts/2000,60))/1000)*1000));
 }
 function cwId(s){var str=JSON.stringify([s.n,s.c,s.p,s.d,s.r,s.a,s.s,s.k,s.v,s.g,s.m,s.t,s.i,s.l,s.x,s.u,s.by]),h=2166136261;for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul?Math.imul(h,16777619):(h*16777619)|0}return 'cw'+(h>>>0).toString(36)}
 function cwDef(s){
@@ -689,6 +735,7 @@ function itemValue(it){
 }
 function itemInfo(it){
   if(it.k==='weapon'&&it.w&&it.w.cw)cwReg(it.w);
+  if(it.k==='melee'&&it.cw)cwMelReg(it);
   switch(it.k){
     case 'gear':{var g=GEAR[it.t];return {name:g.name+' '+ROMAN[it.c]+'급',sub:it.max?('내구 '+Math.ceil(it.dur)+'/'+it.max):(g.slots[it.c]+'칸'),ico:g.ico}}
     case 'ammo':return {name:isGL(it.cal)?'40mm '+GL_GR[glC(it.c)]+' 유탄':CAL[it.cal].name+' '+ROMAN[it.c]+'급',sub:'피해 '+Math.round(calDmg(it.cal,it.c))+(CAL[it.cal].note?' · '+CAL[it.cal].note:''),ico:'탄약'};
