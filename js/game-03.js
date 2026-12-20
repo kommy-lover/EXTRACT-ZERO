@@ -447,10 +447,11 @@ function drawLabDark(z,vx,vy,now){
 /* ============ 병원 (복층) ============ */
 /* 1층(x 0~2000)과 2층(x 2200~4200)을 한 맵 안에 나란히 놓고, 계단 패드(바닥 원 위에서 0.8초)로 이동한다.
    층 사이는 두꺼운 벽이라 시선·총알·소리가 층을 넘지 않는다(소리는 sameFl 로 차단) */
-/* ===== v299 병원 정전 + 비상 발전기 =====
+/* ===== v318 병원 정전 + 비상 발전기 =====
    레이드 중 무작위 시각(R.clock 기준 2~13분, 예고 없음)에 병원 전체가 정전된다. 시야는 HB_R 로 줄고, 층마다 비상 발전기(E 길게)를 켜야 그 층 전력이 돌아온다.
-   전력이 들어온 층의 '비상 전원 냉동고'(최상급 치료템·재료)가 열린다. 발전기는 큰 소음을 내 스캐브를 끌어들인다. */
-var HB_MIN=120,HB_MAX=780,HB_R=330,HG_HOLD=6; /* 정전 시각은 레이드 2~13분 사이 무작위(맵 시드로 정해 멀티에서도 같음), 예고 없음 */
+   전력이 들어온 층의 '비상 전원 냉동고'(최상급 치료템·재료)가 열리며, 그 층은 이후 정전에서 계속 전력이 유지된다(발전기 효과는 영구).
+   아직 발전기를 켜지 않은 층이 하나라도 있으면, 정전은 한 번으로 끝나지 않고 레이드 내내 주기적으로(복구 → 대기 → 재정전) 반복된다. 발전기는 큰 소음을 내 스캐브를 끌어들인다. */
+var HB_MIN=120,HB_MAX=780,HB_DUR_MIN=45,HB_DUR_MAX=90,HB_GAP_MIN=90,HB_GAP_MAX=200,HB_R=330,HG_HOLD=6; /* 첫 정전 시각은 레이드 2~13분 사이 무작위(맵 시드로 정해 멀티에서도 같음), 예고 없음. 이후 정전은 45~90초간 지속, 복구 후 90~200초 뒤 재발 */
 function hospBO(){return !!(R&&R.hosp&&R.hosp.bo&&R.hosp.bo.on)}
 function hospPw(fl){return !hospBO()||!!(R.hosp.cells[fl]&&R.hosp.cells[fl].on)}
 function hospDarkAt(x,y){return hospBO()&&!R.hosp.cells[x>=HX2?1:0].on}
@@ -521,7 +522,7 @@ function setupHosp(){
   spawns.forEach(function(s){reserved.push({x:s.x,y:s.y,r:230})});
   extracts.forEach(function(e){reserved.push({x:e.x,y:e.y,r:200})});
   var st=[{n:'A',p1:{x:260,y:1300},p2:{x:HX2+260,y:1300}},{n:'B',p1:{x:1740,y:1300},p2:{x:HX2+1740,y:1300}}];
-  R.hosp={stairs:st,seeds:[],hold:0,ph:null,bo:{on:false,t:ri(HB_MIN,HB_MAX)},gens:[],cells:[{x:100,y:100,w:1800,h:H-200,on:false},{x:HX2+100,y:100,w:1800,h:H-200,on:false}]}; /* v299: 정전 + 비상 발전기 */
+  R.hosp={stairs:st,seeds:[],hold:0,ph:null,bo:{on:false,t:ri(HB_MIN,HB_MAX),end:0,n:0},gens:[],cells:[{x:100,y:100,w:1800,h:H-200,on:false},{x:HX2+100,y:100,w:1800,h:H-200,on:false}]}; /* v318: 정전 + 비상 발전기(정전은 주기적으로 반복) */
   st.forEach(function(s){R.hosp.seeds.push(s.p1,s.p2);reserved.push({x:s.p1.x,y:s.p1.y,r:120},{x:s.p2.x,y:s.p2.y,r:120})});
   [0,HX2].forEach(function(ox){reserved.push({x:ox+1000,y:860,r:240},{x:ox+1000,y:1760,r:240})});
 }
@@ -610,7 +611,15 @@ function hospLoot(items,tier){
 function updHosp(dt){
   var HS=R.hosp,on=null,i,B=HS.bo;
   if(!B.on){
-    if(R.clock>=B.t){B.on=true;toast('정전! 병원 전체가 어두워졌습니다 · 층마다 비상 발전기(E '+HG_HOLD+'초)를 켜면 전력이 돌아오고 비상 전원 냉동고가 열립니다','#e0533f');sfxTick(90,.8,.16,'sawtooth');sfxTick(60,1,.12,'square')}
+    if(R.clock>=B.t&&!(HS.cells[0].on&&HS.cells[1].on)){
+      B.on=true;B.end=R.clock+ri(HB_DUR_MIN,HB_DUR_MAX);B.n=(B.n||0)+1;
+      toast((B.n>1?B.n+'차 ':'')+'정전! 병원 전체가 어두워졌습니다 · 층마다 비상 발전기(E '+HG_HOLD+'초)를 켜면 전력이 돌아오고 비상 전원 냉동고가 열립니다','#e0533f');
+      sfxTick(90,.8,.16,'sawtooth');sfxTick(60,1,.12,'square');
+    }
+  }else if(R.clock>=B.end){
+    B.on=false;B.t=R.clock+ri(HB_GAP_MIN,HB_GAP_MAX);
+    toast('전력이 일시 복구되었습니다 · 발전기를 켜지 않은 층이 있으면 곧 다시 정전됩니다','#5fd0a8');
+    sfxTick(260,.4,.1,'triangle');sfxTick(340,.4,.1,'triangle');
   }
   HS.gens.forEach(function(g){if(g&&g.on&&g.noiseT>0){g.noiseT-=dt;g.nt-=dt;if(g.nt<=0){g.nt=3;alertScavs(g.x,g.y,1200)}}});
   for(i=0;i<HS.stairs.length&&!on;i++){
