@@ -680,8 +680,9 @@ function cwNum(v,lo,hi,dv,dec){v=+v;if(!isFinite(v))v=dv;v=Math.max(lo,Math.min(
 function cwCals(){return Object.keys(CAL).filter(function(c){return !CAL[c].gl})}
 function cwClamp(o){
   o=o&&typeof o==='object'?o:{};
-  var c=CAL[o.c]&&!CAL[o.c].gl?o.c:'c556',pm=cwNum(o.m,1,300,30),t=o.t==='p'?'p':'m';
-  return {n:cwTxt(o.n,16)||'커스텀 총',c:c,p:cwNum(o.p,1,40,CAL[c].pel),d:cwNum(o.d,10,500,100),r:cwNum(o.r,30,3000,600),a:o.a?1:0,
+  var c=CAL[o.c]&&!CAL[o.c].gl?o.c:'c556',pm=cwNum(o.m,1,300,30),t=o.t==='p'?'p':'m',pp=cwNum(o.p,1,40,CAL[c].pel);
+  if(pp>1&&!/^g12/.test(c))c='g12'; /* v338: 산탄(펠릿 2발 이상)은 12게이지 계열만 */
+  return {n:cwTxt(o.n,16)||'커스텀 총',c:c,p:pp,d:cwNum(o.d,10,500,100),r:cwNum(o.r,30,3000,600),a:o.a?1:0,
     s:cwNum(o.s,0,.3,.03,1000),k:cwNum(o.k,0,.08,.006,1000),v:cwNum(o.v,300,3000,1100),g:cwNum(o.g,15,250,90),
     m:pm,t:t,i:cwNum(o.i,1,pm,1),l:cwNum(o.l,.2,12,2.2,10),x:o.x?1:0,u:o.u?1:0,by:cwTxt(o.by,20)||'게스트'};
 }
