@@ -84,15 +84,15 @@ window.addEventListener('keydown',function(e){
   keys[e.code]=true;onKey(e.code);
 });
 window.addEventListener('keyup',function(e){keys[e.code]=false;if(e.code==='KeyQ'&&throwCharging&&TI.on){throwCharging=false;throwThr()}});
-window.addEventListener('blur',function(){for(var k in keys)keys[k]=false;mouse.down=false;throwCharging=false});
+window.addEventListener('blur',function(){for(var k in keys)keys[k]=false;mouse.down=false;mouse.r=false;throwCharging=false});
 cv.addEventListener('mousedown',function(e){if(TI.on)return;
   $('stage').focus();
   if(throwCharging&&state==='raid'){e.preventDefault();if(e.button===0){if(thrCdT>0)return;throwCharging=false;throwThr()}else if(e.button===2){throwCharging=false;toast('투척 조준 취소')}return}
   if(e.button===0){mouse.down=true;mouse.press=true;actx()}
   else if(e.button===1&&state==='raid'&&!paused&&!P.downed&&R.map.ally){e.preventDefault();var cr=cv.getBoundingClientRect();var qq=[e.clientX-cr.left,e.clientY-cr.top];commandAllyScout(cam.x+(qq[0]-CW/2)/SC,cam.y+(qq[1]-CH/2)/SC)}
-  else if(e.button===2&&state==='raid'&&!paused&&P.fireT<=0&&!P.heal&&!P.downed)knifeAttack();
+  else if(e.button===2&&state==='raid'&&!paused&&!P.downed){mouse.r=true;if(P.fireT<=0&&!P.heal)knifeAttack()}
 });
-window.addEventListener('mouseup',function(e){if(e.button===0&&!TI.on)mouse.down=false});
+window.addEventListener('mouseup',function(e){if(e.button===0&&!TI.on)mouse.down=false;else if(e.button===2)mouse.r=false});
 cv.addEventListener('contextmenu',function(e){e.preventDefault()});
 cv.addEventListener('auxclick',function(e){if(e.button===1)e.preventDefault()});
 window.addEventListener('mousemove',function(e){if(TI.on)return;var r=cv.getBoundingClientRect();mouse.x=e.clientX-r.left;mouse.y=e.clientY-r.top});

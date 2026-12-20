@@ -33,7 +33,7 @@ var CW=800,CH=600,DPR=1,SC=1,BASE=1,ZM=1;ZM=clamp(+SAVE.zoom||1,.25,1.8);
 var state='menu',paused=false,sneakOn=false;
 var R=null,P=null,solids=[],floors=[],blds=[],conts=[],scavs=[],bullets=[],parts=[],floaters=[],ghosts=[],decals=[],patches=[],tufts=[],wps=[],spawns=[],extracts=[],reserved=[],prints=[],alarms=[];
 var cam={x:0,y:0},shake=0,mmStatic=null,lootC=null;
-var keys={},mouse={x:400,y:300,wx:0,wy:0,down:false,press:false};
+var keys={},mouse={x:400,y:300,wx:0,wy:0,down:false,press:false,r:false};
 var TI={on:!!SAVE.touch,moveId:null,aimId:null,mx:0,my:0,sprint:false,aim:0,aimDist:300,fireQ:false,fire:false,cmd:false,pd:0,pr:false,vis:null,sk:''};
 
 /* ===== v233 GFX: 60fps 고정 + 60fps가 유지되는 한 최대 화질(자동) ===== */

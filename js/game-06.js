@@ -475,6 +475,8 @@ function update(dt){
       }
     }
   }
+  /* v321: 우클릭(근접무기) 홀드 시 쿨타임이 돌아올 때마다 자동으로 한 번씩 더 휘두른다 */
+  if(mouse.r&&!P.heal&&!P.downed&&P.fireT<=0)knifeAttack();
   mouse.press=false;if(TI.on&&(TI.aimId==null||!TI.fire))mouse.down=false;
   if(P.rel){
     var rl=P.rel;rl.t+=dt;
