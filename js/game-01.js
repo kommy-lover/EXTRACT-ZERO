@@ -645,7 +645,7 @@ function cwPrice(s){
   var acc=0.7+0.3*Math.max(.2,Math.min(3,.05/(s.s+.01))),rcl=Math.max(.6,1.4-s.k*4);
   var mg=.8+Math.min(s.m,300)/150,rl=Math.max(.7,1.25-Math.min(s.l,8)/16);
   var pts=dps*(.5+s.g*12/1200)*(.6+s.v/2000)*acc*mg*rcl*rl*(s.t==='p'?.85:1)*(s.x?.9:1)*(s.u?1.15:1)*(CAL[s.c].sp?1.3:1);
-  return Math.round((400000+pts*700)/1000)*1000;
+  return Math.round((400000+pts*700*Math.sqrt(Math.max(1,pts/500)))/1000)*1000; /* v333: 성능이 극단적일수록 가격이 선형보다 가파르게 오른다 */
 }
 function cwId(s){var str=JSON.stringify([s.n,s.c,s.p,s.d,s.r,s.a,s.s,s.k,s.v,s.g,s.m,s.t,s.i,s.l,s.x,s.u,s.by]),h=2166136261;for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul?Math.imul(h,16777619):(h*16777619)|0}return 'cw'+(h>>>0).toString(36)}
 function cwDef(s){
