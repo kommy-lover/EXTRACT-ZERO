@@ -441,7 +441,7 @@ function stashRowsHtml(){
       if(g.it.length===1){h+=stashRowHtml(g.it[0],need,false);return}
       var it0=g.it[0],inf=itemInfo(it0),rar=itemRar(it0),id=gHash(g.key),open=!!HUB.xg[id],cnt=0,use=0;
       g.it.forEach(function(x){cnt+=(x.n>1?x.n:1);if(isEquipped(x.uid)||(x.k==='ammo'&&LD.ammo[x.cal]&&LD.ammo[x.cal].c===x.c&&need[x.cal]&&LD.ammo[x.cal].n)||(x.k==='mine'&&LD.mp[mkey(x)])||(x.k==='thr'&&LD.tp[x.id])||(x.k==='med'&&LD.med[x.id])||(x.k==='pick'&&LD.pick))use++});
-      h+='<div class="sr'+(use?' eq':'')+'" style="--rc:'+RC[rar]+'"><span class="t">'+inf.ico+'</span><span class="n">'+inf.name+' ×'+cnt+'<small>'+rarTxt(it0,rar)+' · '+g.it.length+'개 묶음'+(use?' · 출격 선택 포함':'')+'</small></span><span class="btns"><button type="button" class="btn sm" data-act="xg" data-k="'+id+'" aria-expanded="'+open+'">'+(open?'접기 ▴':'펼치기 ▾')+'</button></span></div>';
+      h+='<div class="sr'+(use?' eq':'')+'" data-gu="'+g.it.map(function(x){return x.uid}).join(',')+'" style="--rc:'+RC[rar]+'"><span class="t">'+inf.ico+'</span><span class="n">'+inf.name+' ×'+cnt+'<small>'+rarTxt(it0,rar)+' · '+g.it.length+'개 묶음'+(use?' · 출격 선택 포함':'')+'</small></span><span class="btns"><button type="button" class="btn sm" data-act="xg" data-k="'+id+'" aria-expanded="'+open+'">'+(open?'접기 ▴':'펼치기 ▾')+'</button></span></div>';
       if(open)g.it.forEach(function(x){h+=stashRowHtml(x,need,true)});
     });
   });
@@ -1031,6 +1031,12 @@ function vwSzUi(){
   vwSzRows(body);
 }
 function vwSzRows(body){
+  /* v329: 묶음 줄에도 '묶음 전체 압수' (펼치지 않고 한 번에) */
+  Array.prototype.forEach.call(body.querySelectorAll('.sr[data-gu]'),function(row){
+    if(row.querySelector('.vwsz'))return;
+    var sp=document.createElement('span');sp.className='vwsz';
+    sp.innerHTML='<button type="button" class="vwb" data-vsz="grp" data-gu="'+row.getAttribute('data-gu')+'">묶음 압수</button>';
+    row.appendChild(sp)});
   Array.prototype.forEach.call(body.querySelectorAll('.sr[data-uid]'),function(row){
     var uid=+row.getAttribute('data-uid'),it=VW.save.stash.filter(function(x){return x.uid===uid})[0];if(!it)return;
     var sp=document.createElement('span');sp.className='vwsz';
@@ -1046,6 +1052,9 @@ function vwSzClick(t){
   if(kind==='cash'){amt=Math.floor(+v.el.querySelector('[data-vamt]').value);if(!(amt>=1)){v.note='금액을 입력하세요';vwRender();return}}
   else if(kind==='cashall')amt=9e15;
   else if(kind==='all')picks=v.save.stash.map(function(it){return pick(it,it.n||1)});
+  else if(kind==='grp'){var gu=String(t.getAttribute('data-gu')).split(',').map(Number);
+    picks=v.save.stash.filter(function(it){return gu.indexOf(it.uid)>=0}).map(function(it){return pick(it,it.n||1)});
+    if(!picks.length){v.note='압수할 물품이 없습니다';vwRender();return}}
   else{var u=+t.getAttribute('data-u'),it=v.save.stash.filter(function(x){return x.uid===u})[0],inp=t.parentNode.querySelector('input'),n=inp?Math.floor(+inp.value):1;
     if(!(n>=1)){v.note='수량을 확인하세요';vwRender();return}picks=[pick(it,n)]}
   v.busy=true;t.disabled=true;t.textContent='압수 중…';
