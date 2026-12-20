@@ -707,10 +707,11 @@ function fire0(w){
     P.recoil=Math.min(P.recoil+d.rec*(P.sneak?SNEAK_RECOIL:1),.1);P.flash=.05;shake=Math.min(shake+3,6);
     alertScavs(P.x,P.y,d.noise*.5);sfxWeapon(w.id,.3);if(R.aval)avalNoise(P.x,P.y,8);return;
   }
-  for(var i=0;i<cal.pel;i++){
-    var a=P.ang+(Math.random()+Math.random()-1)*sp*(cal.pel>1?1.2:1);
+  var pn=pelOf(d);
+  for(var i=0;i<pn;i++){
+    var a=P.ang+(Math.random()+Math.random()-1)*sp*(pn>1?1.2:1);
     var sx=P.x+Math.cos(P.ang)*(14+d.len*.5),sy=P.y+Math.sin(P.ang)*(14+d.len*.5);
-    bullets.push({x:sx,y:sy,vx:Math.cos(a)*d.speed*P_SPEED,vy:Math.sin(a)*d.speed*P_SPEED,dmg:dmg,cls:w.mag.cls,dist:0,maxD:cal.pel>1?d.range:Math.max(d.range,VIS_R+250),rng:d.range,src:'p',fx:d.ignoreArmor?'ignore':cal.fx,suppressed:!!d.suppressed,fall:cal.pel>1?.55:.18});
+    bullets.push({x:sx,y:sy,vx:Math.cos(a)*d.speed*P_SPEED,vy:Math.sin(a)*d.speed*P_SPEED,dmg:dmg,cls:w.mag.cls,dist:0,maxD:pn>1?d.range:Math.max(d.range,VIS_R+250),rng:d.range,src:'p',fx:d.ignoreArmor?'ignore':cal.fx,suppressed:!!d.suppressed,fall:pn>1?.55:.18});
   }
   P.recoil=Math.min(P.recoil+d.rec*(P.sneak?SNEAK_RECOIL:1),.1);P.flash=.05;shake=Math.min(shake+d.rec*60+1,6);
   alertScavs(P.x,P.y,d.noise*(cal.q||1));sfxWeapon(w.id,.28*(cal.q||1));

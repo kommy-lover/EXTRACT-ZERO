@@ -431,6 +431,7 @@ function giftForm(){
 var AD={dt:null,tg:'me',mode:'item',cat:'all',q:'',sel:null,who:'',names:null,cat0:null,pl:null};
 function isAdm(){return !!S.user&&idFrom(S.user)==='admin'}
 window.xzIsAdm=isAdm;
+window.xzMyId=function(){try{return S.user?myId():''}catch(e){return ''}};
 function adNames(cb){
   S.db.collection('names').get().then(function(q){var a=[];q.forEach(function(d){a.push({name:d.id,uid:d.data().uid})});a.sort(function(x,y){return x.name<y.name?-1:1});AD.names=a;cb&&cb()}).catch(function(e){msg(errTxt(e))})
 }

@@ -483,7 +483,8 @@ function update(dt){
     if(rl.t>=rl.dur){
       var wd=WEAP[rl.w.id];
       if(rl.shell){
-        if(removeAmmo(wd.cal,rl.c,1)>0){rl.w.mag.n++;rl.w.mag.cls=rl.c;rl.w.sel=rl.c;sfxTick(520,.04,.06)}
+        var gi=removeAmmo(wd.cal,rl.c,Math.max(1,Math.min(wd.ins||1,wd.mag-rl.w.mag.n)));
+        if(gi>0){rl.w.mag.n+=gi;rl.w.mag.cls=rl.c;rl.w.sel=rl.c;sfxTick(520,.04,.06)}
         rl.t=0;
         if(rl.w.mag.n>=wd.mag||ammoCount(wd.cal,rl.c)<=0)P.rel=null;
       }else{

@@ -361,7 +361,7 @@ var QTY={g40:[0,2,4,6,9,12,18],c556:[0,30,60,90,120,180,240],c762:[0,20,40,60,10
 var GL_GR={2:'표준',4:'고폭',6:'열압력'},GL_PRICE={2:6600,4:9900,6:14850};
 function glC(c){return c<=2?2:c<=4?4:6}
 function isGL(cal){return !!(CAL[cal]&&CAL[cal].gl)}
-function normAmmo(it){if(it&&it.k==='ammo'&&isGL(it.cal))it.c=glC(it.c);if(it&&it.k==='weapon'&&it.w&&WEAP[it.w.id]&&isGL(WEAP[it.w.id].cal))it.w.mag.cls=glC(it.w.mag.cls);return it}
+function normAmmo(it){if(it&&it.k==='weapon'&&it.w&&it.w.cw)cwReg(it.w);if(it&&it.k==='ammo'&&isGL(it.cal))it.c=glC(it.c);if(it&&it.k==='weapon'&&it.w&&WEAP[it.w.id]&&isGL(WEAP[it.w.id].cal))it.w.mag.cls=glC(it.w.mag.cls);return it}
 function roundVal(cal,c){return isGL(cal)?GL_PRICE[glC(c)]:ROUND_VAL[c]*CAL[cal].rv}
 Object.keys(CAL).forEach(function(c){if(CAL[c].gl)QTY[c]=[0,2,4,6,9,12,18]});
 Object.keys(CAL).forEach(function(c){if(!QTY[c])QTY[c]=CAL[c].hv?[0,5,10,20,30,50]:CAL[c].sh?[0,8,16,24,32,48]:[0,30,60,90,120,180,240]});
@@ -623,10 +623,55 @@ var REP_WEAR=0.10;
 function gearMinMax(t,c){return Math.ceil(GEAR[t].max[c]*0.3)}
 function gearBaseMax(t,c){return GEAR[t].max[c]}
 function gearItem(t,g){return {k:'gear',t:t,c:g.c,dur:g.dur,max:g.max,n:1,uid:g.uid}}
+/* ===== v332: 커스텀 무기 (공방) =====
+   설정값(spec)을 무기 상태 w.cw 에 그대로 넣어 둔다 → 보관함·출격·우편·저장 어디를 거쳐도 따라다니고, 읽을 때마다 WEAP 에 다시 등록한다.
+   spec: n 이름 · c 탄종 · p 펠릿 수 · d 피해 배율(%) · r RPM · a 자동(1)/단발(0) · s 탄퍼짐 · k 반동 · v 총알 속도 · g 사거리(m)
+         m 탄창 용량 · t 'm' 탄창식 / 'p' 펌프식(한 발씩) · i 펌프식 한 번에 넣는 발수 · l 장전 시간(초) · x 보조무기(1) · u 소음기(1) · by 제작자 */
+function pelOf(d){return d.pel||CAL[d.cal].pel}
+function weapIds(){return Object.keys(WEAP).filter(function(id){return !WEAP[id].cw})}
+function cwTxt(s,max){return String(s==null?'':s).replace(/[^\u3131-\u318E\uAC00-\uD7A3A-Za-z0-9 ._\-+·×]/g,'').replace(/\s+/g,' ').trim().slice(0,max)}
+function cwNum(v,lo,hi,dv,dec){v=+v;if(!isFinite(v))v=dv;v=Math.max(lo,Math.min(hi,v));return dec?Math.round(v*dec)/dec:Math.round(v)}
+function cwCals(){return Object.keys(CAL).filter(function(c){return !CAL[c].gl})}
+function cwClamp(o){
+  o=o&&typeof o==='object'?o:{};
+  var c=CAL[o.c]&&!CAL[o.c].gl?o.c:'c556',pm=cwNum(o.m,1,300,30),t=o.t==='p'?'p':'m';
+  return {n:cwTxt(o.n,16)||'커스텀 총',c:c,p:cwNum(o.p,1,40,CAL[c].pel),d:cwNum(o.d,10,500,100),r:cwNum(o.r,30,3000,600),a:o.a?1:0,
+    s:cwNum(o.s,0,.3,.03,1000),k:cwNum(o.k,0,.08,.006,1000),v:cwNum(o.v,300,3000,1100),g:cwNum(o.g,15,250,90),
+    m:pm,t:t,i:cwNum(o.i,1,pm,1),l:cwNum(o.l,.2,12,2.2,10),x:o.x?1:0,u:o.u?1:0,by:cwTxt(o.by,20)||'게스트'};
+}
+/* 가격: 초당 피해 × 사거리·탄속·정확도·탄창 보정. 최소 ₩400,000 부터 시작하는 아주 비싼 무기 */
+function cwPrice(s){
+  var dps=calDmg(s.c,3)*(s.d/100)*s.p*(s.r/60)*(s.a?1:.6);
+  var acc=0.7+0.3*Math.max(.2,Math.min(3,.05/(s.s+.01))),rcl=Math.max(.6,1.4-s.k*4);
+  var mg=.8+Math.min(s.m,300)/150,rl=Math.max(.7,1.25-Math.min(s.l,8)/16);
+  var pts=dps*(.5+s.g*12/1200)*(.6+s.v/2000)*acc*mg*rcl*rl*(s.t==='p'?.85:1)*(s.x?.9:1)*(s.u?1.15:1)*(CAL[s.c].sp?1.3:1);
+  return Math.round((400000+pts*700)/1000)*1000;
+}
+function cwId(s){var str=JSON.stringify([s.n,s.c,s.p,s.d,s.r,s.a,s.s,s.k,s.v,s.g,s.m,s.t,s.i,s.l,s.x,s.u,s.by]),h=2166136261;for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul?Math.imul(h,16777619):(h*16777619)|0}return 'cw'+(h>>>0).toString(36)}
+function cwDef(s){
+  var pump=s.t==='p',pl=s.p;
+  return {name:s.n,short:s.n.slice(0,6),cal:s.c,pel:s.p,mag:s.m,delay:60/s.r,auto:!!s.a,spread:s.s,rec:s.k,reload:s.l,speed:s.v,mul:s.d/100,rar:6,range:Math.round(s.g*12),
+    noise:s.u?650:(pl>1?1000:950),val:cwPrice(s),len:s.x?14:(pump||pl>1?27:26),sec:!!s.x,shell:pump,ins:s.i,suppressed:!!s.u,cw:1,by:s.by,
+    snd:s.u?[3000,.04]:(pl>1?[850,.2]:(s.k>.03?[1000,.22]:[1700,.1]))};
+}
+function cwReg(w){
+  if(!w||!w.cw||typeof w.cw!=='object')return;
+  if(WEAP[w.id]&&WEAP[w.id].cw)return;
+  var s=cwClamp(w.cw),id=cwId(s);w.cw=s;w.id=id;
+  if(!WEAP[id])WEAP[id]=cwDef(s);
+}
+/* 다시 만들 때 붙여넣는 텍스트 (제작자는 붙여넣은 사람으로 새로 정해지므로 넣지 않는다) */
+function cwText(s){return 'XZW1'+JSON.stringify({n:s.n,c:s.c,p:s.p,d:s.d,r:s.r,a:s.a,s:s.s,k:s.k,v:s.v,g:s.g,m:s.m,t:s.t,i:s.i,l:s.l,x:s.x,u:s.u})}
+function cwParse(t){
+  t=String(t||'').trim();var i=t.indexOf('{'),j=t.lastIndexOf('}');
+  if(i<0||j<i)return null;
+  try{var o=JSON.parse(t.slice(i,j+1));return o&&typeof o==='object'?cwClamp(o):null}catch(e){return null}
+}
 function newW(id,cls){return {id:id,mag:{n:WEAP[id].mag,cls:cls},sel:cls}}
 function calDmg(cal,c){return CAL[cal].dmg+CAL[cal].step*(c-1)}
-function itemRar(it){if(it.r)return it.r;if(it.k==='gear'||it.k==='ammo')return it.c;if(it.k==='med')return MEDS[it.id].rar;if(it.k==='weapon')return WEAP[it.w.id].rar;return 1}
+function itemRar(it){if(it.k==='weapon'&&it.w&&it.w.cw)cwReg(it.w);if(it.r)return it.r;if(it.k==='gear'||it.k==='ammo')return it.c;if(it.k==='med')return MEDS[it.id].rar;if(it.k==='weapon')return WEAP[it.w.id].rar;return 1}
 function itemValue(it){
+  if(it.k==='weapon'&&it.w&&it.w.cw)cwReg(it.w);
   if(it.k==='weapon'&&WEAP[it.w.id].free)return WEAP[it.w.id].val;
   switch(it.k){
     case 'gear':{var g=GEAR[it.t];var f=it.max?(0.5+0.5*it.dur/it.max)*Math.min(1,it.max/g.max[it.c]):1;return g.val[it.c]*f}
@@ -637,6 +682,7 @@ function itemValue(it){
   }
 }
 function itemInfo(it){
+  if(it.k==='weapon'&&it.w&&it.w.cw)cwReg(it.w);
   switch(it.k){
     case 'gear':{var g=GEAR[it.t];return {name:g.name+' '+ROMAN[it.c]+'급',sub:it.max?('내구 '+Math.ceil(it.dur)+'/'+it.max):(g.slots[it.c]+'칸'),ico:g.ico}}
     case 'ammo':return {name:isGL(it.cal)?'40mm '+GL_GR[glC(it.c)]+' 유탄':CAL[it.cal].name+' '+ROMAN[it.c]+'급',sub:'피해 '+Math.round(calDmg(it.cal,it.c))+(CAL[it.cal].note?' · '+CAL[it.cal].note:''),ico:'탄약'};
@@ -647,7 +693,7 @@ function itemInfo(it){
     case 'mat':{var mt=MATS[it.id];return {name:mt.name,sub:mt.src+' 전용 · ₩'+fmt(it.v),ico:'재료',det:mt.src+'에서만 얻는 제작 재료 · 메인 메뉴 제작소에서 소모품으로 제작'}}
     case 'part':return {name:'지뢰 부품',sub:'제작소 재료 · ₩'+fmt(it.v),ico:'부품',det:'지뢰 해체로 얻는 부품 · 메인 메뉴 제작소에서 부품 n개로 위력 n 지뢰 제작'};
     case 'pick':return {name:'락픽',sub:'설치형 · 잠긴 보안문을 10초 후 개방',ico:'락픽',det:'잠긴 보안문에서 E를 눌러 설치 · 10초 후 문 개방 · 출격 시 원하는 만큼 휴대'};
-    case 'weapon':{var d=WEAP[it.w.id],pl=CAL[d.cal].pel;return {name:d.name,sub:d.free?'탄약 불필요':it.w.mag.n+'/'+d.mag,ico:'총',det:(d.free?'탄약 불필요':CAL[d.cal].name)+' · 피해 '+Math.round(calDmg(d.cal,it.w.sel||1)*d.mul)+(pl>1?'×'+pl:'')+' · '+Math.round(60/d.delay)+'RPM · '+(d.free?'탄창 없음':'탄창 '+it.w.mag.n+'/'+d.mag)+(CAL[d.cal].note?' · '+CAL[d.cal].note+'탄':'')+(d.slow?' · 이동 −'+Math.round(d.slow*100)+'%':'')}}
+    case 'weapon':{var d=WEAP[it.w.id],pl=pelOf(d);return {name:d.name,sub:d.free?'탄약 불필요':it.w.mag.n+'/'+d.mag,ico:'총',det:(d.free?'탄약 불필요':CAL[d.cal].name)+' · 피해 '+Math.round(calDmg(d.cal,it.w.sel||1)*d.mul)+(pl>1?'×'+pl:'')+' · '+Math.round(60/d.delay)+'RPM · '+(d.free?'탄창 없음':'탄창 '+it.w.mag.n+'/'+d.mag)+(CAL[d.cal].note?' · '+CAL[d.cal].note+'탄':'')+(d.slow?' · 이동 −'+Math.round(d.slow*100)+'%':'')+(d.cw?' · 커스텀 · '+(d.shell?'펌프식 (한 번에 '+(d.ins||1)+'발)':'탄창식')+' · 제작: '+d.by:'')}}
     default:return it.pkx?{name:it.name,sub:'락픽실 전용 · ₩'+fmt(it.v),ico:'물품',det:'이 맵의 락픽 전용 방에서만 나오는 고유 물품 · ₩'+fmt(it.v)}:{name:it.name,sub:'₩'+fmt(it.v),ico:'물품'};
   }
 }

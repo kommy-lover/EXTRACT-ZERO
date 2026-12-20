@@ -484,3 +484,10 @@ body.tm .drawer .hint{font-size:10px}
 #cloudBox .pit em{flex:0 0 auto;font-style:normal;color:#cfe3c4;font-size:12px}
 #cloudBox .selbox{border:1px solid #4a5246;background:#10130f;padding:8px;margin:6px 0;font-size:13px}
 #cloudBox .sum{border:1px solid #3a4136;background:#10130f;padding:8px;margin:6px 0;font-size:12px}
+
+/* v332: 공방 (커스텀 무기) */
+.cwf{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 12px;margin:0 0 10px}
+.cwl{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#aab3a2}.cwl.wide{grid-column:1/-1}
+.cwl input,.cwl select{padding:7px 10px;background:#141913;color:#d8dfcf;border:1px solid #2b342a;border-radius:6px;font:inherit;font-size:14px;box-sizing:border-box;width:100%}
+.cwl small{color:#6f776a;font-size:11px}
+.cwta{width:100%;box-sizing:border-box;background:#141913;color:#d8dfcf;border:1px solid #2b342a;border-radius:6px;padding:8px 10px;font:12px/1.5 var(--f-mono,monospace);resize:vertical}
