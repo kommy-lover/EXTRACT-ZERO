@@ -862,7 +862,7 @@ function makeBuilding(bx,by,bw,bh,t,vid){
 var MINE_PARTS=['지뢰 뇌관','신관 모듈','폭약 뭉치','압력 센서 기판'],DEFUSE_T=.5,MINE_BLAST=120,blasts=[];
 /* v344: 지뢰는 구역 없이 맵 전체에 깔린다(R.mineZ 는 비어 있음). 실제 배치는 buildMines */
 function setupMines(){
-  R.mineZ=[];R.barr=[];R.gb=false;R.mines=[];R.mdef=0;R.dc=0;R.dcM=null;R.dm=null;R.mw=0;blasts=[];R.mtr=[];
+  R.mineZ=[];R.barr=[];R.gb=false;R.mines=[];R.mdef=0;R.dc=0;R.dcM=null;R.dm=null;R.mw=0;blasts=[];R.mtr=[];R.mtrM={};
 }
 function inMine(x,y,m){if(!R.mineZ)return false;for(var i=0;i<R.mineZ.length;i++){var z=R.mineZ[i];if(dist(x,y,z.x,z.y)<z.r+m)return true}return false}
 /* v344: 맵 전체 지뢰밭. 상급 상자(한 단계 상향) MINE_CHEST_N 개를 곳곳에 놓고 그 둘레에 지뢰를 먼저 깐 뒤, 나머지는 맵 전체에 흩뿌려 총 MINE_ALL_N 개를 맞춘다.
@@ -1138,28 +1138,42 @@ function drawGround(vx,vy,vw,vh){
 }
 /* v345: 앉아서(C 살금걸음) 움직일 때 지뢰 탐지 범위 — 표시 70→MINE_REVEAL, 경고음 150→MINE_WARN */
 var MINE_REVEAL=120,MINE_WARN=240;
-/* v346: 지나온 길 — 내가 밟고 지나간 자리는 지뢰가 없다. 일정 간격(MTR_STEP px)마다 점을 남기고 바닥에 희미하게 그린다 */
+/* v346: 지나온 길 — 내가 밟고 지나간 자리는 지뢰가 없다. 일정 간격(MTR_STEP px)마다 점을 남기고 바닥에 희미하게 그린다
+   v347: 같은 팀 동료가 지나간 길도 (푸른 빛으로) 서로 보인다. 동료 위치는 네트워크로 받은 값(tx,ty)을 각자 기록 */
 var MTR_STEP=26,MTR_MAX=3200;
-function stampMineTrail(){
-  var L=R.mtr;if(!L||P.downed)return;
+function mtrPush(L,x,y){
   var lp=L.length?L[L.length-1]:null;
-  if(!lp||dist(P.x,P.y,lp.x,lp.y)>=MTR_STEP){L.push({x:P.x,y:P.y});if(L.length>MTR_MAX)L.splice(0,L.length-MTR_MAX)}
+  if(!lp||dist(x,y,lp.x,lp.y)>=MTR_STEP){L.push({x:x,y:y});if(L.length>MTR_MAX)L.splice(0,L.length-MTR_MAX)}
 }
-function drawMineTrail(vx,vy,vw,vh){
-  var L=R.mtr;if(!L||!L.length)return;
+function stampMineTrail(){
+  if(!R.mtr)return;
+  if(!P.downed)mtrPush(R.mtr,P.x,P.y);
+  if(R.mtrM&&R.mpAll&&window.MPG){
+    var l=MPG.list();
+    for(var i=0;i<l.length;i++){var r=l[i];
+      if(!r||!r.seen||r.dead||r.gone||r.drop||r.dn||!MPG.mateId(r.id))continue;
+      mtrPush(R.mtrM[r.id]||(R.mtrM[r.id]=[]),r.tx,r.ty)}
+  }
+}
+function drawTrailLine(L,vx,vy,vw,vh,lineCol,dotCol){
+  if(!L||!L.length)return;
   var i,p,q=null;
-  ctx.save();
-  ctx.lineCap='round';ctx.lineJoin='round';
-  ctx.strokeStyle='rgba(210,230,190,.10)';ctx.lineWidth=14;ctx.beginPath();
+  ctx.strokeStyle=lineCol;ctx.lineWidth=14;ctx.beginPath();
   for(i=0;i<L.length;i++){p=L[i];
     if(p.x<vx-40||p.x>vx+vw+40||p.y<vy-40||p.y>vy+vh+40){q=null;continue}
     if(q&&dist(p.x,p.y,q.x,q.y)<MTR_STEP*2.2){ctx.lineTo(p.x,p.y)}else ctx.moveTo(p.x,p.y);
     q=p}
   ctx.stroke();
-  ctx.fillStyle='rgba(225,240,205,.16)';
+  ctx.fillStyle=dotCol;
   for(i=0;i<L.length;i++){p=L[i];
     if(p.x<vx-10||p.x>vx+vw+10||p.y<vy-10||p.y>vy+vh+10)continue;
     ctx.beginPath();ctx.arc(p.x,p.y,4,0,TAU);ctx.fill()}
+}
+function drawMineTrail(vx,vy,vw,vh){
+  if(!R.mtr)return;
+  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+  if(R.mtrM)for(var id in R.mtrM)drawTrailLine(R.mtrM[id],vx,vy,vw,vh,'rgba(150,195,255,.10)','rgba(170,210,255,.16)');
+  drawTrailLine(R.mtr,vx,vy,vw,vh,'rgba(210,230,190,.10)','rgba(225,240,205,.16)');
   ctx.restore();
 }
 function updMines(dt){
