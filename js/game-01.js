@@ -640,12 +640,18 @@ function cwClamp(o){
     m:pm,t:t,i:cwNum(o.i,1,pm,1),l:cwNum(o.l,.2,12,2.2,10),x:o.x?1:0,u:o.u?1:0,by:cwTxt(o.by,20)||'게스트'};
 }
 /* 가격: 초당 피해 × 사거리·탄속·정확도·탄창 보정. 최소 ₩400,000 부터 시작하는 아주 비싼 무기 */
-function cwPrice(s){
+var K_CWP=1300; /* 가격 배수: 돌격소총급 ≈ ₩1,200,000 */
+function cwPts(s){
   var dps=calDmg(s.c,3)*(s.d/100)*s.p*(s.r/60)*(s.a?1:.6);
-  var acc=0.7+0.3*Math.max(.2,Math.min(3,.05/(s.s+.01))),rcl=Math.max(.6,1.4-s.k*4);
-  var mg=.8+Math.min(s.m,300)/150,rl=Math.max(.7,1.25-Math.min(s.l,8)/16);
-  var pts=dps*(.5+s.g*12/1200)*(.6+s.v/2000)*acc*mg*rcl*rl*(s.t==='p'?.85:1)*(s.x?1.5:1)*(s.u?1.15:1)*(CAL[s.c].sp?1.3:1);
-  return Math.min(9.5e15,Math.round((400000+pts*700*Math.pow(2,Math.min(pts/2000,60)))/1000)*1000); /* v334: 성능 점수 2000 오를 때마다 가격 2배 (기하급수) — 현금 상한(9e15)을 넘으면 아예 살 수 없다 */
+  var acc=Math.max(.5,Math.min(1.6,Math.sqrt(.05/(s.s+.01)))),rcl=Math.max(.6,Math.min(1.5,1.5-s.k*14));
+  var mg=.5+Math.min(s.m,300)/120,rl=Math.max(.5,1.4-Math.min(s.l,8)/10);
+  return dps*(.5+s.g/100)*(.6+s.v/2000)*acc*mg*rcl*rl*(s.t==='p'?.85:1)*(s.x?1.5:1)*(s.u?1.15:1)*(CAL[s.c].sp?1.3:1);
+}
+/* v336: 가격 = 성능 점수 × 기하급수 (점수 2000 오를 때마다 2배). 반대로 성능을 깎으면(느린 연사·큰 탄퍼짐·작은 탄창 등) 그만큼 싸진다.
+   최저 ₩20,000. 현금 상한(9e15)을 넘으면 아예 살 수 없다 */
+function cwPrice(s){
+  var pts=cwPts(s);
+  return Math.min(9.5e15,Math.max(20000,Math.round(pts*K_CWP*Math.pow(2,Math.min(pts/2000,60))/1000)*1000));
 }
 function cwId(s){var str=JSON.stringify([s.n,s.c,s.p,s.d,s.r,s.a,s.s,s.k,s.v,s.g,s.m,s.t,s.i,s.l,s.x,s.u,s.by]),h=2166136261;for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul?Math.imul(h,16777619):(h*16777619)|0}return 'cw'+(h>>>0).toString(36)}
 function cwDef(s){
