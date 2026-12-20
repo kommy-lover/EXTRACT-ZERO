@@ -575,11 +575,21 @@ function dsOffer(r){
   var price=Math.min(hi,Math.max(lo,Math.round(base*(1-off)/10)*10));
   return {it:it,used:q.used,base:base,price:price,off:Math.round((1-price/base)*100),max:mx};
 }
+/* v342: 같은 종류는 등급·수량이 달라도 한 목록에 한 번만 (배낭 2급과 5급이 같이 나오지 않는다) */
+function dsKind(it){
+  var k=it.k;
+  if(k==='gear')return 'gear:'+it.t;
+  if(k==='weapon')return 'weapon:'+(it.w&&it.w.id);
+  if(k==='melee'||k==='med'||k==='thr'||k==='mat')return k+':'+it.id;
+  if(k==='ammo')return 'ammo:'+it.cal;
+  if(k==='mine')return 'mine:'+it.ty;
+  return k+':'+itemInfo(it).name;
+}
 function dsGen(seed,slot,rr){
   var r=dsRng(dsHash(seed+':'+slot+(rr>0?':r'+rr:''))),out=[],seen={},tries=0;
-  while(out.length<DS_N&&tries++<80){
+  while(out.length<DS_N&&tries++<300){
     var o=dsOffer(r);if(!o)continue;
-    var inf=itemInfo(o.it),key=inf.name+'|'+(o.it.n||1)+'|'+inf.sub;
+    var key=dsKind(o.it);
     if(seen[key])continue;seen[key]=1;out.push(o);
   }
   return out;
