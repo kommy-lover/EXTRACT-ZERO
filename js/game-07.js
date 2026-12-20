@@ -513,7 +513,7 @@ function renderShop(){
    20분마다 바뀌는 유저별 상점. 저장의 dsSeed(유저마다 다른 난수 씨앗) + 20분 칸 번호로 같은 목록을 언제든 다시 만들 수 있어서,
    관리자가 다른 플레이어의 목록도 그대로 계산해서 볼 수 있다. 구매 현황은 SAVE.ds={slot,buys:[..]} 에 저장 (칸이 바뀌면 초기화).
    가격 = 정가(시세 125%)에서 DS_MIN% 이상 깎되, 바로 판매처에 되팔아도(70%) 이득이 나지 않는 선(= 판매가) 아래로는 내리지 않는다. */
-var DS_MIN=5,DS_N=6,DS_PERIOD=20*60*1000;
+var DS_MIN=5,DS_N=10,DS_PERIOD=20*60*1000,DS_REROLL=20000; /* 리롤: 같은 20분 칸 안에서 목록을 다시 뽑는다 (구매 횟수도 새로 시작) */
 /* 방어구·배낭·리그(gear)와 총(weapon)이 주력, 맵 고유 재료(mat)는 낮은 확률 */
 var DS_CATS=[['gear',36],['weapon',34],['melee',4],['ammo',6],['med',5],['thr',4],['mine',3],['mat',8]];
 function dsMul(a,b){return Math.imul?Math.imul(a,b):(((a&0xffff)*b)+((((a>>>16)*b)&0xffff)<<16))|0}
@@ -575,8 +575,8 @@ function dsOffer(r){
   var price=Math.min(hi,Math.max(lo,Math.round(base*(1-off)/10)*10));
   return {it:it,used:q.used,base:base,price:price,off:Math.round((1-price/base)*100),max:mx};
 }
-function dsGen(seed,slot){
-  var r=dsRng(dsHash(seed+':'+slot)),out=[],seen={},tries=0;
+function dsGen(seed,slot,rr){
+  var r=dsRng(dsHash(seed+':'+slot+(rr>0?':r'+rr:''))),out=[],seen={},tries=0;
   while(out.length<DS_N&&tries++<80){
     var o=dsOffer(r);if(!o)continue;
     var inf=itemInfo(o.it),key=inf.name+'|'+(o.it.n||1)+'|'+inf.sub;
@@ -584,6 +584,7 @@ function dsGen(seed,slot){
   }
   return out;
 }
+function dsRr(sv,slot){var d=sv&&sv.ds;return d&&d.slot===slot?(d.rr|0):0}
 function dsBuys(sv,slot){var d=sv&&sv.ds;return d&&d.slot===slot&&Array.isArray(d.buys)?d.buys:[]}
 function dsRowsHtml(offers,buys,live,slot){
   return offers.map(function(o,i){
@@ -593,16 +594,18 @@ function dsRowsHtml(offers,buys,live,slot){
   }).join('');
 }
 function renderDShop(){
-  var seed=dsEnsure(),slot=dsSlot(),offers=dsGen(seed,slot),buys=dsBuys(SAVE,slot);HUB.dsSlot=slot;
+  var seed=dsEnsure(),slot=dsSlot(),rr=dsRr(SAVE,slot),offers=dsGen(seed,slot,rr),buys=dsBuys(SAVE,slot),conf=HUB.confirm==='dsr';HUB.dsSlot=slot;
   return stashWarn()+'<div class="rowbar"><span>보관함 '+SAVE.stash.length+' / '+stashCap()+'</span><span>다음 갱신까지 <b id="dsTimer" style="color:#e8a33a">'+dsClock(dsLeft())+'</b></span></div>'+
     '<div class="hint" style="margin:0 0 8px">20분마다 상품이 바뀌고, 플레이어마다 목록이 다릅니다. 정가(시세 125%)에서 '+DS_MIN+'% 이상 할인되며, 바로 판매처에 되팔아도(70%) 이득이 나지 않는 가격까지만 내려갑니다. 쓰다 만 물품이 섞여 있을 수 있고, 상품마다 구매 횟수가 정해져 있습니다.</div>'+
+    '<div class="rowbar"><span>이번 칸 리롤 '+rr+'회</span><button type="button" class="btn sm'+(conf?' primary':'')+'" data-act="dreroll" data-v="'+slot+'"'+(SAVE.cash<DS_REROLL?' disabled':'')+'>'+(conf?'정말 리롤? ':'목록 리롤 ')+'₩'+fmt(DS_REROLL)+'</button></div>'+
     '<div class="rows list">'+dsRowsHtml(offers,buys,true,slot)+'</div>';
 }
 function doDsBuy(i,slot){
   var cur=dsSlot();
   if(slot!==cur){hubMsg('할인 상점이 갱신되었습니다. 새 상품을 확인하세요','#e8a33a');return}
-  var o=dsGen(dsEnsure(),cur)[i];if(!o)return;
-  if(!SAVE.ds||SAVE.ds.slot!==cur||!Array.isArray(SAVE.ds.buys))SAVE.ds={slot:cur,buys:[]};
+  HUB.confirm='';
+  var o=dsGen(dsEnsure(),cur,dsRr(SAVE,cur))[i];if(!o)return;
+  if(!SAVE.ds||SAVE.ds.slot!==cur||!Array.isArray(SAVE.ds.buys))SAVE.ds={slot:cur,buys:[],rr:0};
   while(SAVE.ds.buys.length<DS_N)SAVE.ds.buys.push(0);
   var got=SAVE.ds.buys[i]|0;
   if(got>=o.max){hubMsg('이 상품은 구매 횟수를 모두 사용했습니다','#e0533f');return}
@@ -612,6 +615,16 @@ function doDsBuy(i,slot){
   SAVE.cash-=o.price;SAVE.ds.buys[i]=got+1;persist();
   hubMsg(itemInfo(o.it).name+' 할인 구매 −₩'+fmt(o.price)+' ('+(got+1)+'/'+o.max+')','#79b665');
 }
+function doDsReroll(slot){
+  var cur=dsSlot();
+  if(slot!==cur){HUB.confirm='';hubMsg('할인 상점이 갱신되었습니다. 새 상품을 확인하세요','#e8a33a');return}
+  if(SAVE.cash<DS_REROLL){HUB.confirm='';hubMsg('잔액이 부족합니다','#e0533f');return}
+  if(HUB.confirm!=='dsr'){HUB.confirm='dsr';return}
+  HUB.confirm='';dsEnsure();
+  var rr=dsRr(SAVE,cur)+1;
+  SAVE.cash-=DS_REROLL;SAVE.ds={slot:cur,buys:[],rr:rr};persist();
+  hubMsg('할인 상점 리롤 −₩'+fmt(DS_REROLL)+' (이번 칸 '+rr+'회)','#79b665');
+}
 /* 관리자: 모든 플레이어의 할인 상점 (보기 전용). rows=[{name,o(저장 객체),ts(저장 시각)}] */
 var DSV=null;
 function dsvHtml(){
@@ -620,9 +633,9 @@ function dsvHtml(){
   DSV.rows.forEach(function(p){
     var o=p.o,seed=o?+o.dsSeed:0,op=p.name===DSV.open?' open':'',box='<details'+op+' style="margin:0 0 8px;border:1px solid #2b342a;padding:6px 8px">';
     if(!(seed>0)){h+=box+'<summary style="cursor:pointer"><b>'+vwEsc(p.name)+'</b> <small style="color:#8d9685">할인 상점 정보 없음</small></summary><div class="hint">이 플레이어는 아직 새 버전으로 접속해 저장하지 않았습니다.</div></details>';return}
-    var offers=dsGen(seed,slot),buys=dsBuys(o,slot),n=0,m=0;
+    var rr=dsRr(o,slot),offers=dsGen(seed,slot,rr),buys=dsBuys(o,slot),n=0,m=0;
     offers.forEach(function(q,i){n+=buys[i]|0;m+=q.max});
-    h+=box+'<summary style="cursor:pointer"><b>'+vwEsc(p.name)+'</b> <small style="color:#8d9685">구매 '+n+' / '+m+(p.ts?' · 저장 '+dsWhen(p.ts):'')+'</small></summary><div class="rows" style="margin-top:6px">'+dsRowsHtml(offers,buys,false,slot)+'</div></details>';
+    h+=box+'<summary style="cursor:pointer"><b>'+vwEsc(p.name)+'</b> <small style="color:#8d9685">구매 '+n+' / '+m+(rr?' · 리롤 '+rr+'회':'')+(p.ts?' · 저장 '+dsWhen(p.ts):'')+'</small></summary><div class="rows" style="margin-top:6px">'+dsRowsHtml(offers,buys,false,slot)+'</div></details>';
   });
   return h;
 }
