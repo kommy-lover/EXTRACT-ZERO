@@ -964,6 +964,7 @@ function defuseMine(m){
     toast('바리케이드 회수 ('+mineLabel(key)+')'+(mkPw(key)<=1?' · 귀환 후 수리 필요':''),'#79b665');sfxTick(900,.1,.08,'triangle');
     if(!$('inv').hidden)renderInv();return}
   m.dead=true;R.dc=0;R.dcM=null;
+  if(!m.own&&!m.rem&&!m.drop&&R.mpAll)mpEv({k:'mr',x:Math.round(m.x),y:Math.round(m.y),df:1}); /* v348: 해체한 맵 지뢰는 동료 화면에서도 사라진다 */
   if(m.rem||m.own)mpEv({k:'mx',x:Math.round(m.x),y:Math.round(m.y)});
   if(m.drop){toast('살포한 소형 지뢰 제거 (회수 불가)','#79b665');sfxTick(700,.08,.08,'triangle');return}
   var own=!!m.own,it=own?mineItem(1,mkey(m)):partItem(ri(DEFUSE_PARTS[0],DEFUSE_PARTS[1])),cn=it.n;
@@ -1187,7 +1188,7 @@ function updMines(dt){
     if(m.arm>0)m.arm-=dt;
     if(!m.own&&!(m.arm>0)&&d<m.r){explodeMine(m,'p');if(state!=='raid')return;continue}
     if(!m.own&&d<near)near=d;
-    if(!m.own&&P.sneak&&d<MINE_REVEAL&&!m.rev){m.rev=true;if(!R.mineSeen){R.mineSeen=true;toast('지뢰 발견! 피하거나 E 를 0.5초 눌러 해체하세요 · 쏘면 터집니다','#e0533f')}}
+    if(!m.own&&P.sneak&&d<MINE_REVEAL&&!m.rev){m.rev=true;if(R.mpAll&&!m.rem)mpEv({k:'mr',x:Math.round(m.x),y:Math.round(m.y)});if(!R.mineSeen){R.mineSeen=true;toast('지뢰 발견! 피하거나 E 를 0.5초 눌러 해체하세요 · 쏘면 터집니다','#e0533f')}}
     if(m.arm>0||m.ty===C4_TY)continue;
     for(j=0;j<scavs.length;j++){var sc=scavs[j];if(sc.dead||Math.abs(sc.x-m.x)>m.r||Math.abs(sc.y-m.y)>m.r)continue;
       if(dist(sc.x,sc.y,m.x,m.y)<m.r){explodeMine(m,'s');break}}

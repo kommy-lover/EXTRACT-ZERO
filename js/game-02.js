@@ -514,6 +514,15 @@ function mpWorld(o){
     if(mt){nm.own=true;nm.rev=true}else{nm.rev=false}
     R.mines.push(nm);return}
   if(o.k==='chip'){shaftChip(+o.x,+o.y,+o.d,+o.r);return}
+  /* v348: 같은 팀 동료가 발견한(또는 해체한) 맵 지뢰를 서로 공유한다 — 동료만 반영, 적 팀의 이벤트는 무시 */
+  if(o.k==='mr'){
+    if(!MPG.mateId(o.id))return;
+    for(var ri2=0;ri2<R.mines.length;ri2++){var rm=R.mines[ri2];
+      if(rm.dead||rm.own||rm.rem||Math.abs(rm.x-o.x)>=4||Math.abs(rm.y-o.y)>=4)continue;
+      if(o.df){rm.dead=true}
+      else if(!rm.rev){rm.rev=true;blasts.push({x:rm.x,y:rm.y,t:0,r:60,ping:true});if(!R.mateMineT||R.clock-R.mateMineT>8){R.mateMineT=R.clock;toast('동료가 지뢰를 발견했습니다 (표시됨)','#7fe6ff')}}
+      break}
+    return}
   if(o.k==='mx'){for(var mi=0;mi<R.mines.length;mi++){var mm=R.mines[mi];if(!mm.dead&&Math.abs(mm.x-o.x)<4&&Math.abs(mm.y-o.y)<4){mm.dead=true;if(o.boom)mineRemote(mm);break}}return}
   if(o.k==='dp'){(o.l||[]).forEach(poolArrive);return}
   if(o.k==='ice'){if(R.lake&&/^\d+,\d+$/.test(o.c))iceBreak(o.c,true);return}
