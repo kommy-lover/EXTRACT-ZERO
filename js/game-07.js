@@ -622,7 +622,9 @@ function doDsReroll(slot){
   if(HUB.confirm!=='dsr'){HUB.confirm='dsr';return}
   HUB.confirm='';dsEnsure();
   var rr=dsRr(SAVE,cur)+1;
-  SAVE.cash-=DS_REROLL;SAVE.ds={slot:cur,buys:[],rr:rr};persist();
+  var pv=SAVE.ds&&SAVE.ds.slot===cur?SAVE.ds:null,hist=((pv&&pv.hist)||[]).slice(); /* hist[j] = j번째 리롤 목록에서의 구매 횟수 (관리자가 지난 리롤까지 볼 수 있게 남긴다) */
+  hist.push(((pv&&pv.buys)||[]).slice());
+  SAVE.cash-=DS_REROLL;SAVE.ds={slot:cur,buys:[],rr:rr,hist:hist};persist();
   hubMsg('할인 상점 리롤 −₩'+fmt(DS_REROLL)+' (이번 칸 '+rr+'회)','#79b665');
 }
 /* 관리자: 모든 플레이어의 할인 상점 (보기 전용). rows=[{name,o(저장 객체),ts(저장 시각)}] */
@@ -633,9 +635,14 @@ function dsvHtml(){
   DSV.rows.forEach(function(p){
     var o=p.o,seed=o?+o.dsSeed:0,op=p.name===DSV.open?' open':'',box='<details'+op+' style="margin:0 0 8px;border:1px solid #2b342a;padding:6px 8px">';
     if(!(seed>0)){h+=box+'<summary style="cursor:pointer"><b>'+vwEsc(p.name)+'</b> <small style="color:#8d9685">할인 상점 정보 없음</small></summary><div class="hint">이 플레이어는 아직 새 버전으로 접속해 저장하지 않았습니다.</div></details>';return}
-    var rr=dsRr(o,slot),offers=dsGen(seed,slot,rr),buys=dsBuys(o,slot),n=0,m=0;
-    offers.forEach(function(q,i){n+=buys[i]|0;m+=q.max});
-    h+=box+'<summary style="cursor:pointer"><b>'+vwEsc(p.name)+'</b> <small style="color:#8d9685">구매 '+n+' / '+m+(rr?' · 리롤 '+rr+'회':'')+(p.ts?' · 저장 '+dsWhen(p.ts):'')+'</small></summary><div class="rows" style="margin-top:6px">'+dsRowsHtml(offers,buys,false,slot)+'</div></details>';
+    var rr=dsRr(o,slot),hist=(o.ds&&o.ds.slot===slot&&Array.isArray(o.ds.hist))?o.ds.hist:[],n=0,m=0,body='';
+    function sum(offers,buys){var a=0,b=0;offers.forEach(function(q,i){a+=buys[i]|0;b+=q.max});n+=a;m+=b;return a+' / '+b}
+    for(var j=0;j<=rr;j++){ /* 이 칸에서 뽑은 모든 목록: 지난 리롤 + 지금 목록 */
+      var of=dsGen(seed,slot,j),bu=j<rr?(Array.isArray(hist[j])?hist[j]:[]):dsBuys(o,slot),cur=j===rr;
+      body+='<details'+(cur?' open':'')+' style="margin:6px 0"><summary style="cursor:pointer;color:'+(cur?'#e4e1d3':'#aab3a2')+'">'+(j===0?'처음 목록':'리롤 '+j+'회째')+(cur?' (지금)':'')+' · 구매 '+sum(of,bu)+'</summary><div class="rows" style="margin-top:4px">'+dsRowsHtml(of,bu,false,slot)+'</div></details>';
+    }
+    body+='<details style="margin:6px 0"><summary style="cursor:pointer;color:#8d9685">다음 리롤 미리 보기 (아직 뽑지 않음)</summary><div class="rows" style="margin-top:4px">'+dsRowsHtml(dsGen(seed,slot,rr+1),[],false,slot)+'</div></details>';
+    h+=box+'<summary style="cursor:pointer"><b>'+vwEsc(p.name)+'</b> <small style="color:#8d9685">구매 '+n+' / '+m+(rr?' · 리롤 '+rr+'회':'')+(p.ts?' · 저장 '+dsWhen(p.ts):'')+'</small></summary>'+body+'</details>';
   });
   return h;
 }
