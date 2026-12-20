@@ -8,7 +8,7 @@ function updateHUD(){
   var otx=!nearest?'':'가장 가까운 탈출 지점 '+nearest.id+' · '+Math.round(nd/12)+'m';
   if(R.map.snow){var bzz=R.bliz;otx+=bzz.on?' · [눈보라 '+Math.ceil(bzz.end-R.clock)+'초]':(bzz.next-R.clock<12?' · [눈보라 임박 '+Math.ceil(bzz.next-R.clock)+'초]':'');if(P.temp!=null)otx+=' · [체온 '+Math.ceil(P.temp)+'%'+(P.wet?' · 물에 빠짐':'')+']'}
   if(R.alarm.t>0)otx+=' · [경보 '+Math.ceil(R.alarm.t)+'초]';
-  if(R.map.mines)otx+=' · [지뢰 지대 '+R.mineZ.length+'곳'+(R.mdef?' · 해체 '+R.mdef:'')+']';
+  if(R.map.mines)otx+=' · [전역 지뢰밭'+(R.mdef?' · 해체 '+R.mdef:'')+']';
   if(P.downed)otx+=' · [쓰러짐 '+Math.ceil(P.downT)+'초 · 동료 구조 대기]';if(R.allies&&R.allies[0]){var A0=R.allies[0];otx+=' · [동료 '+(A0.dead?'사망':A0.down?'쓰러짐 '+Math.ceil(A0.downT)+'초':Math.ceil(A0.hp)+'HP')+']'}if(R.port)otx+=' · [배전함 '+R.port.n+'/'+R.port.brk.length+(R.spot>.05?' · 발각 위험!':'')+']';if(R.bank)otx+=' · [금고 '+(R.bank.open?'개방 · 증원 '+R.bank.wave+'/'+R.bank.maxW+(R.bank.sh>0?' · 셔터 '+Math.ceil(R.bank.sh)+'초':''):'잠김')+']';if(R.lab)otx+=' · [발전기 '+R.lab.n+'/3'+(R.lab.open?' · 격리실 개방':'')+']';
   if(R.prison){var cg=0;scavs.forEach(function(s){if(!s.dead&&s.cage&&s.cage.locked)cg++});otx+=' · [제어실 '+R.prison.n+'/'+R.prison.blocks.length+(cg?' · 갇힌 죄수 '+cg:'')+']'}
   if(R.map.gas){if(P.filtT>0)otx+=' · [정화 '+Math.ceil(P.filtT)+'초]';else if(P.inGas)otx+=' · [독가스 중!]';else if(P.tox>0)otx+=' · [중독 '+Math.ceil(P.tox)+'초]'}

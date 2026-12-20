@@ -860,50 +860,47 @@ function makeBuilding(bx,by,bw,bh,t,vid){
 }
 /* ============ 지뢰밭 폐기지 ============ */
 var MINE_PARTS=['지뢰 뇌관','신관 모듈','폭약 뭉치','압력 센서 기판'],DEFUSE_T=.5,MINE_BLAST=120,blasts=[];
-/* 지대 4곳: 가장 가까운 탈출구 2곳으로 가는 직선 경로 위에 2곳 + 임의 2곳. 스폰·탈출구와는 떨어뜨리고 reserved 로 건물·엄폐물·스캐브 스폰도 비킨다 */
+/* v344: 지뢰는 구역 없이 맵 전체에 깔린다(R.mineZ 는 비어 있음). 실제 배치는 buildMines */
 function setupMines(){
   R.mineZ=[];R.barr=[];R.gb=false;R.mines=[];R.mdef=0;R.dc=0;R.dcM=null;R.dm=null;R.mw=0;blasts=[];
-  var sp=spawns[R.spIdx],ex=extracts.slice().sort(function(a,b){return dist(a.x,a.y,sp.x,sp.y)-dist(b.x,b.y,sp.x,sp.y)}),i,tr;
-  function okZone(x,y,r){
-    if(dist(x,y,sp.x,sp.y)<r+290)return false;
-    for(var k=0;k<extracts.length;k++)if(dist(x,y,extracts[k].x,extracts[k].y)<r+240)return false;
-    for(k=0;k<R.mineZ.length;k++){var z=R.mineZ[k];if(dist(x,y,z.x,z.y)<z.r+r+90)return false}
-    return true;
-  }
-  function addZ(x,y,r){
-    var z={x:x,y:y,r:r,ph:rnd(0,6),signs:[]},ns=Math.round(r/26);
-    for(var q=0;q<ns;q++){var a=q/ns*TAU,sx=x+Math.cos(a)*(r+10),sy=y+Math.sin(a)*(r+10);if(sx>70&&sx<W-70&&sy>70&&sy<H-70)z.signs.push({x:sx,y:sy})}
-    R.mineZ.push(z);reserved.push({x:x,y:y,r:r+30});
-  }
-  for(i=0;i<2&&i<ex.length;i++)for(tr=0;tr<80;tr++){
-    /* 경로가 맵 가장자리를 따라가도 구역이 덮도록 중심을 안쪽으로 당긴다(원이 일부 맵 밖으로 나가도 지뢰는 맵 안에만 깐다) */
-    var t=rnd(.38,.62),r=ri(250,330),e=ex[i],x=clamp(sp.x+(e.x-sp.x)*t+rnd(-90,90),230+r*.45,W-230-r*.45),y=clamp(sp.y+(e.y-sp.y)*t+rnd(-90,90),230+r*.45,H-230-r*.45);
-    if(okZone(x,y,r)){addZ(x,y,r);break}
-  }
-  for(tr=0;R.mineZ.length<4&&tr<600;tr++){var r2=ri(240,320),x2=rnd(r2+150,W-r2-150),y2=rnd(r2+150,H-r2-150);if(okZone(x2,y2,r2))addZ(x2,y2,r2)}
 }
 function inMine(x,y,m){if(!R.mineZ)return false;for(var i=0;i<R.mineZ.length;i++){var z=R.mineZ[i];if(dist(x,y,z.x,z.y)<z.r+m)return true}return false}
-/* 지대마다 상급 상자 3개(한 단계 상향)를 먼저 놓고, 상자 주변 50px 은 비운 채 지뢰 18~22개를 최소 68px 간격으로 깐다 */
+/* v344: 맵 전체 지뢰밭. 상급 상자(한 단계 상향) MINE_CHEST_N 개를 곳곳에 놓고 그 둘레에 지뢰를 먼저 깐 뒤, 나머지는 맵 전체에 흩뿌려 총 MINE_ALL_N 개를 맞춘다.
+   스폰·탈출구 근처, 건물 안팎 가장자리, 문 앞, 상자 곁(46px)은 비운다. 지뢰끼리는 최소 MINE_GAP 간격 */
+var MINE_ALL_N=240,MINE_CHEST_N=8,MINE_GAP=90;
 function buildMines(){
-  R.mineZ.forEach(function(z){
-    var chests=[],q,a;
-    for(q=0;q<3;q++)for(a=0;a<40;a++){
-      var an=rnd(0,TAU),dd=rnd(z.r*.12,z.r*.62),x=z.x+Math.cos(an)*dd,y=z.y+Math.sin(an)*dd;
-      if(x<150||x>W-150||y<150||y>H-150||!pointFree(x,y,26)||chests.some(function(c){return dist(c.x,c.y,x,y)<110}))continue;
-      addContainer(x,y,wpick(R.mode.out));var cc=conts[conts.length-1];rebuildBoost(cc);chests.push(cc);break;
-    }
-    var want=ri(18,22),made=0,tr2=0;
-    while(made<want&&tr2++<900){
-      var an2=rnd(0,TAU),d2=Math.sqrt(Math.random())*z.r*.96,mx=z.x+Math.cos(an2)*d2,my=z.y+Math.sin(an2)*d2;
-      if(mx<130||mx>W-130||my<130||my>H-130||!pointFree(mx,my,22))continue;
-      if(chests.some(function(c){return dist(c.x,c.y,mx,my)<50}))continue;
-      if(R.mines.some(function(m){return dist(m.x,m.y,mx,my)<68}))continue;
-      R.mines.push({x:mx,y:my,r:22,rev:false,dead:false,fuse:-1,ph:rnd(0,6)});made++;
-    }
-  });
+  var sp=spawns[R.spIdx],chests=[],q,a,tr;
+  function farOK(x,y){
+    if(dist(x,y,sp.x,sp.y)<300)return false;
+    for(var k=0;k<extracts.length;k++)if(dist(x,y,extracts[k].x,extracts[k].y)<220)return false;
+    return true;
+  }
+  function bldOK(x,y){
+    return !blds.some(function(b){return (x>b.x-30&&x<b.x+b.w+30&&y>b.y-30&&y<b.y+b.h+30)||b.doors.some(function(d){return dist(d.cx,d.cy,x,y)<60})});
+  }
+  function mineOK(x,y,gap){
+    if(x<130||x>W-130||y<130||y>H-130||!pointFree(x,y,22)||!farOK(x,y)||!bldOK(x,y))return false;
+    if(conts.some(function(c){return dist(c.x,c.y,x,y)<46}))return false;
+    return !R.mines.some(function(m){return dist(m.x,m.y,x,y)<gap});
+  }
+  for(q=0;q<MINE_CHEST_N;q++)for(tr=0;tr<120;tr++){
+    var x=rnd(220,W-220),y=rnd(220,H-220);
+    if(!pointFree(x,y,26)||!farOK(x,y)||!bldOK(x,y)||chests.some(function(c){return dist(c.x,c.y,x,y)<420}))continue;
+    addContainer(x,y,wpick(R.mode.out));var cc=conts[conts.length-1];rebuildBoost(cc);chests.push(cc);
+    var ring=ri(4,6),a0=rnd(0,TAU);
+    for(a=0;a<ring;a++){var an=a0+a/ring*TAU+rnd(-.3,.3),rd=rnd(70,120),mx=x+Math.cos(an)*rd,my=y+Math.sin(an)*rd;
+      if(mineOK(mx,my,68)&&dist(mx,my,x,y)>=50)R.mines.push({x:mx,y:my,r:22,rev:false,dead:false,fuse:-1,ph:rnd(0,6)})}
+    break;
+  }
+  for(tr=0;R.mines.length<MINE_ALL_N&&tr<9000;tr++){
+    var px=rnd(130,W-130),py=rnd(130,H-130);
+    if(!mineOK(px,py,MINE_GAP))continue;
+    R.mines.push({x:px,y:py,r:22,rev:false,dead:false,fuse:-1,ph:rnd(0,6)});
+  }
 }
 function nearMine(rad){var b=null,bd=rad;for(var i=0;i<R.mines.length;i++){var m=R.mines[i];if(m.dead||!m.rev)continue;var d=dist(P.x,P.y,m.x,m.y);if(d<bd){bd=d;b=m}}return b}
-function bulletMine(sx,sy,ux,uy,th){for(var i=0;i<R.mines.length;i++){var m=R.mines[i];if(m.dead||!m.rev)continue;if(rayCircle(sx,sy,ux,uy,m.x,m.y,12,th)<th)return m}return null}
+/* v344: 탐지되지 않은(숨은) 지뢰도 총알이 지나가면 터진다 */
+function bulletMine(sx,sy,ux,uy,th){for(var i=0;i<R.mines.length;i++){var m=R.mines[i];if(m.dead)continue;if(rayCircle(sx,sy,ux,uy,m.x,m.y,12,th)<th)return m}return null}
 /* 폭발: 반경 120, 중심 85 피해(플레이어, 방어구 무시) / 150(스캐브) → 가장자리로 갈수록 감소. 근처 지뢰는 연쇄 폭발, 소리는 1700 까지 */
 /* v78: 40mm 유탄 폭발 — 반경 GL_R · 중심 피해 dmg(탄 등급 반영) · 거리에 따라 감소 · 벽 철거 · 근처 지뢰 유폭 · 나도 피해(60%) */
 var GL_R=60; /* v142: 42 → 60 (약 1.4배) */
