@@ -513,7 +513,7 @@ function renderShop(){
    20분마다 바뀌는 유저별 상점. 저장의 dsSeed(유저마다 다른 난수 씨앗) + 20분 칸 번호로 같은 목록을 언제든 다시 만들 수 있어서,
    관리자가 다른 플레이어의 목록도 그대로 계산해서 볼 수 있다. 구매 현황은 SAVE.ds={slot,buys:[..]} 에 저장 (칸이 바뀌면 초기화).
    가격 = 정가(시세 125%)에서 DS_MIN% 이상 깎되, 바로 판매처에 되팔아도(70%) 이득이 나지 않는 선(= 판매가) 아래로는 내리지 않는다. */
-var DS_MIN=5,DS_N=10,DS_PERIOD=20*60*1000,DS_REROLL=20000; /* 리롤: 같은 20분 칸 안에서 목록을 다시 뽑는다 (구매 횟수도 새로 시작) */
+var DS_MIN=5,DS_N=10,DS_BUY_CAP=3,DS_PERIOD=20*60*1000,DS_REROLL=20000; /* 리롤: 같은 20분 칸 안에서 목록을 다시 뽑는다 (구매 횟수도 새로 시작) */
 /* 방어구·배낭·리그(gear)와 총(weapon)이 주력, 맵 고유 재료(mat)는 낮은 확률 */
 var DS_CATS=[['gear',36],['weapon',34],['melee',4],['ammo',6],['med',5],['thr',4],['mine',3],['mat',8]];
 function dsMul(a,b){return Math.imul?Math.imul(a,b):(((a&0xffff)*b)+((((a>>>16)*b)&0xffff)<<16))|0}
@@ -585,19 +585,21 @@ function dsGen(seed,slot,rr){
   return out;
 }
 function dsRr(sv,slot){var d=sv&&sv.ds;return d&&d.slot===slot?(d.rr|0):0}
+/* v328: 목록(리롤 회차)마다 상품 전체를 합쳐 최대 DS_BUY_CAP 번만 살 수 있다 */
+function dsBought(buys){var n=0;for(var i=0;i<buys.length;i++)n+=buys[i]|0;return n}
 function dsBuys(sv,slot){var d=sv&&sv.ds;return d&&d.slot===slot&&Array.isArray(d.buys)?d.buys:[]}
 function dsRowsHtml(offers,buys,live,slot){
   return offers.map(function(o,i){
-    var it=o.it,inf=itemInfo(it),rar=itemRar(it),got=buys[i]|0,left=Math.max(0,o.max-got),b='';
-    if(live)b='<button type="button" class="btn sm primary" data-act="dbuy" data-k="'+i+'" data-v="'+slot+'"'+(left<=0||SAVE.cash<o.price?' disabled':'')+'>'+(left<=0?'품절':'구매 ₩'+fmt(o.price))+'</button>';
+    var it=o.it,inf=itemInfo(it),rar=itemRar(it),got=buys[i]|0,left=Math.max(0,o.max-got),capHit=live&&dsBought(buys)>=DS_BUY_CAP,b='';
+    if(live)b='<button type="button" class="btn sm primary" data-act="dbuy" data-k="'+i+'" data-v="'+slot+'"'+(left<=0||capHit||SAVE.cash<o.price?' disabled':'')+'>'+(left<=0?'품절':capHit?'이번 목록 구매 끝':'구매 ₩'+fmt(o.price))+'</button>';
     return '<div class="sr" style="--rc:'+RC[rar]+'"><span class="t">'+inf.ico+'</span><span class="n">'+inf.name+(it.n>1?' ×'+it.n:'')+'<small>'+rarTxt(it,rar)+' · '+(inf.det||inf.sub)+(o.used?' · <b style="color:#e8a33a">쓰다 만 물품</b>':'')+'</small><small><s style="opacity:.6">₩'+fmt(o.base)+'</s> → <b style="color:#79b665">₩'+fmt(o.price)+' (−'+o.off+'%)</b> · '+(live?'남은 구매 '+left:'구매 '+got)+' / '+o.max+'</small></span>'+(b?'<span class="btns">'+b+'</span>':'')+'</div>';
   }).join('');
 }
 function renderDShop(){
   var seed=dsEnsure(),slot=dsSlot(),rr=dsRr(SAVE,slot),offers=dsGen(seed,slot,rr),buys=dsBuys(SAVE,slot),conf=HUB.confirm==='dsr';HUB.dsSlot=slot;
   return stashWarn()+'<div class="rowbar"><span>보관함 '+SAVE.stash.length+' / '+stashCap()+'</span><span>다음 갱신까지 <b id="dsTimer" style="color:#e8a33a">'+dsClock(dsLeft())+'</b></span></div>'+
-    '<div class="hint" style="margin:0 0 8px">20분마다 상품이 바뀌고, 플레이어마다 목록이 다릅니다. 정가(시세 125%)에서 '+DS_MIN+'% 이상 할인되며, 바로 판매처에 되팔아도(70%) 이득이 나지 않는 가격까지만 내려갑니다. 쓰다 만 물품이 섞여 있을 수 있고, 상품마다 구매 횟수가 정해져 있습니다.</div>'+
-    '<div class="rowbar"><span>이번 칸 리롤 '+rr+'회</span><button type="button" class="btn sm'+(conf?' primary':'')+'" data-act="dreroll" data-v="'+slot+'"'+(SAVE.cash<DS_REROLL?' disabled':'')+'>'+(conf?'정말 리롤? ':'목록 리롤 ')+'₩'+fmt(DS_REROLL)+'</button></div>'+
+    '<div class="hint" style="margin:0 0 8px">20분마다 상품이 바뀌고, 플레이어마다 목록이 다릅니다. 정가(시세 125%)에서 '+DS_MIN+'% 이상 할인되며, 바로 판매처에 되팔아도(70%) 이득이 나지 않는 가격까지만 내려갑니다. 쓰다 만 물품이 섞여 있을 수 있고, 상품마다 구매 횟수가 정해져 있고, 한 목록(리롤 회차)에서 전체 '+DS_BUY_CAP+'번까지만 살 수 있습니다.</div>'+
+    '<div class="rowbar"><span>이번 칸 리롤 '+rr+'회 · 이번 목록 구매 <b>'+dsBought(buys)+' / '+DS_BUY_CAP+'</b></span><button type="button" class="btn sm'+(conf?' primary':'')+'" data-act="dreroll" data-v="'+slot+'"'+(SAVE.cash<DS_REROLL?' disabled':'')+'>'+(conf?'정말 리롤? ':'목록 리롤 ')+'₩'+fmt(DS_REROLL)+'</button></div>'+
     '<div class="rows list">'+dsRowsHtml(offers,buys,true,slot)+'</div>';
 }
 function doDsBuy(i,slot){
@@ -608,6 +610,7 @@ function doDsBuy(i,slot){
   if(!SAVE.ds||SAVE.ds.slot!==cur||!Array.isArray(SAVE.ds.buys))SAVE.ds={slot:cur,buys:[],rr:0};
   while(SAVE.ds.buys.length<DS_N)SAVE.ds.buys.push(0);
   var got=SAVE.ds.buys[i]|0;
+  if(dsBought(SAVE.ds.buys)>=DS_BUY_CAP){hubMsg('이 목록에서는 '+DS_BUY_CAP+'번까지만 살 수 있습니다 (리롤하면 새 목록)','#e0533f');return}
   if(got>=o.max){hubMsg('이 상품은 구매 횟수를 모두 사용했습니다','#e0533f');return}
   if(SAVE.cash<o.price){hubMsg('잔액이 부족합니다','#e0533f');return}
   var c=JSON.parse(JSON.stringify(o.it));
