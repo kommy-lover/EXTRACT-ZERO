@@ -1137,6 +1137,9 @@ function vwOpen(name,o,sz){
 }
 /* ===== v332: 공방 — 커스텀 무기 제작 ===== */
 var CWF=null;
+/* v340: 관리자(admin) 계정은 공방 제작이 무료. 아이템 가치는 그대로, 현금만 내지 않는다 */
+function cwAdm(){try{return !!(window.xzIsAdm&&window.xzIsAdm())}catch(e){return false}}
+function cwPay(price){return cwAdm()?0:price}
 function cwBy(){var n='';try{n=(window.xzMyId&&window.xzMyId())||''}catch(e){}return cwTxt(n,20)||'게스트'}
 function cwInit(){if(!CWF)CWF=cwClamp({n:'내 총',c:'c556',p:1,d:100,r:600,a:1,s:.03,k:.006,v:1100,g:90,m:30,t:'m',i:1,l:2.2,x:0,u:0})}
 function cwF(k,lab,min,max,step,hint){return '<label class="cwl"><span>'+lab+'</span><input type="number" inputmode="decimal" data-cwf="'+k+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+CWF[k]+'">'+(hint?'<small>'+hint+'</small>':'')+'</label>'}
@@ -1144,9 +1147,9 @@ function cwSel(k,lab,opts,hint){return '<label class="cwl"><span>'+lab+'</span><
 function cwPrevHtml(){
   var sp=cwClamp(CWF);sp.by=cwBy();var d=cwDef(sp),price=d.val,cal=CAL[sp.c];
   var dm3=Math.round(calDmg(sp.c,3)*d.mul),dm6=Math.round(calDmg(sp.c,6)*d.mul);
-  var can=SAVE.cash>=price,room=SAVE.stash.length<stashCap();
+  var pay=cwPay(price),can=SAVE.cash>=pay,room=SAVE.stash.length<stashCap();
   return '<div class="sr" style="--rc:'+RC[6]+'"><span class="t">총</span><span class="n">'+vwEsc(sp.n)+'<small>6급 · '+cal.name+(cal.note?' ('+cal.note+'탄)':'')+' · 피해 '+dm3+'~'+dm6+(sp.p>1?' ×'+sp.p+'발':'')+(cwDbl(sp)?' · 쏠 때 탄창 2발 소모':'')+' (3~6급 탄) · '+Math.round(sp.r)+'RPM · '+(sp.a?'자동':'단발')+'</small><small>탄창 '+sp.m+'발 · '+(sp.t==='p'?'펌프식 · 한 번에 '+sp.i+'발 · 발당 '+sp.l+'초':'탄창식 · 장전 '+sp.l+'초')+' · 탄속 '+sp.v+' · 사거리 '+sp.g+'m · 탄퍼짐 '+sp.s+' · 반동 '+sp.k+(sp.x?' · 보조무기':'')+(sp.u?' · 소음기':'')+' · 제작: '+vwEsc(sp.by)+'</small></span></div>'+
-    '<div class="rowbar"><span>제작 비용 <b style="color:'+(can?'#79b665':'#e0533f')+'">₩'+fmt(price)+'</b> <small style="color:#8d9685">(보유 ₩'+fmt(SAVE.cash)+')</small></span><button type="button" class="btn sm primary" data-cwa="make"'+(can&&room?'':' disabled')+'>'+(!room?'보관함 가득':can?'제작':'현금 부족')+'</button></div>';
+    '<div class="rowbar"><span>제작 비용 <b style="color:'+(can?'#79b665':'#e0533f')+'">'+(pay?'₩'+fmt(price):'₩0 (관리자 무료)')+'</b> <small style="color:#8d9685">(보유 ₩'+fmt(SAVE.cash)+')</small></span><button type="button" class="btn sm primary" data-cwa="make"'+(can&&room?'':' disabled')+'>'+(!room?'보관함 가득':can?'제작':'현금 부족')+'</button></div>';
 }
 /* v338: 펠릿이 2발 이상(산탄)이면 탄종은 12게이지 계열만 고를 수 있다 */
 function cwCalOpts(){var sh=+CWF.p>2;return cwCals().filter(function(c){return !sh||/^g12/.test(c)}).map(function(c){return [c,CAL[c].name+(CAL[c].note?' ('+CAL[c].note+')':'')]})}
@@ -1192,9 +1195,9 @@ function cmF(k,lab,min,max,step,hint){return '<label class="cwl"><span>'+lab+'</
 function cmSel(k,lab,opts,hint){return '<label class="cwl"><span>'+lab+'</span><select data-cwm="'+k+'">'+opts.map(function(o){return '<option value="'+o[0]+'"'+(String(CWM[k])===String(o[0])?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>'+(hint?'<small>'+hint+'</small>':'')+'</label>'}
 function cwMPrevHtml(){
   var sp=cwMelClamp(CWM);sp.by=cwBy();var d=cwMelDef(sp),price=d.val;
-  var can=SAVE.cash>=price,room=SAVE.stash.length<stashCap();
+  var pay=cwPay(price),can=SAVE.cash>=pay,room=SAVE.stash.length<stashCap();
   return '<div class="sr" style="--rc:'+RC[6]+'"><span class="t">근접</span><span class="n">'+vwEsc(sp.n)+'<small>6급 · '+meleeBrief(d)+'</small><small>'+vwEsc(d.desc)+'</small></span></div>'+
-    '<div class="rowbar"><span>제작 비용 <b style="color:'+(can?'#79b665':'#e0533f')+'">₩'+fmt(price)+'</b> <small style="color:#8d9685">(보유 ₩'+fmt(SAVE.cash)+')</small></span><button type="button" class="btn sm primary" data-cwa="make"'+(can&&room?'':' disabled')+'>'+(!room?'보관함 가득':can?'제작':'현금 부족')+'</button></div>';
+    '<div class="rowbar"><span>제작 비용 <b style="color:'+(can?'#79b665':'#e0533f')+'">'+(pay?'₩'+fmt(price):'₩0 (관리자 무료)')+'</b> <small style="color:#8d9685">(보유 ₩'+fmt(SAVE.cash)+')</small></span><button type="button" class="btn sm primary" data-cwa="make"'+(can&&room?'':' disabled')+'>'+(!room?'보관함 가득':can?'제작':'현금 부족')+'</button></div>';
 }
 function cwMelForm(){
   cwMInit();SAVE.cwHist=Array.isArray(SAVE.cwHist)?SAVE.cwHist:[];
@@ -1246,7 +1249,7 @@ function cwCopy(text,btn){
   try{navigator.clipboard.writeText(text).then(ok,fb)}catch(e){fb()}
 }
 function cwMake(){
-  cwInit();var sp=cwClamp(CWF);sp.by=cwBy();var price=cwPrice(sp);
+  cwInit();var sp=cwClamp(CWF);sp.by=cwBy();var price=cwPay(cwPrice(sp));
   if(SAVE.cash<price){hubMsg('현금이 부족합니다 (필요 ₩'+fmt(price)+')','#e0533f');return}
   if(SAVE.stash.length>=stashCap()){hubMsg('보관함이 가득 찼습니다','#e0533f');return}
   var w={id:cwId(sp),cw:sp,mag:{n:0,cls:3},sel:3},it={k:'weapon',w:w,r:6,n:1};
@@ -1265,10 +1268,10 @@ function cwLoadText(t){
   renderHub();hubMsg('불러왔습니다 · '+sp.n,'#79b665');
 }
 function cwMelMake(){
-  cwMInit();var sp=cwMelClamp(CWM);sp.by=cwBy();var price=cwMelPrice(sp);
+  cwMInit();var sp=cwMelClamp(CWM);sp.by=cwBy();var real=cwMelPrice(sp),price=cwPay(real);
   if(SAVE.cash<price){hubMsg('현금이 부족합니다 (필요 ₩'+fmt(price)+')','#e0533f');return}
   if(SAVE.stash.length>=stashCap()){hubMsg('보관함이 가득 찼습니다','#e0533f');return}
-  var it={k:'melee',id:cwMelId(sp),n:1,r:6,v:price,cw:sp};
+  var it={k:'melee',id:cwMelId(sp),n:1,r:6,v:real,cw:sp};
   cwMelReg(it);
   if(!stashAdd(it)){hubMsg('보관함이 가득 찼습니다','#e0533f');return}
   SAVE.cash-=price;
