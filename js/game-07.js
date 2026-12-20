@@ -509,6 +509,146 @@ function renderShop(){
   }).join('')+'</div>';
   return h;
 }
+/* ============ v322: 할인 상점 ============
+   20분마다 바뀌는 유저별 상점. 저장의 dsSeed(유저마다 다른 난수 씨앗) + 20분 칸 번호로 같은 목록을 언제든 다시 만들 수 있어서,
+   관리자가 다른 플레이어의 목록도 그대로 계산해서 볼 수 있다. 구매 현황은 SAVE.ds={slot,buys:[..]} 에 저장 (칸이 바뀌면 초기화).
+   가격 = 정가(시세 125%)에서 DS_MIN% 이상 깎되, 바로 판매처에 되팔아도(70%) 이득이 나지 않는 선(= 판매가) 아래로는 내리지 않는다. */
+var DS_MIN=5,DS_N=6,DS_PERIOD=20*60*1000;
+var DS_CATS=[['gear',18],['weapon',24],['melee',6],['ammo',16],['med',14],['thr',12],['mat',4],['mine',6]];
+function dsMul(a,b){return Math.imul?Math.imul(a,b):(((a&0xffff)*b)+((((a>>>16)*b)&0xffff)<<16))|0}
+function dsHash(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=dsMul(h,16777619)}return h>>>0}
+function dsRng(seed){var a=seed>>>0;return function(){a=(a+0x6D2B79F5)>>>0;var t=dsMul(a^(a>>>15),a|1);t^=t+dsMul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
+function dsSlot(t){return Math.floor((t==null?Date.now():t)/DS_PERIOD)}
+function dsLeft(){return DS_PERIOD-(Date.now()%DS_PERIOD)}
+function dsClock(ms){var s=Math.max(0,Math.ceil(ms/1000)),m=Math.floor(s/60);s%=60;return m+':'+(s<10?'0':'')+s}
+function dsWhen(ts){var d=new Date(ts);return (d.getMonth()+1)+'/'+d.getDate()+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
+function dsPick(r,a){return a[Math.floor(r()*a.length)]}
+/* 내 씨앗 — 없으면 만들어 곧바로 저장한다 (새로고침으로 목록을 다시 뽑지 못하게) */
+function dsEnsure(){
+  if(!(SAVE.dsSeed>0)){if(window.__noPersist)return 1;SAVE.dsSeed=1+Math.floor(Math.random()*2147483646);persist()}
+  return SAVE.dsSeed;
+}
+/* 완전 무작위 물품 1개 + 쓰다 만 상태(내구도 닳은 방어구, 탄창이 덜 찬 총, 덜 남은 탄약, 손상된 바리케이드) */
+function dsRoll(r){
+  var tot=0,x,i,cat='gear',used=false,it=null,id;
+  DS_CATS.forEach(function(c){tot+=c[1]});x=r()*tot;
+  for(i=0;i<DS_CATS.length;i++){x-=DS_CATS[i][1];if(x<0){cat=DS_CATS[i][0];break}}
+  if(cat==='gear'){
+    var t=dsPick(r,['helmet','armor','pack','rig']),c=1+Math.floor(r()*6),g=mkGear(t,c);
+    if(g.max&&r()<.45){
+      used=true;g.dur=Math.max(1,Math.round(g.max*(.2+r()*.65)));
+      if(r()<.35){g.max=Math.max(gearMinMax(t,c),Math.round(g.max*(.75+r()*.2)));g.dur=Math.min(g.dur,g.max)}
+    }
+    it=gearItem(t,g);
+  }else if(cat==='weapon'){
+    id=dsPick(r,Object.keys(WEAP));var wd=WEAP[id];
+    it={k:'weapon',w:newW(id,1+Math.floor(r()*6)),r:wd.rar,n:1};
+    if(!wd.free&&r()<.5){used=true;it.w.mag.n=Math.floor(r()*wd.mag)}
+  }else if(cat==='melee'){
+    it=meleeItem(dsPick(r,Object.keys(MELEE)));
+  }else if(cat==='ammo'){
+    id=dsPick(r,Object.keys(CAL));var ac=1+Math.floor(r()*6);if(isGL(id))ac=glC(ac);
+    var bn=ammoBundle(id)*(1+Math.floor(r()*3));
+    if(r()<.35){used=true;bn=Math.max(1,Math.round(bn*(.3+r()*.5)))}
+    it={k:'ammo',cal:id,c:ac,n:bn};
+  }else if(cat==='med'){
+    id=dsPick(r,MEDNAMES);it={k:'med',id:id,n:1+Math.floor(r()*Math.min(3,MEDS[id].stack))};
+  }else if(cat==='thr'){
+    it=thrItem(dsPick(r,Object.keys(THR)),1+Math.floor(r()*3));
+  }else if(cat==='mat'){
+    it=matItem(dsPick(r,Object.keys(MATS)),1+Math.floor(r()*4));
+  }else{
+    var ty=Math.floor(r()*(BARR_TY+1)),pw;
+    if(ty===BARR_TY){pw=2+Math.floor(r()*9);used=pw<10}else pw=1+Math.floor(r()*MINE_PW_MAX);
+    it=mineItem(1+Math.floor(r()*2),pw+100*ty);
+  }
+  return {it:it,used:used};
+}
+function dsOffer(r){
+  var q=dsRoll(r),it=q.it,v=itemValue(it),base=shopPrice(it);
+  var fl=Math.round(v*SELL);if((it.n||1)>1)fl=Math.max(fl,unitSell(it)*it.n); /* 바로 되팔 때 받는 돈 (낱개로 팔아도 이 값을 넘지 못함) */
+  var lo=Math.ceil(fl/10)*10,hi=Math.floor(base*(1-DS_MIN/100)/10)*10;
+  var roll=r(),stk=it.k==='ammo'||it.k==='med'||it.k==='thr'||it.k==='mat',mx=1+Math.floor(r()*(stk?3:2));
+  if(!(v>0)||!(hi>=lo))return null;
+  var maxOff=1-lo/base,off=DS_MIN/100+roll*Math.max(0,maxOff-DS_MIN/100);
+  var price=Math.min(hi,Math.max(lo,Math.round(base*(1-off)/10)*10));
+  return {it:it,used:q.used,base:base,price:price,off:Math.round((1-price/base)*100),max:mx};
+}
+function dsGen(seed,slot){
+  var r=dsRng(dsHash(seed+':'+slot)),out=[],seen={},tries=0;
+  while(out.length<DS_N&&tries++<80){
+    var o=dsOffer(r);if(!o)continue;
+    var inf=itemInfo(o.it),key=inf.name+'|'+(o.it.n||1)+'|'+inf.sub;
+    if(seen[key])continue;seen[key]=1;out.push(o);
+  }
+  return out;
+}
+function dsBuys(sv,slot){var d=sv&&sv.ds;return d&&d.slot===slot&&Array.isArray(d.buys)?d.buys:[]}
+function dsRowsHtml(offers,buys,live,slot){
+  return offers.map(function(o,i){
+    var it=o.it,inf=itemInfo(it),rar=itemRar(it),got=buys[i]|0,left=Math.max(0,o.max-got),b='';
+    if(live)b='<button type="button" class="btn sm primary" data-act="dbuy" data-k="'+i+'" data-v="'+slot+'"'+(left<=0||SAVE.cash<o.price?' disabled':'')+'>'+(left<=0?'품절':'구매 ₩'+fmt(o.price))+'</button>';
+    return '<div class="sr" style="--rc:'+RC[rar]+'"><span class="t">'+inf.ico+'</span><span class="n">'+inf.name+(it.n>1?' ×'+it.n:'')+'<small>'+rarTxt(it,rar)+' · '+(inf.det||inf.sub)+(o.used?' · <b style="color:#e8a33a">쓰다 만 물품</b>':'')+'</small><small><s style="opacity:.6">₩'+fmt(o.base)+'</s> → <b style="color:#79b665">₩'+fmt(o.price)+' (−'+o.off+'%)</b> · '+(live?'남은 구매 '+left:'구매 '+got)+' / '+o.max+'</small></span>'+(b?'<span class="btns">'+b+'</span>':'')+'</div>';
+  }).join('');
+}
+function renderDShop(){
+  var seed=dsEnsure(),slot=dsSlot(),offers=dsGen(seed,slot),buys=dsBuys(SAVE,slot);HUB.dsSlot=slot;
+  return stashWarn()+'<div class="rowbar"><span>보관함 '+SAVE.stash.length+' / '+stashCap()+'</span><span>다음 갱신까지 <b id="dsTimer" style="color:#e8a33a">'+dsClock(dsLeft())+'</b></span></div>'+
+    '<div class="hint" style="margin:0 0 8px">20분마다 상품이 바뀌고, 플레이어마다 목록이 다릅니다. 정가(시세 125%)에서 '+DS_MIN+'% 이상 할인되며, 바로 판매처에 되팔아도(70%) 이득이 나지 않는 가격까지만 내려갑니다. 쓰다 만 물품이 섞여 있을 수 있고, 상품마다 구매 횟수가 정해져 있습니다.</div>'+
+    '<div class="rows list">'+dsRowsHtml(offers,buys,true,slot)+'</div>';
+}
+function doDsBuy(i,slot){
+  var cur=dsSlot();
+  if(slot!==cur){hubMsg('할인 상점이 갱신되었습니다. 새 상품을 확인하세요','#e8a33a');return}
+  var o=dsGen(dsEnsure(),cur)[i];if(!o)return;
+  if(!SAVE.ds||SAVE.ds.slot!==cur||!Array.isArray(SAVE.ds.buys))SAVE.ds={slot:cur,buys:[]};
+  while(SAVE.ds.buys.length<DS_N)SAVE.ds.buys.push(0);
+  var got=SAVE.ds.buys[i]|0;
+  if(got>=o.max){hubMsg('이 상품은 구매 횟수를 모두 사용했습니다','#e0533f');return}
+  if(SAVE.cash<o.price){hubMsg('잔액이 부족합니다','#e0533f');return}
+  var c=JSON.parse(JSON.stringify(o.it));
+  if(!stashAdd(c)){hubMsg('보관함이 가득 찼습니다. 판매처에서 물품을 판매하세요','#e0533f');return}
+  SAVE.cash-=o.price;SAVE.ds.buys[i]=got+1;persist();
+  hubMsg(itemInfo(o.it).name+' 할인 구매 −₩'+fmt(o.price)+' ('+(got+1)+'/'+o.max+')','#79b665');
+}
+/* 관리자: 모든 플레이어의 할인 상점 (보기 전용). rows=[{name,o(저장 객체),ts(저장 시각)}] */
+var DSV=null;
+function dsvHtml(){
+  var slot=DSV.slot,h='<div class="vwhd"><b>할인 상점</b> <small>보기 전용</small><span class="cash">다음 갱신 <b data-dst>'+dsClock(dsLeft())+'</b></span><button type="button" class="btn sm" data-vwx="1">닫기</button></div>'+
+    '<div class="hint" style="margin:0 0 8px">플레이어마다 다른 상품이 20분마다 바뀝니다. 구매 횟수는 그 플레이어의 저장이 서버에 올라온 시점 기준입니다.</div>';
+  DSV.rows.forEach(function(p){
+    var o=p.o,seed=o?+o.dsSeed:0,op=p.name===DSV.open?' open':'',box='<details'+op+' style="margin:0 0 8px;border:1px solid #2b342a;padding:6px 8px">';
+    if(!(seed>0)){h+=box+'<summary style="cursor:pointer"><b>'+vwEsc(p.name)+'</b> <small style="color:#8d9685">할인 상점 정보 없음</small></summary><div class="hint">이 플레이어는 아직 새 버전으로 접속해 저장하지 않았습니다.</div></details>';return}
+    var offers=dsGen(seed,slot),buys=dsBuys(o,slot),n=0,m=0;
+    offers.forEach(function(q,i){n+=buys[i]|0;m+=q.max});
+    h+=box+'<summary style="cursor:pointer"><b>'+vwEsc(p.name)+'</b> <small style="color:#8d9685">구매 '+n+' / '+m+(p.ts?' · 저장 '+dsWhen(p.ts):'')+'</small></summary><div class="rows" style="margin-top:6px">'+dsRowsHtml(offers,buys,false,slot)+'</div></details>';
+  });
+  return h;
+}
+function dsvRender(){if(!DSV)return;DSV.slot=dsSlot();DSV.el.innerHTML='<div class="vwbody">'+dsvHtml()+'</div>'}
+function dsvOpen(rows,openName){
+  if(state!=='menu'){toast('메인 화면에서만 볼 수 있습니다','#e8a33a');return}
+  var el=$('dsv');
+  if(!el){
+    el=document.createElement('div');el.id='dsv';el.className='vwr';el.hidden=true;document.body.appendChild(el);
+    el.addEventListener('click',function(e){var t=e.target.closest('button');if(t&&t.dataset.vwx){DSV=null;el.hidden=true}});
+    document.addEventListener('keydown',function(e){if(DSV&&e.code==='Escape'){DSV=null;el.hidden=true;e.stopPropagation()}},true);
+  }
+  DSV={rows:rows||[],open:openName||'',slot:dsSlot(),el:el};el.hidden=false;el.scrollTop=0;dsvRender();
+}
+/* 1초마다: 남은 시간 표시, 20분 칸이 바뀌면 화면 갱신 */
+setInterval(function(){
+  try{
+    if(DSV&&DSV.el&&!DSV.el.hidden){
+      if(DSV.slot!==dsSlot())dsvRender();
+      else{var tt=DSV.el.querySelector('[data-dst]');if(tt)tt.textContent=dsClock(dsLeft())}
+    }
+    if(state==='menu'&&HUB.tab==='dshop'){
+      var te=$('dsTimer');if(!te)return;
+      if(HUB.dsSlot!==dsSlot())renderHub();else te.textContent=dsClock(dsLeft());
+    }
+  }catch(e){}
+},1000);
 function doCraft(cnt){
   var pw=HUB.cpw||MINE_PW_BASE,need=pw*cnt,have=stashPartCount();
   if(have<need){hubMsg('부품이 부족합니다 (필요 '+need+' · 보유 '+have+')','#e0533f');return}
@@ -759,6 +899,7 @@ function gOk(it){
 window.XZG={
   stash:function(){var o=[];SAVE.stash.forEach(function(it){if(!GOK[it.k])return;var inf=itemInfo(it);o.push({uid:it.uid,name:inf.name,sub:String(inf.sub||'').slice(0,46),k:it.k,n:it.n||1,r:itemRar(it)})});return o},
   viewStash:function(name,o,sz){vwOpen(name,o,sz)},
+  viewShops:function(rows,openName){dsvOpen(rows,openName)},
   tile:function(it){try{return itemTile(it,0,'data-adi')}catch(e){return ''}},
   describe:function(it){try{var inf=itemInfo(it);return inf.name+((it.n||1)>1?' ×'+it.n:'')}catch(e){return '알 수 없는 아이템'}},
   take:function(uid,qty){
@@ -933,11 +1074,11 @@ function vwOpen(name,o,sz){
   VW={name:name,save:sv,ld:vwBuildLD(sv.ld),f:'all',el:el,sz:sz||null,note:''};el.hidden=false;el.scrollTop=0;vwRender();
 }
 function renderHub(sig){try{capCash()}catch(e){}
-  normSave();relief();
-  var tabs=[['stash','보관함 · 출격 준비'],['shop','상점'],['sell','판매처'],['repair','수리소'],['craft','제작소']];
+  normSave();relief();try{dsEnsure()}catch(e){}
+  var tabs=[['stash','보관함 · 출격 준비'],['shop','상점'],['dshop','할인 상점'],['sell','판매처'],['repair','수리소'],['craft','제작소']];
   $('tabs').innerHTML=tabs.map(function(t){return '<button type="button" class="tab" role="tab" data-act="tab" data-v="'+t[0]+'" aria-selected="'+(HUB.tab===t[0])+'">'+t[1]+'</button>'}).join('')+'<span class="cash">₩'+fmt(SAVE.cash)+'</span>';
   var old=$('hubBody').querySelector('.list'),st=old?old.scrollTop:0;
-  $('hubBody').innerHTML=HUB.tab==='shop'?renderShop():HUB.tab==='sell'?renderSell():HUB.tab==='repair'?renderRepair():HUB.tab==='craft'?renderCraft():renderStash();
+  $('hubBody').innerHTML=HUB.tab==='shop'?renderShop():HUB.tab==='dshop'?renderDShop():HUB.tab==='sell'?renderSell():HUB.tab==='repair'?renderRepair():HUB.tab==='craft'?renderCraft():renderStash();
   var nl=$('hubBody').querySelector('.list');if(nl&&old)nl.scrollTop=st;
   $('stats').innerHTML='<span>출격 <b>'+SAVE.raids+'</b></span><span>탈출 <b>'+SAVE.ext+'</b></span><span>사망·실종 <b>'+SAVE.dead+'</b></span><span>최고 수익 <b>₩'+fmt(SAVE.best)+'</b></span>';
   qsSync();

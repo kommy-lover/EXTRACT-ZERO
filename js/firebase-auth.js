@@ -562,9 +562,16 @@ function adRankHtml(){
 }
 function adPlDraw(){
   var box=$('adPl');if(!box||!AD.pl)return;
-  box.innerHTML=adRankHtml()+AD.pl.map(function(r,i){return '<div class="li"><span><b>'+esc(r.name)+'</b><br><span style="color:#aab3a2;font-size:12px">'+(r.has?('₩'+fmt(r.cash)+' · 보관함 '+r.sn+'/'+r.cap+'칸 · 출격 '+r.raids+'회 · 탈출 '+r.ext+'회<br>'+when(r.ts)):'저장 없음')+(r.bk?'<br>백업 '+when(r.bk.at):'')+'</span></span>'+(r.has?'<button data-vs="'+i+'">보관함</button><button data-dt="'+i+'">'+(AD.dt===r.uid?'닫기':'상세')+'</button>':'')+(r.uid===S.user.uid?'':'<button class="dng" data-rs="'+i+'">초기화</button>'+(r.bk?'<button data-rt="'+i+'">되돌리기</button>':''))+'</div>'+(AD.dt===r.uid?adDetail(r):'')}).join('')||'<div class="note">플레이어가 없습니다.</div>';
+  box.innerHTML=adRankHtml()+'<div class="row" style="margin:8px 0"><button id="adDsAll">모든 플레이어 할인 상점 보기</button></div>'+AD.pl.map(function(r,i){return '<div class="li"><span><b>'+esc(r.name)+'</b><br><span style="color:#aab3a2;font-size:12px">'+(r.has?('₩'+fmt(r.cash)+' · 보관함 '+r.sn+'/'+r.cap+'칸 · 출격 '+r.raids+'회 · 탈출 '+r.ext+'회<br>'+when(r.ts)):'저장 없음')+(r.bk?'<br>백업 '+when(r.bk.at):'')+'</span></span>'+(r.has?'<button data-vs="'+i+'">보관함</button><button data-ds="'+i+'">할인상점</button><button data-dt="'+i+'">'+(AD.dt===r.uid?'닫기':'상세')+'</button>':'')+(r.uid===S.user.uid?'':'<button class="dng" data-rs="'+i+'">초기화</button>'+(r.bk?'<button data-rt="'+i+'">되돌리기</button>':''))+'</div>'+(AD.dt===r.uid?adDetail(r):'')}).join('')||'<div class="note">플레이어가 없습니다.</div>';
   Array.prototype.forEach.call(box.querySelectorAll('[data-rs]'),function(e){e.onclick=function(){if(this.getAttribute('data-c')){adReset(AD.pl[+this.getAttribute('data-rs')])}else{this.setAttribute('data-c','1');this.textContent='정말 초기화?'}}});
   Array.prototype.forEach.call(box.querySelectorAll('[data-vs]'),function(e){e.onclick=function(){var r=AD.pl[+this.getAttribute('data-vs')];closeMod();try{XZG.viewStash(r.name,r.o,r.uid===S.user.uid?null:function(amt,picks){return adSeize(r,amt,picks)})}catch(x){msg('보관함을 열 수 없습니다')}}});
+  /* v322: 관리자 — 할인 상점 열람. 누른 플레이어를 펼쳐서 보여 주고, 나머지 플레이어도 아래에서 펼쳐 볼 수 있다 */
+  function adShops(openName){
+    var rows=(AD.pl||[]).filter(function(x){return x.has&&x.o}).map(function(x){return {name:x.name,o:x.o,ts:x.ts}});
+    closeMod();try{XZG.viewShops(rows,openName)}catch(x){msg('할인 상점을 열 수 없습니다')}
+  }
+  Array.prototype.forEach.call(box.querySelectorAll('[data-ds]'),function(e){e.onclick=function(){adShops(AD.pl[+this.getAttribute('data-ds')].name)}});
+  var dsAll=$('adDsAll');if(dsAll)dsAll.onclick=function(){adShops('')};
   Array.prototype.forEach.call(box.querySelectorAll('[data-dt]'),function(e){e.onclick=function(){var r=AD.pl[+this.getAttribute('data-dt')];AD.dt=AD.dt===r.uid?null:r.uid;adPlDraw()}});
   var cp=$('adRankCopy');if(cp)cp.onclick=function(){var t=adRankText(adRankRows()),b=this;try{navigator.clipboard.writeText(t).then(function(){b.textContent='복사됨'},function(){b.textContent='복사 실패'})}catch(e){b.textContent='복사 실패'}};
   Array.prototype.forEach.call(box.querySelectorAll('[data-rt]'),function(e){e.onclick=function(){if(this.getAttribute('data-c')){adRestore(AD.pl[+this.getAttribute('data-rt')])}else{this.setAttribute('data-c','1');this.textContent='정말 되돌리기?'}}})
