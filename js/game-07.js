@@ -513,7 +513,7 @@ function renderShop(){
    20분마다 바뀌는 유저별 상점. 저장의 dsSeed(유저마다 다른 난수 씨앗) + 20분 칸 번호로 같은 목록을 언제든 다시 만들 수 있어서,
    관리자가 다른 플레이어의 목록도 그대로 계산해서 볼 수 있다. 구매 현황은 SAVE.ds={slot,buys:[..]} 에 저장 (칸이 바뀌면 초기화).
    가격 = 정가(시세 125%)에서 DS_MIN% 이상 깎되, 바로 판매처에 되팔아도(70%) 이득이 나지 않는 선(= 판매가) 아래로는 내리지 않는다. */
-var DS_MIN=5,DS_N=10,DS_BUY_CAP=3,DS_PERIOD=20*60*1000,DS_REROLL=20000; /* 리롤: 같은 20분 칸 안에서 목록을 다시 뽑는다 (구매 횟수도 새로 시작) */
+var DS_JACKPOT=.03,DS_JACKPOT_OFF=.9,DS_MIN=5,DS_N=10,DS_BUY_CAP=3,DS_PERIOD=20*60*1000,DS_REROLL=20000; /* 리롤: 같은 20분 칸 안에서 목록을 다시 뽑는다 (구매 횟수도 새로 시작) */
 /* 방어구·배낭·리그(gear)와 총(weapon)이 주력, 맵 고유 재료(mat)는 낮은 확률 */
 var DS_CATS=[['gear',36],['weapon',34],['melee',4],['ammo',6],['med',5],['thr',4],['mine',3],['mat',8]];
 function dsMul(a,b){return Math.imul?Math.imul(a,b):(((a&0xffff)*b)+((((a>>>16)*b)&0xffff)<<16))|0}
@@ -569,11 +569,12 @@ function dsOffer(r){
   var q=dsRoll(r),it=q.it,v=itemValue(it),base=shopPrice(it);
   var fl=Math.round(v*SELL);if((it.n||1)>1)fl=Math.max(fl,unitSell(it)*it.n); /* 바로 되팔 때 받는 돈 (낱개로 팔아도 이 값을 넘지 못함) */
   var lo=Math.ceil(fl/10)*10,hi=Math.floor(base*(1-DS_MIN/100)/10)*10;
-  var roll=r(),stk=it.k==='ammo'||it.k==='med'||it.k==='thr'||it.k==='mat',mx=1+Math.floor(r()*(stk?3:2));
+  var roll=r(),stk=it.k==='ammo'||it.k==='med'||it.k==='thr'||it.k==='mat',mx=1+Math.floor(r()*(stk?3:2)),jp=r()<DS_JACKPOT; /* v343: 3% 확률 특가 */
   if(!(v>0)||!(hi>=lo))return null;
   var maxOff=1-lo/base,off=DS_MIN/100+roll*Math.max(0,maxOff-DS_MIN/100);
   var price=Math.min(hi,Math.max(lo,Math.round(base*(1-off)/10)*10));
-  return {it:it,used:q.used,base:base,price:price,off:Math.round((1-price/base)*100),max:mx};
+  if(jp)price=Math.max(10,Math.round(base*(1-DS_JACKPOT_OFF)/10)*10); /* 특가는 되팔기 하한선도 무시하고 정가의 90% 할인 */
+  return {it:it,used:q.used,base:base,price:price,off:Math.round((1-price/base)*100),max:mx,jp:jp};
 }
 /* v342: 같은 종류는 등급·수량이 달라도 한 목록에 한 번만 (배낭 2급과 5급이 같이 나오지 않는다) */
 function dsKind(it){
@@ -602,13 +603,13 @@ function dsRowsHtml(offers,buys,live,slot){
   return offers.map(function(o,i){
     var it=o.it,inf=itemInfo(it),rar=itemRar(it),got=buys[i]|0,left=Math.max(0,o.max-got),capHit=live&&dsBought(buys)>=DS_BUY_CAP,b='';
     if(live)b='<button type="button" class="btn sm primary" data-act="dbuy" data-k="'+i+'" data-v="'+slot+'"'+(left<=0||capHit||SAVE.cash<o.price?' disabled':'')+'>'+(left<=0?'품절':capHit?'이번 목록 구매 끝':'구매 ₩'+fmt(o.price))+'</button>';
-    return '<div class="sr" style="--rc:'+RC[rar]+'"><span class="t">'+inf.ico+'</span><span class="n">'+inf.name+(it.n>1?' ×'+it.n:'')+'<small>'+rarTxt(it,rar)+' · '+(inf.det||inf.sub)+(o.used?' · <b style="color:#e8a33a">쓰다 만 물품</b>':'')+'</small><small><s style="opacity:.6">₩'+fmt(o.base)+'</s> → <b style="color:#79b665">₩'+fmt(o.price)+' (−'+o.off+'%)</b> · '+(live?'남은 구매 '+left:'구매 '+got)+' / '+o.max+'</small></span>'+(b?'<span class="btns">'+b+'</span>':'')+'</div>';
+    return '<div class="sr" style="--rc:'+RC[rar]+'"><span class="t">'+inf.ico+'</span><span class="n">'+inf.name+(it.n>1?' ×'+it.n:'')+'<small>'+rarTxt(it,rar)+' · '+(inf.det||inf.sub)+(o.jp?' · <b style="color:#ff7a59">🔥 특가</b>':'')+(o.used?' · <b style="color:#e8a33a">쓰다 만 물품</b>':'')+'</small><small><s style="opacity:.6">₩'+fmt(o.base)+'</s> → <b style="color:#79b665">₩'+fmt(o.price)+' (−'+o.off+'%)</b> · '+(live?'남은 구매 '+left:'구매 '+got)+' / '+o.max+'</small></span>'+(b?'<span class="btns">'+b+'</span>':'')+'</div>';
   }).join('');
 }
 function renderDShop(){
   var seed=dsEnsure(),slot=dsSlot(),rr=dsRr(SAVE,slot),offers=dsGen(seed,slot,rr),buys=dsBuys(SAVE,slot),conf=HUB.confirm==='dsr';HUB.dsSlot=slot;
   return stashWarn()+'<div class="rowbar"><span>보관함 '+SAVE.stash.length+' / '+stashCap()+'</span><span>다음 갱신까지 <b id="dsTimer" style="color:#e8a33a">'+dsClock(dsLeft())+'</b></span></div>'+
-    '<div class="hint" style="margin:0 0 8px">20분마다 상품이 바뀌고, 플레이어마다 목록이 다릅니다. 정가(시세 125%)에서 '+DS_MIN+'% 이상 할인되며, 바로 판매처에 되팔아도(70%) 이득이 나지 않는 가격까지만 내려갑니다. 쓰다 만 물품이 섞여 있을 수 있고, 상품마다 구매 횟수가 정해져 있고, 한 목록(리롤 회차)에서 전체 '+DS_BUY_CAP+'번까지만 살 수 있습니다.</div>'+
+    '<div class="hint" style="margin:0 0 8px">20분마다 상품이 바뀌고, 플레이어마다 목록이 다릅니다. 정가(시세 125%)에서 '+DS_MIN+'% 이상 할인되며, 바로 판매처에 되팔아도(70%) 이득이 나지 않는 가격까지만 내려갑니다. 3% 확률로 정가의 90%가 할인되는 특가 상품이 섞여 있고(되팔기 하한선 무시), 쓰다 만 물품이 섞여 있을 수 있고, 상품마다 구매 횟수가 정해져 있고, 한 목록(리롤 회차)에서 전체 '+DS_BUY_CAP+'번까지만 살 수 있습니다.</div>'+
     '<div class="rowbar"><span>이번 칸 리롤 '+rr+'회 · 이번 목록 구매 <b>'+dsBought(buys)+' / '+DS_BUY_CAP+'</b></span><button type="button" class="btn sm'+(conf?' primary':'')+'" data-act="dreroll" data-v="'+slot+'"'+(SAVE.cash<DS_REROLL?' disabled':'')+'>'+(conf?'정말 리롤? ':'목록 리롤 ')+'₩'+fmt(DS_REROLL)+'</button></div>'+
     '<div class="rows list">'+dsRowsHtml(offers,buys,true,slot)+'</div>';
 }
