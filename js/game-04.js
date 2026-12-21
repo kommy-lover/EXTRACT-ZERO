@@ -382,15 +382,17 @@ function buildPortLights(){
       if(!pointFree(lx,ly,34)||nearReserved({x:lx-10,y:ly-10,w:20,h:20},0)||inAnyBld(lx,ly))continue;
       if(PT.lights.some(function(l){return dist(l.x,l.y,lx,ly)<900}))continue;
       if(dist(lx,ly,sp.x,sp.y)<LIGHT_RANGE+200)continue; /* 시작 지점은 빛이 닿지 않는 안전지대 */
-      PT.lights.push({x:lx,y:ly,a:rnd(0,TAU),w:(Math.random()<.5?-1:1)*rnd(.45,.7),z:z,on:true,poly:null});made++;
+      PT.lights.push({x:lx,y:ly,a:rnd(0,TAU),w:(Math.random()<.5?-1:1)*rnd(.45,.7),z:z,g:made>>1,on:true,poly:null});made++; /* g: 이 서치라이트를 끄는 배전함 번호 (2대에 1개) */
     }
-    /* 배전함: 구역 안 후보 중 아직 연결 안 된 보안실과 가장 가까운 곳 */
+    /* 배전함: 서치라이트 2대마다 1개. 구역 안 후보 중 아직 연결 안 된 보안실과 가장 가까운 곳 */
+    for(var gi=0;gi<Math.max(1,made+1>>1);gi++){
     var best=null,bd=1e9;
     for(tr=0;tr<800;tr++){
       var bx=rnd(zx0+200,zx0+zw-200),by=rnd(zy0+200,zy0+zh-200);
       if(!pointFree(bx,by,26)||nearReserved({x:bx-12,y:by-12,w:24,h:24},0)||inVault(bx,by,30))continue;
       if(dist(bx,by,sp.x,sp.y)<650*MF)continue;
       if(conts.some(function(c){return dist(c.x,c.y,bx,by)<50}))continue;
+      if(PT.brk.some(function(q){return dist(q.x,q.y,bx,by)<450}))continue;
       var vv=null,vd=1e9;
       vaults.forEach(function(v){if(taken[v.vault])return;var d=dist(bx,by,v.x+v.w/2,v.y+v.h/2);if(d<vd){vd=d;vv=v}});
       var sc=vv?vd:5000;
@@ -398,8 +400,9 @@ function buildPortLights(){
     }
     if(best){
       if(best.v)taken[best.v.vault]=true;
-      var o={brk:true,gen:true,z:z,vid:best.v?best.v.vault:null,name:'배전함 '+PORT_ZN[z],x:best.x,y:best.y,w:28,h:34,items:[],tier:0,on:false};
+      var o={brk:true,gen:true,z:z,vid:best.v?best.v.vault:null,g:gi,name:'배전함 '+PORT_ZN[z]+(made>2?' '+(gi+1):''),x:best.x,y:best.y,w:28,h:34,items:[],tier:0,on:false};
       conts.push(o);PT.brk.push(o);reserved.push({x:best.x,y:best.y,r:70});
+    }
     }
   }
 }
@@ -446,7 +449,7 @@ function updPort(dt){
 function useBreaker(c,remote){
   if(c.on)return;
   var PT=R.port,off=0;c.on=true;PT.n++;
-  PT.lights.forEach(function(l){if(l.z===c.z&&l.on){l.on=false;l.poly=null;off++}});
+  PT.lights.forEach(function(l){if(l.z===c.z&&l.g===c.g&&l.on){l.on=false;l.poly=null;off++}});
   toast((remote?'다른 플레이어가 ':'')+c.name+' 해킹 완료 ('+PT.n+'/'+PT.brk.length+') · '+PORT_ZN[c.z]+' 구역 서치라이트 '+off+'대 정지','#4fd1c5');
   if(!remote){alertScavs(c.x,c.y,500);mpEv({k:'brk',i:PT.brk.indexOf(c)})}
   if(c.vid&&!remote){
