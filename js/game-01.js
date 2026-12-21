@@ -548,10 +548,10 @@ function starterKit(){
   persist();
 }
 if(!Array.isArray(SAVE.stash))starterKit();
-/* v351: 환생 — 첫 환생 ₩1억, 한 번 할 때마다 ₩5천만씩 더 든다. 효과는 10회까지 쌓인다. 출격 중 능력치 보너스는 멀티에는 적용하지 않는다 */
+/* v351: 환생 — 첫 환생 ₩5천만, 한 번 할 때마다 ₩1천만씩 더 든다. 효과는 10회까지 쌓인다. 출격 중 능력치 보너스는 멀티에는 적용하지 않는다 */
 function rebN(){return Math.max(0,Math.floor(+SAVE.reb)||0)}
 function rebE(){return Math.min(rebN(),10)}
-function rebCost(){return 1e8+5e7*rebN()}
+function rebCost(){return 5e7+1e7*rebN()}
 function rebBonus(){return 5*rebE()}                 /* 최대 체력·스태미너 */
 function rebSell(){return Math.min(.95,.7+.03*rebE())} /* 판매처 매입 비율 (기본 70%) */
 function rebWear(){return .10*(1-.05*rebE())}        /* 수리할 때 최대 내구도 감소율 */

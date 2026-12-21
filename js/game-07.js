@@ -1327,7 +1327,7 @@ function rebRows(n){
 }
 function renderReb(){
   var n=rebN(),cost=rebCost(),can=SAVE.cash>=cost,e=Math.min(n,10),h='<div class="pane"><h4>환생<small>'+n+'회 환생 · 효과는 10회까지 쌓임</small></h4>';
-  h+='<div class="hint" style="margin:0 0 8px">현금 ₩'+fmt(cost)+'을 내면 현금·보관함·출격 준비를 처음 상태(시작 장비 + 시작 자금)로 되돌리고 영구 보너스를 얻습니다. 다음 환생은 ₩5천만 더 비쌉니다. 출격·탈출 기록, 공방 제작 기록, 설정은 유지됩니다. <b>최대 체력·스태미너 보너스는 멀티플레이에는 적용되지 않습니다.</b></div>';
+  h+='<div class="hint" style="margin:0 0 8px">현금 ₩'+fmt(cost)+'을 내면 현금·보관함·출격 준비를 처음 상태(시작 장비 + 시작 자금)로 되돌리고 영구 보너스를 얻습니다. 다음 환생은 ₩1천만 더 비쌉니다. 출격·탈출 기록, 공방 제작 기록, 설정은 유지됩니다. <b>최대 체력·스태미너 보너스는 멀티플레이에는 적용되지 않습니다.</b></div>';
   h+='<div class="rows">'+rebRows(n).map(function(r,i){var nx=rebRows(n+1)[i];return '<div class="sr"><span>'+r[0]+'</span><span><b>'+r[1]+'</b>'+(n<10&&nx[1]!==r[1]?' <small style="color:#79b665">→ '+nx[1]+'</small>':'')+'</span></div>'}).join('')+'</div>';
   h+='<div class="rowbar"><span>필요 ₩'+fmt(cost)+' · 보유 ₩'+fmt(SAVE.cash)+'</span><button type="button" class="btn sm primary" data-reb="go"'+(can?'':' disabled')+'>'+(HUB.rebC?'정말 환생 (되돌릴 수 없음)':'환생하기')+'</button></div></div>';
   return h;
