@@ -609,7 +609,7 @@ function dsRowsHtml(offers,buys,live,slot){
 function renderDShop(){
   var seed=dsEnsure(),slot=dsSlot(),rr=dsRr(SAVE,slot),offers=dsGen(seed,slot,rr),buys=dsBuys(SAVE,slot),conf=HUB.confirm==='dsr';HUB.dsSlot=slot;
   return stashWarn()+'<div class="rowbar"><span>보관함 '+SAVE.stash.length+' / '+stashCap()+'</span><span>다음 갱신까지 <b id="dsTimer" style="color:#e8a33a">'+dsClock(dsLeft())+'</b></span></div>'+
-    '<div class="hint" style="margin:0 0 8px">20분마다 상품이 바뀌고, 플레이어마다 목록이 다릅니다. 정가(시세 125%)에서 '+DS_MIN+'% 이상 할인되며, 바로 판매처에 되팔아도(70%) 이득이 나지 않는 가격까지만 내려갑니다. 3% 확률로 정가의 90%가 할인되는 특가 상품이 섞여 있고(되팔기 하한선 무시), 쓰다 만 물품이 섞여 있을 수 있고, 상품마다 구매 횟수가 정해져 있고, 한 목록(리롤 회차)에서 전체 '+DS_BUY_CAP+'번까지만 살 수 있습니다.</div>'+
+    '<div class="hint" style="margin:0 0 8px">20분마다 상품이 바뀌고, 플레이어마다 목록이 다릅니다. 정가(시세 125%)에서 '+DS_MIN+'% 이상 할인되며, 바로 판매처에 되팔아도(70%) 이득이 나지 않는 가격까지만 내려갑니다. 3% 확률로 정가의 90%가 할인되는 특가 상품이 섞여 있고(되팔기 하한선 무시), 쓰다 만 물품이 섞여 있을 수 있고, 상품마다 구매 횟수(재고)가 정해져 있어 품절될 때까지 살 수 있습니다.</div>'+
     '<div class="rowbar"><span>이번 칸 리롤 '+rr+'회 · 이번 목록 구매 <b>'+dsBought(buys)+'</b>번</span><button type="button" class="btn sm'+(conf?' primary':'')+'" data-act="dreroll" data-v="'+slot+'"'+(SAVE.cash<DS_REROLL?' disabled':'')+'>'+(conf?'정말 리롤? ':'목록 리롤 ')+'₩'+fmt(DS_REROLL)+'</button></div>'+
     '<div class="rows list">'+dsRowsHtml(offers,buys,true,slot)+'</div>';
 }
