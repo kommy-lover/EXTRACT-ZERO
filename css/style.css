@@ -491,3 +491,31 @@ body.tm .drawer .hint{font-size:10px}
 .cwl input,.cwl select{padding:7px 10px;background:#141913;color:#d8dfcf;border:1px solid #2b342a;border-radius:6px;font:inherit;font-size:14px;box-sizing:border-box;width:100%}
 .cwl small{color:#6f776a;font-size:11px}
 .cwta{width:100%;box-sizing:border-box;background:#141913;color:#d8dfcf;border:1px solid #2b342a;border-radius:6px;padding:8px 10px;font:12px/1.5 var(--f-mono,monospace);resize:vertical}
+/* v362 카지노 도박 화면 */
+.cas{position:fixed;inset:0;z-index:9000;background:#07040b;display:flex;flex-direction:column;overflow:auto;color:#eee;font-family:var(--f-body,sans-serif);transition:box-shadow .3s}
+.cas.win{box-shadow:inset 0 0 90px 24px rgba(255,214,90,.55);animation:casPulse .3s infinite alternate}
+.cas.allin{box-shadow:inset 0 0 70px 14px rgba(224,40,40,.5);animation:casPulse .5s infinite alternate}
+@keyframes casPulse{from{filter:brightness(1)}to{filter:brightness(1.18)}}
+.casBar{display:flex;align-items:center;gap:12px;padding:8px 12px;background:#150d1c;border-bottom:1px solid #3a2a48;flex-wrap:wrap}
+.casBar b{font-size:15px;color:#f0c040}.casBar span{font:700 12px var(--f-mono,monospace);color:#cbb;}
+#casChips{margin-left:auto;color:#79e08a!important;font-size:14px!important}
+.casMain{display:flex;flex-wrap:wrap;gap:10px;padding:10px;justify-content:center;align-items:flex-start}
+#casCv{flex:1 1 380px;max-width:640px;width:100%;height:auto;aspect-ratio:8/5;background:#000;border:2px solid #5a3a68;border-radius:6px;touch-action:none}
+#casCtl{flex:1 1 300px;max-width:620px;min-width:260px}
+.cgRow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 8px}
+.cgLb{font:700 12px var(--f-mono,monospace);color:#bba;min-width:44px}
+.cgb{font:700 13px var(--f-body,sans-serif);padding:8px 10px;background:#241830;color:#eee;border:1px solid #4a3a5a;border-radius:3px;cursor:pointer}
+.cgb.on{background:#f0c040;color:#1a1020;border-color:#ffe27a}
+.cgb.allin{border-color:#e0533f;color:#ff9a8a}.cgb.allin.on{background:#e0533f;color:#fff}
+.cgb:disabled,.cgBig:disabled,.rc:disabled{opacity:.4;cursor:not-allowed}
+.cgBig{flex:1 1 120px;font:900 17px var(--f-body,sans-serif);padding:14px 10px;background:#2c5a34;color:#fff;border:2px solid #79e08a;border-radius:4px;cursor:pointer}
+.cgBig.spin{background:linear-gradient(#e03c3c,#a01818);border-color:#ffb0a0;font-size:20px;letter-spacing:.06em}
+.cgBig.dbl{background:#6a3a8a;border-color:#d8a8ff}.cgBig.red{background:#b0232b;border-color:#ff8a8a}.cgBig.blk{background:#222;border-color:#aaa}
+.cgMsg{margin:0 0 10px;padding:10px;background:#1a1222;border:1px solid #4a3a5a;font-size:14px;line-height:1.5}.cgMsg b{color:#f0c040}
+.cgPay{margin-top:8px;font-size:12px;line-height:1.55;color:#a99bb8}.cgPay b{color:#f0c040}
+.rlT{margin:0 0 8px}.rlG{display:grid;grid-template-columns:1.1fr repeat(12,1fr) 1.2fr;gap:2px}
+.rlG .rz{grid-row:1/4}.rlO,.rlO6{display:grid;gap:2px;margin-top:2px}.rlO{grid-template-columns:repeat(3,1fr)}.rlO6{grid-template-columns:repeat(6,1fr)}
+.rc{position:relative;font:700 11px var(--f-mono,monospace);padding:9px 0;border:1px solid #caa24a;color:#fff;cursor:pointer;border-radius:2px}
+.rc.rd{background:#a8222a}.rc.bk{background:#141414}.rc.gr{background:#1d6b3c}
+.rc .chip{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);min-width:22px;height:22px;border-radius:50%;background:#f0c040;color:#1a1020;font:900 9px/22px var(--f-mono,monospace);font-style:normal;text-align:center;border:2px dashed #8a5a10;box-shadow:0 1px 4px #000}
+@media (max-height:520px){.casMain{padding:6px}.cgBig{padding:10px 8px}.rc{padding:6px 0}}

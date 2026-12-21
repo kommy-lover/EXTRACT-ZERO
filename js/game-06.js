@@ -398,6 +398,7 @@ function endRaid(kind){if(R&&R.range&&state==='raid'){if(kind==='quit'||kind==='
   if(kind!=='extract'&&kind!=='quit'&&kind!=='mia'&&admOn('god')){P.hp=P.maxhp;return}
   if(state==='raid'&&(kind==='dead'||kind==='gas'||kind==='mine'||kind==='rad'||kind==='steam'||kind==='crane'||kind==='reactor'||kind==='drum')&&tryAllyRescue(kind))return;
   if(state!=='raid')return;
+  if(window.casReset)casReset();
   if(R.mpAll&&window.MPG)MPG.ended(kind);
   state='result';closeLoot();$('inv').hidden=true;$('hud').hidden=true;
   var secs=Math.round(R.total-R.time),mm=Math.floor(secs/60),ss=secs%60;
