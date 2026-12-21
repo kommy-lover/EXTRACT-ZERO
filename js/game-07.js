@@ -42,7 +42,7 @@ function updateHUD(){
   kr+=kg;
   var krEl=$('hpPend'),krLoss=P.downed?0:Math.min(P.hp,kr),krL=(P.hp-krLoss)/P.maxhp*100,krW=krLoss/P.maxhp*100;
   krEl.style.left=krL+'%';krEl.style.width=krW+'%';
-  $('staFill').style.width=clamp(P.sta/(P.maxsta||100)*100,0,100)+'%';
+  $('staFill').style.width=P.sta+'%';
   var he=P.eq.helmet,ar=P.eq.armor;
   setTxt('gHelm',he?'헬멧 '+ROMAN[he.c]+(P.upHT>0?'→'+ROMAN[he.c+P.upH]+' '+Math.ceil(P.upHT)+'초':'')+' · '+Math.ceil(he.dur):'헬멧 -');
   setTxt('gArmor',ar?'방탄복 '+ROMAN[ar.c]+(P.upAT>0?'→'+ROMAN[ar.c+P.upA]+' '+Math.ceil(P.upAT)+'초':'')+' · '+Math.ceil(ar.dur):'방탄복 -');
@@ -513,8 +513,7 @@ function renderShop(){
    20분마다 바뀌는 유저별 상점. 저장의 dsSeed(유저마다 다른 난수 씨앗) + 20분 칸 번호로 같은 목록을 언제든 다시 만들 수 있어서,
    관리자가 다른 플레이어의 목록도 그대로 계산해서 볼 수 있다. 구매 현황은 SAVE.ds={slot,buys:[..]} 에 저장 (칸이 바뀌면 초기화).
    가격 = 정가(시세 125%)에서 DS_MIN% 이상 깎되, 바로 판매처에 되팔아도(70%) 이득이 나지 않는 선(= 판매가) 아래로는 내리지 않는다. */
-function dsCap(){return DS_BUY_CAP+Math.floor(rebE()/3)} /* 환생 3회마다 +1 */
-var DS_JACKPOT=.03,DS_JACKPOT_OFF=.9,DS_MIN=5,DS_N=10,DS_BUY_CAP=3,DS_PERIOD=20*60*1000,DS_REROLL=20000; /* 리롤: 같은 20분 칸 안에서 목록을 다시 뽑는다 (구매 횟수도 새로 시작) */
+var DS_JACKPOT=.03,DS_JACKPOT_OFF=.9,DS_MIN=5,DS_N=10,DS_PERIOD=20*60*1000,DS_REROLL=20000; /* 리롤: 같은 20분 칸 안에서 목록을 다시 뽑는다 (구매 횟수도 새로 시작) */
 /* 방어구·배낭·리그(gear)와 총(weapon)이 주력, 맵 고유 재료(mat)는 낮은 확률 */
 var DS_CATS=[['gear',36],['weapon',34],['melee',4],['ammo',6],['med',5],['thr',4],['mine',3],['mat',8]];
 function dsMul(a,b){return Math.imul?Math.imul(a,b):(((a&0xffff)*b)+((((a>>>16)*b)&0xffff)<<16))|0}
@@ -597,21 +596,21 @@ function dsGen(seed,slot,rr){
   return out;
 }
 function dsRr(sv,slot){var d=sv&&sv.ds;return d&&d.slot===slot?(d.rr|0):0}
-/* v328: 목록(리롤 회차)마다 상품 전체를 합쳐 최대 dsCap() 번만 살 수 있다 */
+/* v354: 목록당 구매 횟수 제한은 없다 — 품절(상품별 재고)이 될 때까지 계속 살 수 있다 */
 function dsBought(buys){var n=0;for(var i=0;i<buys.length;i++)n+=buys[i]|0;return n}
 function dsBuys(sv,slot){var d=sv&&sv.ds;return d&&d.slot===slot&&Array.isArray(d.buys)?d.buys:[]}
 function dsRowsHtml(offers,buys,live,slot){
   return offers.map(function(o,i){
-    var it=o.it,inf=itemInfo(it),rar=itemRar(it),got=buys[i]|0,left=Math.max(0,o.max-got),capHit=live&&dsBought(buys)>=dsCap(),b='';
-    if(live)b='<button type="button" class="btn sm primary" data-act="dbuy" data-k="'+i+'" data-v="'+slot+'"'+(left<=0||capHit||SAVE.cash<o.price?' disabled':'')+'>'+(left<=0?'품절':capHit?'이번 목록 구매 끝':'구매 ₩'+fmt(o.price))+'</button>';
+    var it=o.it,inf=itemInfo(it),rar=itemRar(it),got=buys[i]|0,left=Math.max(0,o.max-got),b='';
+    if(live)b='<button type="button" class="btn sm primary" data-act="dbuy" data-k="'+i+'" data-v="'+slot+'"'+(left<=0||SAVE.cash<o.price?' disabled':'')+'>'+(left<=0?'품절':'구매 ₩'+fmt(o.price))+'</button>';
     return '<div class="sr" style="--rc:'+RC[rar]+'"><span class="t">'+inf.ico+'</span><span class="n">'+inf.name+(it.n>1?' ×'+it.n:'')+'<small>'+rarTxt(it,rar)+' · '+(inf.det||inf.sub)+(o.jp?' · <b style="color:#ff7a59">🔥 특가</b>':'')+(o.used?' · <b style="color:#e8a33a">쓰다 만 물품</b>':'')+'</small><small><s style="opacity:.6">₩'+fmt(o.base)+'</s> → <b style="color:#79b665">₩'+fmt(o.price)+' (−'+o.off+'%)</b> · '+(live?'남은 구매 '+left:'구매 '+got)+' / '+o.max+'</small></span>'+(b?'<span class="btns">'+b+'</span>':'')+'</div>';
   }).join('');
 }
 function renderDShop(){
   var seed=dsEnsure(),slot=dsSlot(),rr=dsRr(SAVE,slot),offers=dsGen(seed,slot,rr),buys=dsBuys(SAVE,slot),conf=HUB.confirm==='dsr';HUB.dsSlot=slot;
   return stashWarn()+'<div class="rowbar"><span>보관함 '+SAVE.stash.length+' / '+stashCap()+'</span><span>다음 갱신까지 <b id="dsTimer" style="color:#e8a33a">'+dsClock(dsLeft())+'</b></span></div>'+
-    '<div class="hint" style="margin:0 0 8px">20분마다 상품이 바뀌고, 플레이어마다 목록이 다릅니다. 정가(시세 125%)에서 '+DS_MIN+'% 이상 할인되며, 바로 판매처에 되팔아도(70%) 이득이 나지 않는 가격까지만 내려갑니다. 3% 확률로 정가의 90%가 할인되는 특가 상품이 섞여 있고(되팔기 하한선 무시), 쓰다 만 물품이 섞여 있을 수 있고, 상품마다 구매 횟수가 정해져 있고, 한 목록(리롤 회차)에서 전체 '+dsCap()+'번까지만 살 수 있습니다.</div>'+
-    '<div class="rowbar"><span>이번 칸 리롤 '+rr+'회 · 이번 목록 구매 <b>'+dsBought(buys)+' / '+dsCap()+'</b></span><button type="button" class="btn sm'+(conf?' primary':'')+'" data-act="dreroll" data-v="'+slot+'"'+(SAVE.cash<DS_REROLL?' disabled':'')+'>'+(conf?'정말 리롤? ':'목록 리롤 ')+'₩'+fmt(DS_REROLL)+'</button></div>'+
+    '<div class="hint" style="margin:0 0 8px">20분마다 상품이 바뀌고, 플레이어마다 목록이 다릅니다. 정가(시세 125%)에서 '+DS_MIN+'% 이상 할인되며, 바로 판매처에 되팔아도(70%) 이득이 나지 않는 가격까지만 내려갑니다. 3% 확률로 정가의 90%가 할인되는 특가 상품이 섞여 있고(되팔기 하한선 무시), 쓰다 만 물품이 섞여 있을 수 있고, 상품마다 구매 횟수가 정해져 있고, 한 목록(리롤 회차)에서 전체 '+DS_BUY_CAP+'번까지만 살 수 있습니다.</div>'+
+    '<div class="rowbar"><span>이번 칸 리롤 '+rr+'회 · 이번 목록 구매 <b>'+dsBought(buys)+'</b>번</span><button type="button" class="btn sm'+(conf?' primary':'')+'" data-act="dreroll" data-v="'+slot+'"'+(SAVE.cash<DS_REROLL?' disabled':'')+'>'+(conf?'정말 리롤? ':'목록 리롤 ')+'₩'+fmt(DS_REROLL)+'</button></div>'+
     '<div class="rows list">'+dsRowsHtml(offers,buys,true,slot)+'</div>';
 }
 function doDsBuy(i,slot){
@@ -622,7 +621,6 @@ function doDsBuy(i,slot){
   if(!SAVE.ds||SAVE.ds.slot!==cur||!Array.isArray(SAVE.ds.buys))SAVE.ds={slot:cur,buys:[],rr:0};
   while(SAVE.ds.buys.length<DS_N)SAVE.ds.buys.push(0);
   var got=SAVE.ds.buys[i]|0;
-  if(dsBought(SAVE.ds.buys)>=dsCap()){hubMsg('이 목록에서는 '+dsCap()+'번까지만 살 수 있습니다 (리롤하면 새 목록)','#e0533f');return}
   if(got>=o.max){hubMsg('이 상품은 구매 횟수를 모두 사용했습니다','#e0533f');return}
   if(SAVE.cash<o.price){hubMsg('잔액이 부족합니다','#e0533f');return}
   var c=JSON.parse(JSON.stringify(o.it));
@@ -1319,48 +1317,14 @@ function cwMelMake(){
     else if(a==='apply'){var ta=$('cwIn');cwLoadText(ta?ta.value:'')}
   });
 })();
-/* ===== v351: 환생 ===== */
-function rebRows(n){
-  var e=Math.min(n,10);
-  return [['최대 체력 · 스태미너','+'+5*e],['판매처 매입 비율',Math.round((Math.min(.95,.7+.03*e))*100)+'%'],['탈출 수익 보너스','+'+10*e+'%'],
-    ['보관함 칸','+'+10*e],['수리 시 최대 내구도 감소','−'+5*e+'%'],['할인 상점 목록당 구매','최대 '+(3+Math.floor(e/3))+'번'],['환생 직후 시작 자금','₩'+fmt(30000+500000*e)],['시작 방어구 등급','+'+Math.floor(e/2)],['시작 탄약 등급·수량','Ⅲ→'+ROMAN[Math.min(5,3+Math.floor(e/3))]+' · ×'+(1+.2*e).toFixed(1)]];
-}
-function renderReb(){
-  var n=rebN(),cost=rebCost(),can=SAVE.cash>=cost,e=Math.min(n,10),h='<div class="pane"><h4>환생<small>'+n+'회 환생 · 효과는 10회까지 쌓임</small></h4>';
-  h+='<div class="hint" style="margin:0 0 8px">현금 ₩'+fmt(cost)+'을 내면 현금·보관함·출격 준비를 처음 상태(시작 장비 + 시작 자금)로 되돌리고 영구 보너스를 얻습니다. 다음 환생은 ₩1천만 더 비쌉니다. 출격·탈출 기록, 공방 제작 기록, 설정은 유지됩니다. <b>최대 체력·스태미너 보너스는 멀티플레이에는 적용되지 않습니다.</b></div>';
-  h+='<div class="rows">'+rebRows(n).map(function(r,i){var nx=rebRows(n+1)[i];return '<div class="sr"><span>'+r[0]+'</span><span><b>'+r[1]+'</b>'+(n<10&&nx[1]!==r[1]?' <small style="color:#79b665">→ '+nx[1]+'</small>':'')+'</span></div>'}).join('')+'</div>';
-  h+='<div class="rowbar"><span>필요 ₩'+fmt(cost)+' · 보유 ₩'+fmt(SAVE.cash)+'</span><button type="button" class="btn sm primary" data-reb="go"'+(can?'':' disabled')+'>'+(HUB.rebC?'정말 환생 (되돌릴 수 없음)':'환생하기')+'</button></div></div>';
-  return h;
-}
-function rebirth(){
-  var cost=rebCost();if(SAVE.cash<cost)return false;
-  SAVE.reb=rebN()+1;
-  starterKit();SAVE.cash=rebStart();
-  Object.keys(LD).forEach(function(k){var v=LD[k];if(typeof v==='number')LD[k]=0});
-  LD.ammo={};Object.keys(CAL).forEach(function(c){LD.ammo[c]={c:3,n:0}});LD.med={};MEDNAMES.forEach(function(m){LD.med[m]=0});LD.mp={};LD.tp={};
-  SAVE.ds=null;SAVE.kitRem={};SAVE.cap=STASH_BASE;
-  rebApply();
-  try{defaultLD()}catch(e){}
-  saveLD();try{if(window.XZC)XZC.flush()}catch(e){}
-  return true;
-}
-(function(){
-  var hub=$('hub');if(!hub)return;
-  hub.addEventListener('click',function(e){
-    var b=e.target.closest('[data-reb]');if(!b||b.disabled)return;
-    if(!HUB.rebC){HUB.rebC=true;renderHub();return}
-    HUB.rebC=false;
-    if(rebirth()){renderHub();hubMsg('환생했습니다 · '+rebN()+'회 · 영구 보너스가 적용됩니다','#79b665')}
-  });
-})();
-function renderHub(sig){try{capCash()}catch(e){}if(HUB.tab!=='reb')HUB.rebC=false;
+function renderHub(sig){try{capCash()}catch(e){}
   normSave();relief();try{dsEnsure()}catch(e){}
-  var tabs=[['stash','보관함 · 출격 준비'],['shop','상점'],['dshop','할인 상점'],['sell','판매처'],['repair','수리소'],['craft','제작소'],['cust','공방'],['reb','환생'+(rebN()?' '+rebN():'')]];
+  var tabs=[['stash','보관함 · 출격 준비'],['shop','상점'],['dshop','할인 상점'],['sell','판매처'],['repair','수리소'],['craft','제작소'],['cust','공방']];
   $('tabs').innerHTML=tabs.map(function(t){return '<button type="button" class="tab" role="tab" data-act="tab" data-v="'+t[0]+'" aria-selected="'+(HUB.tab===t[0])+'">'+t[1]+'</button>'}).join('')+'<span class="cash">₩'+fmt(SAVE.cash)+'</span>';
   var old=$('hubBody').querySelector('.list'),st=old?old.scrollTop:0;
-  $('hubBody').innerHTML=HUB.tab==='shop'?renderShop():HUB.tab==='dshop'?renderDShop():HUB.tab==='sell'?renderSell():HUB.tab==='repair'?renderRepair():HUB.tab==='craft'?renderCraft():HUB.tab==='cust'?renderCustomShop():HUB.tab==='reb'?renderReb():renderStash();
+  $('hubBody').innerHTML=HUB.tab==='shop'?renderShop():HUB.tab==='dshop'?renderDShop():HUB.tab==='sell'?renderSell():HUB.tab==='repair'?renderRepair():HUB.tab==='craft'?renderCraft():HUB.tab==='cust'?renderCustomShop():renderStash();
   var nl=$('hubBody').querySelector('.list');if(nl&&old)nl.scrollTop=st;
-  $('stats').innerHTML=''+(rebN()?'<span>환생 <b>'+rebN()+'</b></span>':'')+'<span>출격 <b>'+SAVE.raids+'</b></span><span>탈출 <b>'+SAVE.ext+'</b></span><span>사망·실종 <b>'+SAVE.dead+'</b></span><span>최고 수익 <b>₩'+fmt(SAVE.best)+'</b></span>';
+  $('stats').innerHTML='<span>출격 <b>'+SAVE.raids+'</b></span><span>탈출 <b>'+SAVE.ext+'</b></span><span>사망·실종 <b>'+SAVE.dead+'</b></span><span>최고 수익 <b>₩'+fmt(SAVE.best)+'</b></span>';
   qsSync();
   if(sig){var els=$('hub').querySelectorAll('[data-act]');for(var i=0;i<els.length;i++){var el=els[i];if(el.dataset.act+'|'+(el.dataset.k||'')+'|'+(el.dataset.v||'')===sig){try{el.focus({preventScroll:true})}catch(e){}break}}}
 }

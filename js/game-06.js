@@ -400,11 +400,11 @@ function endRaid(kind){if(R&&R.range&&state==='raid'){if(kind==='quit'||kind==='
   var lootA=P.inv.filter(function(it){return !it.start}).sort(function(a,b){return itemValue(b)-itemValue(a)}),
       lootL=lootA.slice(0,25).map(function(it){var inf=itemInfo(it);return inf.name+(it.n>1?' ×'+it.n:'')});
   if(kind==='extract'){
-    var gain=val-R.startVal,rbMore=0;if(!R.mpAll&&gain>0&&rebIncome()>0){rbMore=Math.round(gain*rebIncome());SAVE.cash+=rbMore}SAVE.ext++;SAVE.total+=Math.max(0,gain);SAVE.best=Math.max(SAVE.best,gain);
+    var gain=val-R.startVal;SAVE.ext++;SAVE.total+=Math.max(0,gain);SAVE.best=Math.max(SAVE.best,gain);
     if(!SAVE.kitRem)SAVE.kitRem={};Object.keys(P.kitRem||{}).forEach(function(m){if(P.kitRem[m]>0&&medCount(m)>0)SAVE.kitRem[m]=P.kitRem[m]});
     var bk=bankRaid(),list=bk.list;
     h='<h2 class="ok">탈출 성공</h2><p class="why">탈출 지점('+(R.exitId||'')+')으로 무사히 빠져나왔습니다. 모든 장비가 보관함에 반입되었습니다.</p>'+
-      (rbMore?'<p class="why" style="color:#79b665">환생 보너스 +₩'+fmt(rbMore)+' (탈출 수익의 '+Math.round(rebIncome()*100)+'%)</p>':'')+(bk.soldN?'<p class="why" style="color:#e8a33a">보관함이 가득 차 '+bk.soldN+'개를 자동 판매했습니다 (+₩'+fmt(bk.sold)+')</p>':'')+stashWarn().replace('class="rowbar"','class="why"')+
+      (bk.soldN?'<p class="why" style="color:#e8a33a">보관함이 가득 차 '+bk.soldN+'개를 자동 판매했습니다 (+₩'+fmt(bk.sold)+')</p>':'')+stashWarn().replace('class="rowbar"','class="why"')+
       '<div class="sum"><span>맵</span><b>'+R.map.name+'</b><span>작전 모드</span><b style="color:'+m.col+'">'+m.name+'</b><span>생존 시간</span><b>'+tm+'</b><span>스캐브 처치</span><b>'+P.kills+'</b><span>가져온 장비 총가치</span><b>₩'+fmt(val)+'</b><span>출격 대비 손익</span><b style="color:'+(gain>=0?'#79b665':'#e0533f')+'">'+(gain>=0?'+':'−')+'₩'+fmt(Math.abs(gain))+'</b></div>'+
       '<div class="sub" style="margin-top:0">가져온 물품</div><div class="carry">'+list.slice(0,40).map(function(it){var inf=itemInfo(it);return '<div><span style="color:'+RC[itemRar(it)]+'">'+inf.name+(it.n>1?' ×'+it.n:'')+'</span><span>'+inf.sub+'</span></div>'}).join('')+(list.length>40?'<div><span>… 외 '+(list.length-40)+'개</span><span></span></div>':'')+'</div>'+
       '<div class="btns"><button class="btn primary" id="again" type="button">보관함으로</button></div>';
@@ -442,7 +442,7 @@ function update(dt){
   if(sneakOn&&(keys.ShiftLeft||keys.ShiftRight)){sneakOn=false;toast('살금걸음 해제','#79b665')}
   P.sneak=sneakOn;
   P.sprint=!!(moving&&!P.downed&&(keys.ShiftLeft||keys.ShiftRight)&&!P.sneak&&!P.exhaust&&P.sta>0);
-  if(P.sprint){P.sta-=(P.boost>0||P.spdT>0?0:22)*dt;if(P.sta<=0){P.sta=0;P.exhaust=true}}else{P.sta=Math.min(P.maxsta||100,P.sta+(moving?10:16)*dt);if(P.exhaust&&P.sta>30)P.exhaust=false}
+  if(P.sprint){P.sta-=(P.boost>0||P.spdT>0?0:22)*dt;if(P.sta<=0){P.sta=0;P.exhaust=true}}else{P.sta=Math.min(100,P.sta+(moving?10:16)*dt);if(P.exhaust&&P.sta>30)P.exhaust=false}
   var speed=P.sprint?235:P.sneak?80:140;
   var slow=1-((P.eq.armor?P.eq.armor.c:0)*.015+(P.eq.helmet?P.eq.helmet.c:0)*.005);
   speed*=slow;if(R.hatches&&inHatch()){speed*=PR_HATCH_SLOW;if(!P.inHatch){P.inHatch=true;toast('정비 통로 · 나만 지날 수 있습니다. 좁아서 매우 느리게 기어가며 총·칼을 쓸 수 없습니다','#e8a33a')}}else P.inHatch=false;if(P.heal)speed*=.55;if(P.rel)speed*=.92;if(P.cur===3)speed*=1.08;
@@ -513,7 +513,7 @@ function update(dt){
       }
     }
     if(P.heal.t>=P.heal.dur&&P.heal.ally){var amd=MEDS[P.heal.id];if(P.heal.ally.coop)MPG.heal(P.heal.ally,P.heal.id);else if(P.heal.ally.down)reviveAlly(P.heal.ally,amd.hp||0);else{var ha=P.heal.ally;ha.hp=Math.min(ha.maxhp,ha.hp+(amd.hp||0));ha.hpShow=2.5;addFloater(ha.x,ha.y-18,'+'+Math.round(amd.hp||0),'#79b665');toast('동료 치료 · '+amd.name+' · 체력 '+Math.round(ha.hp),'#79b665');sfxTick(700,.12,.07,'triangle')}P.heal=null}
-    else if(P.heal.t>=P.heal.dur){var md=MEDS[P.heal.id];if(md.hot)P.hot={rate:md.hp/md.hot,t:md.hot};else P.hp=Math.min(P.maxhp,P.hp+md.hp);if(md.boost){P.boost=md.boost;P.sta=P.maxsta||100;P.exhaust=false}if(md.filt)P.filtT=Math.max(P.filtT||0,md.filt);if(md.spdT){P.spdM=Math.max(P.spdT>0?P.spdM:1,md.spdM);P.spdT=Math.max(P.spdT||0,md.spdT)}if(md.visT){P.visM=Math.max(P.visT>0?P.visM:1,md.visM);P.visT=Math.max(P.visT||0,md.visT)}if(md.anti){P.tox=0;P.rad=0}if(md.flatRed){P.guardRed=Math.max(P.guard>0?P.guardRed:0,md.flatRed);P.guard=Math.max(P.guard,md.guardTime)}
+    else if(P.heal.t>=P.heal.dur){var md=MEDS[P.heal.id];if(md.hot)P.hot={rate:md.hp/md.hot,t:md.hot};else P.hp=Math.min(P.maxhp,P.hp+md.hp);if(md.boost){P.boost=md.boost;P.sta=100;P.exhaust=false}if(md.filt)P.filtT=Math.max(P.filtT||0,md.filt);if(md.spdT){P.spdM=Math.max(P.spdT>0?P.spdM:1,md.spdM);P.spdT=Math.max(P.spdT||0,md.spdT)}if(md.visT){P.visM=Math.max(P.visT>0?P.visM:1,md.visM);P.visT=Math.max(P.visT||0,md.visT)}if(md.anti){P.tox=0;P.rad=0}if(md.flatRed){P.guardRed=Math.max(P.guard>0?P.guardRed:0,md.flatRed);P.guard=Math.max(P.guard,md.guardTime)}
       if(md.upT){if(md.upA){P.upA=Math.max(P.upAT>0?P.upA:0,md.upA);P.upAT=Math.max(P.upAT,md.upT)}if(md.upH){P.upH=Math.max(P.upHT>0?P.upH:0,md.upH);P.upHT=Math.max(P.upHT,md.upT)}}
       if(md.rep){var eg=P.eq[md.repT],kl=P.kitRem[P.heal.id]||0;toast(md.name+' 사용 · '+(md.repT==='helmet'?'헬멧 ':'방탄복 ')+(eg?Math.ceil(eg.dur)+'/'+eg.max:'-')+(kl>0?' · 키트 잔량 '+Math.ceil(kl)+'/'+md.rep:''),'#79b665')}
       P.burn=0;if(!md.rep)toast((md.upT||md.filt||md.spdT||md.visT)?md.name+' 사용 · '+medDesc(md):md.flatRed?md.name+' 사용 · 피해 −'+md.flatRed+' / '+md.guardTime+'초':MEDS[P.heal.id].name+' 사용 · 체력 '+Math.round(P.hp),'#79b665');P.heal=null;sfxTick(700,.12,.07,'triangle')}
