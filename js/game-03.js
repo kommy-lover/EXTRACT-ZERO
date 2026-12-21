@@ -408,7 +408,7 @@ function drawSubject(s,now){
   if(s.flash>0){ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.arc(0,0,15,0,TAU);ctx.fill()}
   ctx.restore();
 }
-function useGen(c){if(c.hg){useHospGen(c);return}if(c.rv){useValve(c);return}if(c.alt){useAlt(c);return}if(c.crn){useCrane(c);return}if(c.vlt){useVault(c);return}if(c.ctl){useCtl(c);return}if(c.brk){useBreaker(c);return}if(c.trt){useTurretCtl(c);return}
+function useGen(c){if(c.slot){useSlot(c);return}if(c.hg){useHospGen(c);return}if(c.rv){useValve(c);return}if(c.alt){useAlt(c);return}if(c.crn){useCrane(c);return}if(c.vlt){useVault(c);return}if(c.ctl){useCtl(c);return}if(c.brk){useBreaker(c);return}if(c.trt){useTurretCtl(c);return}
   if(c.on){toast(c.name+' 가동 중','#e8a33a');return}
   var L=R.lab;c.on=true;c.nt=0;c.noiseT=60;L.n++;
   c.lights.forEach(function(ix){L.cells[ix].on=true});
@@ -422,7 +422,7 @@ function useGen(c){if(c.hg){useHospGen(c);return}if(c.rv){useValve(c);return}if(
     alertScavs(c.x,c.y,2600);
   }
 }
-function drawGen(c,now){if(c.hg){drawHospGen(c,now);return}if(c.rxc){drawReactor(c,now);return}if(c.rv){drawValve(c,now);return}if(c.alt){drawAlt(c,now);return}if(c.sw){drawSwitch(c,now);return}if(c.crn){drawCrane(c,now);return}if(c.vlt){drawVaultObj(c,now);return}if(c.ctl){drawCtl(c,now);return}if(c.brk){drawBrk(c,now);return}if(c.trt){drawTurretCtl(c,now);return}
+function drawGen(c,now){if(c.slot){drawSlot(c,now);return}if(c.hg){drawHospGen(c,now);return}if(c.rxc){drawReactor(c,now);return}if(c.rv){drawValve(c,now);return}if(c.alt){drawAlt(c,now);return}if(c.sw){drawSwitch(c,now);return}if(c.crn){drawCrane(c,now);return}if(c.vlt){drawVaultObj(c,now);return}if(c.ctl){drawCtl(c,now);return}if(c.brk){drawBrk(c,now);return}if(c.trt){drawTurretCtl(c,now);return}
   var on=c.on,pl=.5+.5*Math.sin(now*(on?9:2)+c.x);
   ctx.fillStyle='#3a3f3a';ctx.fillRect(c.x-19,c.y-14,38,28);
   ctx.strokeStyle=on?'rgba(121,182,101,'+(.6+.4*pl)+')':'rgba(224,83,63,'+(.4+.5*pl)+')';ctx.lineWidth=2;ctx.strokeRect(c.x-19,c.y-14,38,28);
@@ -1464,4 +1464,108 @@ function addContainer(x,y,tier){
   if(R&&R.map&&R.map.hosp)hospLoot(items,tier);
   if(tier===3)rollR7(items);
   conts.push({x:x,y:y,w:32,h:22,tier:tier,name:pick(CONT_NAMES[tier]),items:items,opened:false,ph:Math.random()*6});
+}
+
+/* ============ v360 카지노 호텔 ============
+   중앙 카지노 건물 안에 슬롯머신·룰렛(gen 오브젝트 · slot:true). 출격 전에 정한 지참금이 R.wallet(칩)이 되고,
+   E 를 짧게 유지할 때마다 베팅한다. 탈출하면 남은 칩이 현금으로 환급되고, 사망·실종·포기하면 전부 잃는다. */
+var SLOT_HOLD=.5,SLOT_CD=.8,SLOT_MIN=5000;
+function placeCasino(t){
+  var bw=900,bh=560,bx=W/2-bw/2,by=H/2-bh/2;
+  makeBuilding(bx,by,bw,bh,t);
+  var bb=blds[blds.length-1];bb.casino=true;
+  R.casino={bld:bb,mach:[],spins:0};
+  reserved.push({x:W/2,y:H/2,r:540});
+}
+function placeCasinoGear(t){
+  var C=R.casino;if(!C)return;
+  var bb=C.bld,kinds=['s','s','s','s','s','s','r','r'],i,a,x,y,ok;
+  for(i=0;i<kinds.length;i++){
+    ok=false;
+    for(a=0;a<400&&!ok;a++){
+      x=rnd(bb.x+t+50,bb.x+bb.w-t-50);y=rnd(bb.y+t+50,bb.y+bb.h-t-50);
+      if(!pointFree(x,y,30))continue;
+      if(bb.doors.some(function(d){return dist(d.cx,d.cy,x,y)<120}))continue;
+      if(conts.some(function(c){return dist(c.x,c.y,x,y)<70}))continue;
+      ok=true;
+    }
+    if(!ok)continue;
+    var rl=kinds[i]==='r';
+    var o={gen:true,slot:true,rl:rl,name:rl?'룰렛 테이블':'슬롯머신',x:x,y:y,w:rl?44:30,h:rl?44:30,items:[],tier:1,on:false,cd:0};
+    conts.push(o);C.mach.push(o);
+  }
+}
+function spawnCasinoGuards(m){
+  var C=R.casino,bb=C.bld,tier=m.id==='n'?3:m.id==='c'?4:5,i,tr;
+  for(i=0;i<5;i++)for(tr=0;tr<80;tr++){
+    var gx=rnd(bb.x+bb.t+30,bb.x+bb.w-bb.t-30),gy=rnd(bb.y+bb.t+30,bb.y+bb.h-bb.t-30);
+    if(!pointFree(gx,gy,18))continue;
+    var gs=spawnScav(gx,gy,tier);scavs.push(gs);break;
+  }
+}
+function updCasino(dt){
+  var C=R.casino;if(!C)return;
+  for(var i=0;i<C.mach.length;i++){var o=C.mach[i];if(o.cd>0)o.cd=Math.max(0,o.cd-dt)}
+}
+/* 베팅액: 슬롯은 칩의 10%, 룰렛은 25% (최소 ₩5,000 · 칩이 그보다 적으면 전액) */
+function casBet(c){
+  var w=Math.floor(R.wallet)||0;if(w<=0)return 0;
+  var b=Math.max(SLOT_MIN,Math.ceil(w*(c.rl?.25:.1)/1000)*1000);
+  return Math.min(b,w);
+}
+function slotPrompt(c){
+  var b=casBet(c);
+  if(b<=0)return c.name+' · 칩이 없습니다 (출격 전에 지참금을 챙겨야 합니다)';
+  return c.name+' · E '+SLOT_HOLD+'초 유지 · 베팅 ₩'+fmt(b)+' (칩 ₩'+fmt(R.wallet)+') · '+(c.rl?'2배 42% · 12배 1%':'2배 14% · 4배 6% · 15배 2% · 본전 10%');
+}
+function useSlot(c){
+  if(c.cd>0)return;
+  var bet=casBet(c);
+  if(bet<=0){toast('칩이 없습니다 · 출격 전에 지참금을 챙겨 와야 합니다','#e0533f');c.cd=1.5;return}
+  R.wallet-=bet;c.cd=SLOT_CD;
+  var r=Math.random(),mul;
+  if(c.rl)mul=r<.01?12:r<.43?2:0;
+  else mul=r<.02?15:r<.08?4:r<.22?2:r<.32?1:0;
+  var win=Math.round(bet*mul);R.wallet+=win;
+  if(R.casino)R.casino.spins++;
+  var nm=c.rl?'룰렛':'슬롯',big=c.rl?mul>=12:mul>=15,tail=' · 칩 ₩'+fmt(R.wallet);
+  if(big){
+    toast('잭팟! '+nm+' ₩'+fmt(bet)+' → ₩'+fmt(win)+tail,'#f0c040');
+    sfxTick(880,.4,.12,'square');sfxTick(1320,.5,.1,'square');alertScavs(c.x,c.y,1400);
+  }else if(mul>=2){
+    toast(nm+' '+mul+'배 당첨 +₩'+fmt(win-bet)+tail,'#79b665');
+    sfxTick(660,.2,.08,'square');alertScavs(c.x,c.y,520);
+  }else if(mul===1){
+    toast(nm+' 본전 (₩'+fmt(bet)+' 환급)'+tail,'#e8a33a');sfxTick(440,.15,.06,'square');
+  }else{
+    toast(nm+' 꽝 −₩'+fmt(bet)+tail,'#e0533f');sfxTick(140,.25,.08,'sawtooth');
+  }
+}
+function drawSlot(c,now){
+  var sp=c.cd>0,pl=.5+.5*Math.sin(now*3+c.x),i;
+  if(c.rl){
+    ctx.fillStyle='#14502e';ctx.beginPath();ctx.arc(c.x,c.y,24,0,TAU);ctx.fill();
+    ctx.strokeStyle='rgba(240,192,64,'+(.55+.4*pl)+')';ctx.lineWidth=3;ctx.stroke();
+    ctx.save();ctx.translate(c.x,c.y);ctx.rotate(sp?now*9:now*.6);
+    for(i=0;i<12;i++){ctx.fillStyle=i%2?'#c0392b':'#161616';ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,13,i*TAU/12,(i+1)*TAU/12);ctx.closePath();ctx.fill()}
+    ctx.restore();
+    ctx.fillStyle='#f0c040';ctx.beginPath();ctx.arc(c.x,c.y,3,0,TAU);ctx.fill();
+  }else{
+    ctx.fillStyle='#3a1f46';ctx.fillRect(c.x-15,c.y-17,30,34);
+    ctx.strokeStyle='rgba(240,192,64,'+(.55+.4*pl)+')';ctx.lineWidth=2;ctx.strokeRect(c.x-15,c.y-17,30,34);
+    ctx.fillStyle='#111';ctx.fillRect(c.x-11,c.y-11,22,12);
+    var sy=['7','♦','★','♣'];
+    ctx.fillStyle='#f0c040';ctx.font='700 10px monospace';ctx.textAlign='center';
+    for(i=0;i<3;i++)ctx.fillText(sp?sy[(Math.floor(now*14)+i)%4]:'7',c.x-7+i*7,c.y-2);
+    ctx.fillStyle=sp?'#79b665':'#e0533f';ctx.beginPath();ctx.arc(c.x,c.y+10,3,0,TAU);ctx.fill();
+  }
+}
+/* 허브: 카지노 맵을 골랐을 때만 보이는 지참금 선택 줄 */
+function casinoBar(){
+  if(SAVE.map!=='z')return '';
+  var cash=Math.max(0,Math.floor(SAVE.cash)),cur=Math.max(0,Math.min(Math.floor(SAVE.carry)||0,cash));
+  var h='<div class="rowbar" style="margin:0 0 10px;flex-wrap:wrap;gap:6px"><span>🎰 카지노 지참금 <b>₩'+fmt(cur)+'</b> <small style="color:#8e978a">(보유 ₩'+fmt(cash)+' · 출격하면 반출 · 탈출하면 남은 칩 환급 · 사망·실종하면 분실)</small></span>';
+  [0,50000,200000,1000000].forEach(function(v){h+='<button type="button" class="btn sm'+(cur===v?' primary':'')+'" data-act="carry" data-v="'+v+'">'+(v?'₩'+fmt(v):'없음')+'</button>'});
+  h+='<button type="button" class="btn sm'+(cur===cash&&cash>0?' primary':'')+'" data-act="carry" data-v="all">전액</button></div>';
+  return h;
 }

@@ -254,6 +254,7 @@ function startRaid0(){
   P=newPlayer(spawns[R.spIdx]);
   if(mp.ally)initAlly();
   if(window.__mpRs)window.__mpRs(2);
+  if(mp.casino){var cw=Math.max(0,Math.min(Math.floor(SAVE.carry)||0,Math.floor(SAVE.cash)));SAVE.cash-=cw;R.wallet=R.wallet0=cw}
   persist();
   bullets=[];parts=[];floaters=[];ghosts=[];blasts=[];scavs=[];thrown=[];thrZ=[];covW=[];drones=[];scouts=[];cdrones=[];clusQ=[];thrCdT=0;lootC=null;txtCache={};prints=[];VIS_R=VIS_BASE;
   var n=0;
@@ -277,6 +278,7 @@ function startRaid0(){
       var gs=spawnScav(gx,gy,gt);gs.guard=true;pickWaypoint(gs);scavs.push(gs);break;
     }
   }
+  if(mp.casino&&R.casino)spawnCasinoGuards(m);
   if(mp.prison&&R.prison)spawnPrisonCast(m);
   if(mp.lab){
     buildTanks();
@@ -310,6 +312,11 @@ function startRaid0(){
   if(mp.bank){
     toast('은행 강도 · 맵 중앙의 은행 안에 정예 경비 6명과 금고가 있습니다. 금고는 E 12초 유지로 열립니다(큰 소음)','#f0c040');
     toast('금고를 열면 경보가 울리고 은행 셔터가 25초 봉쇄되며, 외곽에서 정예 증원 6웨이브가 몰려옵니다. 금고 안에는 이 맵에서만 나오는 초고가 물품이 하나 들어 있습니다 (정규 ₩150만 · 기밀 ₩450만 · 극비 ₩1,400만)','#e0533f');
+  }
+  if(mp.casino){
+    toast('카지노 호텔 · 맵 중앙의 카지노 안에 슬롯머신 6대와 룰렛 2대가 있습니다. E 를 눌러 베팅하세요 (지참금 ₩'+fmt(R.wallet0)+')','#e8c14a');
+    toast('칩은 출격 때 가져온 지참금뿐입니다. 탈출하면 남은 칩이 현금으로 환급되고, 사망·실종·포기하면 전부 잃습니다 · 큰 당첨은 소리가 멀리 퍼집니다','#f0c040');
+    toast('카지노 안에는 정예 경비가 있고 상자도 많습니다','#e0533f');
   }
   if(mp.prison){
     toast('교도소 폭동 · 감방 문은 전부 잠겨 있습니다. 구획마다 전기 제어실(E '+CTL_HOLD+'초 유지)을 해킹하면 문이 열립니다 · 제어실은 복도뿐 아니라 구획 바깥벽의 노란 정비 통로로도 들어갈 수 있습니다 (나만 지날 수 있고 통과 중에는 매우 느려집니다)','#e07a3a');
@@ -402,7 +409,7 @@ function endRaid(kind){if(R&&R.range&&state==='raid'){if(kind==='quit'||kind==='
   if(kind==='extract'){
     var gain=val-R.startVal;SAVE.ext++;SAVE.total+=Math.max(0,gain);SAVE.best=Math.max(SAVE.best,gain);
     if(!SAVE.kitRem)SAVE.kitRem={};Object.keys(P.kitRem||{}).forEach(function(m){if(P.kitRem[m]>0&&medCount(m)>0)SAVE.kitRem[m]=P.kitRem[m]});
-    var bk=bankRaid(),list=bk.list;
+    var bk=bankRaid(),list=bk.list;if(R.map.casino&&R.wallet>0)SAVE.cash+=R.wallet;
     h='<h2 class="ok">탈출 성공</h2><p class="why">탈출 지점('+(R.exitId||'')+')으로 무사히 빠져나왔습니다. 모든 장비가 보관함에 반입되었습니다.</p>'+
       (bk.soldN?'<p class="why" style="color:#e8a33a">보관함이 가득 차 '+bk.soldN+'개를 자동 판매했습니다 (+₩'+fmt(bk.sold)+')</p>':'')+stashWarn().replace('class="rowbar"','class="why"')+
       '<div class="sum"><span>맵</span><b>'+R.map.name+'</b><span>작전 모드</span><b style="color:'+m.col+'">'+m.name+'</b><span>생존 시간</span><b>'+tm+'</b><span>스캐브 처치</span><b>'+P.kills+'</b><span>가져온 장비 총가치</span><b>₩'+fmt(val)+'</b><span>출격 대비 손익</span><b style="color:'+(gain>=0?'#79b665':'#e0533f')+'">'+(gain>=0?'+':'−')+'₩'+fmt(Math.abs(gain))+'</b></div>'+
@@ -414,6 +421,10 @@ function endRaid(kind){if(R&&R.range&&state==='raid'){if(kind==='quit'||kind==='
     h='<h2 class="bad">'+(kind==='mia'?'실종':kind==='quit'?'작전 포기':'사망')+'</h2><p class="why">'+why+' 가지고 있던 모든 무장과 아이템을 잃었습니다.</p>'+
       '<div class="sum"><span>맵</span><b>'+R.map.name+'</b><span>작전 모드</span><b style="color:'+m.col+'">'+m.name+'</b><span>생존 시간</span><b>'+tm+'</b><span>스캐브 처치</span><b>'+P.kills+'</b><span>잃은 장비 총가치</span><b style="color:#e0533f">−₩'+fmt(val)+'</b></div>'+
       '<div class="btns"><button class="btn primary" id="again" type="button">보관함으로</button></div>';
+  }
+  if(R.map.casino&&R.wallet0>0){
+    var cz=kind==='extract'?'<p class="why" style="color:#e8c14a">카지노 칩 정산 · 지참금 ₩'+fmt(R.wallet0)+' → 환급 ₩'+fmt(R.wallet)+' ('+(R.wallet>=R.wallet0?'+':'−')+'₩'+fmt(Math.abs(R.wallet-R.wallet0))+')</p>':'<p class="why" style="color:#e0533f">카지노 칩 정산 · 지참금 ₩'+fmt(R.wallet0)+' 중 남은 칩 ₩'+fmt(R.wallet)+' 을 잃었습니다 (탈출 실패)</p>';
+    h=h.replace('<div class="btns">',cz+'<div class="btns">');
   }
   if(!SAVE.runlog)SAVE.runlog=[];
   SAVE.runlog.push({ts:Date.now(),map:R.map.name,mode:m.name,res:kind,sec:secs,kills:P.kills|0,v0:Math.round(R.startVal),v1:Math.round(val),loot:lootL,lootN:lootA.length,kit:kit,seed:R.seed,adm:R.admUsed?1:undefined});
@@ -558,9 +569,9 @@ function update(dt){
   if(hasPick())solids.forEach(function(door){if(door.kind!=='lock'||door.cell)return;var d0=dist(P.x,P.y,door.x+door.w/2,door.y+door.h/2);if(d0>=52||d0>=bd)return;var lk=conts.filter(function(x){return x.lock&&x.rect===door})[0];if(!lk)lk=door.pickCont||(door.pickCont={lock:true,vid:door.vid||'문',name:'잠긴 문',x:0,y:0,w:18,h:18,rect:door});lk.x=door.x+door.w/2;lk.y=door.y+door.h/2;bd=d0;best=lk});
   if(R.prison&&hasPick())R.prison.cells.forEach(function(ce){if(!ce.locked)return;var d0=dist(P.x,P.y,ce.door.x+ce.door.w/2,ce.door.y+ce.door.h/2);if(d0<52&&d0<bd){bd=d0;best=ce.door.pickCont||(ce.door.pickCont={lock:true,vid:'감방',name:'잠긴 감방 문',x:ce.door.x+ce.door.w/2,y:ce.door.y+ce.door.h/2,w:18,h:18,rect:ce.door,cell:ce})}});
   if(P.downed)best=null;R.near=best;
-  if(keys.KeyE&&best&&best.gen&&!best.sw&&(!best.on||turRehack(best))&&!(best.hg&&!hospBO())&&!lootC&&!paused){
+  if(keys.KeyE&&best&&best.gen&&!best.sw&&(!best.on||turRehack(best))&&!(best.hg&&!hospBO())&&!(best.slot&&best.cd>0)&&!lootC&&!paused){
     R.gc=(R.gc||0)+dt;R.gcN=(R.gcN||0)-dt;
-    if(R.gcN<=0){R.gcN=2;alertScavs(best.x,best.y,(best.brk||best.ctl||best.trt||best.rv)?340:best.vlt?900:650);if(!best.brk&&!best.trt)sfxTick(130,.25,.08,'sawtooth')}
+    if(R.gcN<=0){R.gcN=2;alertScavs(best.x,best.y,(best.brk||best.ctl||best.trt||best.rv||best.slot)?340:best.vlt?900:650);if(!best.brk&&!best.trt)sfxTick(130,.25,.08,'sawtooth')}
     if(R.gc>=genHold(best)){R.gc=0;R.gcN=0;useGen(best)}
   }else{R.gc=0;R.gcN=0}
   R.dm=null;
@@ -1127,7 +1138,7 @@ function buildMiniStatic(){
   spawns.forEach(function(s,i){if(R.mpAll&&i!==R.spIdx)return;c.fillStyle=i===R.spIdx?'#4aa3e0':'#3a4a54';c.beginPath();c.arc(s.x*k,s.y*k,3,0,TAU);c.fill()});
   if(R.hosp){R.hosp.stairs.forEach(function(st){[st.p1,st.p2].forEach(function(p){c.fillStyle='#5fd0a8';c.fillRect(p.x*k-3,p.y*k-3,6,6)})});c.fillStyle='#9fd8c8';c.font='700 10px monospace';c.textAlign='left';c.fillText('1F',6,12);c.fillText('2F',HX2*k+6,12)}
   if(R.pickRoom){var pkr=R.pickRoom;c.strokeStyle=pkr.open?'#79b665':'#e8a33a';c.lineWidth=1.5;c.strokeRect(pkr.x*k-1,pkr.y*k-1,pkr.w*k+2,pkr.h*k+2);c.fillStyle=pkr.open?'#79b665':'#e8a33a';c.font='700 9px monospace';c.textAlign='center';c.fillText('락픽',(pkr.x+pkr.w/2)*k,(pkr.y+pkr.h/2)*k+3)}
-  blds.forEach(function(b){if(b.bank){c.strokeStyle='#e8a33a';c.lineWidth=1.5;c.strokeRect(b.x*k-1,b.y*k-1,b.w*k+2,b.h*k+2);c.fillStyle='#e8a33a';c.font='700 9px monospace';c.textAlign='center';c.fillText('은행',(b.x+b.w/2)*k,(b.y+b.h/2)*k+3)}if(!b.vault)return;c.strokeStyle=b.locked?'#e0533f':'#79b665';c.lineWidth=1.5;c.strokeRect(b.x*k-1,b.y*k-1,b.w*k+2,b.h*k+2);c.fillStyle=b.locked?'#e0533f':'#79b665';c.font='700 9px monospace';c.textAlign='center';c.fillText(b.vault,(b.x+b.w/2)*k,(b.y+b.h/2)*k+3)});
+  blds.forEach(function(b){if(b.casino){c.strokeStyle='#e8c14a';c.lineWidth=1.5;c.strokeRect(b.x*k-1,b.y*k-1,b.w*k+2,b.h*k+2);c.fillStyle='#e8c14a';c.font='700 9px monospace';c.textAlign='center';c.fillText('카지노',(b.x+b.w/2)*k,(b.y+b.h/2)*k+3)}if(b.bank){c.strokeStyle='#e8a33a';c.lineWidth=1.5;c.strokeRect(b.x*k-1,b.y*k-1,b.w*k+2,b.h*k+2);c.fillStyle='#e8a33a';c.font='700 9px monospace';c.textAlign='center';c.fillText('은행',(b.x+b.w/2)*k,(b.y+b.h/2)*k+3)}if(!b.vault)return;c.strokeStyle=b.locked?'#e0533f':'#79b665';c.lineWidth=1.5;c.strokeRect(b.x*k-1,b.y*k-1,b.w*k+2,b.h*k+2);c.fillStyle=b.locked?'#e0533f':'#79b665';c.font='700 9px monospace';c.textAlign='center';c.fillText(b.vault,(b.x+b.w/2)*k,(b.y+b.h/2)*k+3)});
 }
 function drawMini(){
   if(!mmStatic)return;

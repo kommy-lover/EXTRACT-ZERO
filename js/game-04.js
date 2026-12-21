@@ -353,7 +353,7 @@ function drawAllies(now){
 }
 /* ============ 항구 야간: 서치라이트 + 배전함 ============ */
 var PORT_R=420,BRK_HOLD=6,LIGHT_RANGE=640,LIGHT_HALF=.2,SPOT_T=.5,PORT_ZN=['북서','북동','남서','남동'];
-function genHold(c){return c&&c.hg?HG_HOLD:c&&c.rv?RV_HOLD:c&&c.alt?ALT_HOLD:c&&c.crn?CRANE_HOLD:c&&c.vlt?VAULT_HOLD:c&&c.brk?BRK_HOLD:c&&c.trt?TUR_HOLD:c&&c.ctl?CTL_HOLD:GEN_HOLD}
+function genHold(c){return c&&c.slot?SLOT_HOLD:c&&c.hg?HG_HOLD:c&&c.rv?RV_HOLD:c&&c.alt?ALT_HOLD:c&&c.crn?CRANE_HOLD:c&&c.vlt?VAULT_HOLD:c&&c.brk?BRK_HOLD:c&&c.trt?TUR_HOLD:c&&c.ctl?CTL_HOLD:GEN_HOLD}
 /* 컨테이너 줄(2~4개 이어 붙임, 가로/세로)을 간격 64 이상으로 흩뿌려 미로 같은 골목을 만든다. 북쪽 가장자리는 바다(통과 불가) */
 function buildPortCont(){
   solids.push({x:0,y:0,w:W,h:110,kind:'water'});
@@ -1361,7 +1361,7 @@ function updEnv(dt){
   for(i=0;i<alarms.length;i++){var a=alarms[i];if(a.used)continue;
     if(dist(P.x,P.y,a.x,a.y)<a.r){a.used=true;triggerAlarm(a.x,a.y,'경보기를 건드렸습니다')}}
   if(R.lab)for(i=0;i<R.lab.gens.length;i++){var lg=R.lab.gens[i];if(lg.on&&lg.noiseT>0){lg.noiseT-=dt;lg.nt-=dt;if(lg.nt<=0){lg.nt=3;alertScavs(lg.x,lg.y,1200)}}}
-  updMines(dt);updBarr(dt);if(R.map.port)updPort(dt);if(R.tur)updTurrets(dt);
+  updMines(dt);updBarr(dt);if(R.map.port)updPort(dt);if(R.casino)updCasino(dt);if(R.tur)updTurrets(dt);
   updGas(dt);if(R.rx)updReactor(dt);if(R.drm)updDrums(dt);
   updRad(dt);
   updBank(dt);if(R.hosp)updHosp(dt);
