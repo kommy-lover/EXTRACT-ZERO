@@ -618,10 +618,10 @@ function cwMelPts(s){
   f*=1+.25*s.sn;f*=s.bm>=2.4?1+(s.bm-2.4)*.08:1-(2.4-s.bm)*.05;f*=s.pc?1.35:1;f*=1+s.kn/200*.3;f*=1+s.ks*.15;f*=s.cb?1.25:1;
   return dps*f;
 }
-/* 가격 배수 4000: 군도급 ≈ ₩1,000,000 */
+/* v340: 배수 3000 · 점수 2000 오를 때마다 2배 — 군도급 ≈ ₩800,000 */
 function cwMelPrice(s){
   var pts=cwMelPts(s);
-  return Math.min(9.5e15,Math.max(20000,Math.round(pts*4000*Math.pow(2,Math.min(pts/800,60))/1000)*1000));
+  return Math.min(9.5e15,Math.max(20000,Math.round(pts*3000*Math.pow(2,Math.min(pts/2000,60))/1000)*1000));
 }
 function cwMelId(s){var str=JSON.stringify([s.n,s.rg,s.ar,s.dm,s.dl,s.sp,s.nz,s.st,s.sn,s.bl,s.bd,s.bm,s.pc,s.kn,s.ks,s.cb,s.by]),h=2166136261;for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul?Math.imul(h,16777619):(h*16777619)|0}return 'cm'+(h>>>0).toString(36)}
 function cwMelDef(s){
@@ -696,10 +696,10 @@ function cwPts(s){
 }
 /* v336: 가격 = 성능 점수 × 기하급수 (점수 2000 오를 때마다 2배). 반대로 성능을 깎으면(느린 연사·큰 탄퍼짐·작은 탄창 등) 그만큼 싸진다.
    최저 ₩20,000. 현금 상한(9e15)을 넘으면 아예 살 수 없다 */
-/* 가격 배수 1300: 돌격소총급 ≈ ₩1,200,000 (일부러 var 로 빼지 않음 — 저장을 읽는 초반에 호출돼도 안전하게) */
+/* v340: 배수 1000 · 점수 5000 오를 때마다 2배 — 돌격소총급 ≈ ₩800,000 (일부러 var 로 빼지 않음 — 저장을 읽는 초반에 호출돼도 안전하게) */
 function cwPrice(s){
   var pts=cwPts(s);
-  return Math.min(9.5e15,Math.max(20000,Math.round(pts*1300*Math.pow(2,Math.min(pts/2000,60))/1000)*1000));
+  return Math.min(9.5e15,Math.max(20000,Math.round(pts*1000*Math.pow(2,Math.min(pts/5000,60))/1000)*1000));
 }
 function cwId(s){var str=JSON.stringify([s.n,s.c,s.p,s.d,s.r,s.a,s.s,s.k,s.v,s.g,s.m,s.t,s.i,s.l,s.x,s.u,s.by]),h=2166136261;for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul?Math.imul(h,16777619):(h*16777619)|0}return 'cw'+(h>>>0).toString(36)}
 function cwDef(s){
