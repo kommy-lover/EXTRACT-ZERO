@@ -541,10 +541,12 @@ function capCash(){if(!(SAVE.cash<=9e15))SAVE.cash=(SAVE.cash===SAVE.cash)?9e15:
 /* v351: 환생 — 처음 지급 장비. 환생할 때도 이걸 다시 준다 */
 function starterKit(){
   SAVE.stash=[];SAVE.cash=30000;
-  [['helmet',2],['armor',3],['pack',3],['rig',2]].forEach(function(a){stashAdd(gearItem(a[0],mkGear(a[0],a[1])))});
-  ['ar','dmr','deagle'].forEach(function(id){stashAdd({k:'weapon',w:newW(id,3),r:WEAP[id].rar,n:1})});
-  stashAdd({k:'ammo',cal:'c556',c:3,n:120});stashAdd({k:'ammo',cal:'c762',c:3,n:60});stashAdd({k:'ammo',cal:'a50',c:3,n:28});stashAdd({k:'ammo',cal:'g12',c:3,n:16});
-  stashAdd({k:'med',id:'bandage',n:2});stashAdd({k:'med',id:'ifak',n:1});
+  /* 환생할수록 시작 무장이 좋아진다: 방어구 등급 +1 (환생 2회마다, 최대 Ⅵ), 탄약 등급 +1 (3회마다, 최대 Ⅴ)·수량 +20%/회, 치료템 추가 */
+  var e=rebE(),gb=Math.floor(e/2),ac=Math.min(5,3+Math.floor(e/3)),am=1+.2*e;
+  [['helmet',2],['armor',3],['pack',3],['rig',2]].forEach(function(a){stashAdd(gearItem(a[0],mkGear(a[0],Math.min(6,a[1]+gb))))});
+  ['ar','dmr','deagle'].forEach(function(id){stashAdd({k:'weapon',w:newW(id,ac),r:WEAP[id].rar,n:1})});
+  [['c556',120],['c762',60],['a50',28],['g12',16]].forEach(function(a){stashAdd({k:'ammo',cal:a[0],c:ac,n:Math.round(a[1]*am)})});
+  stashAdd({k:'med',id:'bandage',n:2+e});stashAdd({k:'med',id:'ifak',n:1+Math.floor(e/2)});
   persist();
 }
 if(!Array.isArray(SAVE.stash))starterKit();

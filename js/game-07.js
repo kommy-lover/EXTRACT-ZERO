@@ -1323,7 +1323,7 @@ function cwMelMake(){
 function rebRows(n){
   var e=Math.min(n,10);
   return [['최대 체력 · 스태미너','+'+5*e],['판매처 매입 비율',Math.round((Math.min(.95,.7+.03*e))*100)+'%'],['탈출 수익 보너스','+'+10*e+'%'],
-    ['보관함 칸','+'+10*e],['수리 시 최대 내구도 감소','−'+5*e+'%'],['할인 상점 목록당 구매','최대 '+(3+Math.floor(e/3))+'번'],['환생 직후 시작 자금','₩'+fmt(30000+500000*e)]];
+    ['보관함 칸','+'+10*e],['수리 시 최대 내구도 감소','−'+5*e+'%'],['할인 상점 목록당 구매','최대 '+(3+Math.floor(e/3))+'번'],['환생 직후 시작 자금','₩'+fmt(30000+500000*e)],['시작 방어구 등급','+'+Math.floor(e/2)],['시작 탄약 등급·수량','Ⅲ→'+ROMAN[Math.min(5,3+Math.floor(e/3))]+' · ×'+(1+.2*e).toFixed(1)]];
 }
 function renderReb(){
   var n=rebN(),cost=rebCost(),can=SAVE.cash>=cost,e=Math.min(n,10),h='<div class="pane"><h4>환생<small>'+n+'회 환생 · 효과는 10회까지 쌓임</small></h4>';
