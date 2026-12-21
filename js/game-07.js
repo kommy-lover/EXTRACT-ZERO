@@ -8,7 +8,7 @@ function updateHUD(){
   var otx=!nearest?'':'가장 가까운 탈출 지점 '+nearest.id+' · '+Math.round(nd/12)+'m';
   if(R.map.snow){var bzz=R.bliz;otx+=bzz.on?' · [눈보라 '+Math.ceil(bzz.end-R.clock)+'초]':(bzz.next-R.clock<12?' · [눈보라 임박 '+Math.ceil(bzz.next-R.clock)+'초]':'');if(P.temp!=null)otx+=' · [체온 '+Math.ceil(P.temp)+'%'+(P.wet?' · 물에 빠짐':'')+']'}
   if(R.alarm.t>0)otx+=' · [경보 '+Math.ceil(R.alarm.t)+'초]';
-  if(R.map.casino)otx+=' · [칩 ₩'+fmt(R.wallet)+']';
+  if(R.casino)otx+=' · [칩 ₩'+fmt(R.wallet)+(R.casino.hot?' · 경계 중':' · 평온')+']';
   if(R.map.mines)otx+=' · [전역 지뢰밭'+(R.mdef?' · 해체 '+R.mdef:'')+']';
   if(P.downed)otx+=' · [쓰러짐 '+Math.ceil(P.downT)+'초 · 동료 구조 대기]';if(R.allies&&R.allies[0]){var A0=R.allies[0];otx+=' · [동료 '+(A0.dead?'사망':A0.down?'쓰러짐 '+Math.ceil(A0.downT)+'초':Math.ceil(A0.hp)+'HP')+']'}if(R.port)otx+=' · [배전함 '+R.port.n+'/'+R.port.brk.length+(R.spot>.05?' · 발각 위험!':'')+']';if(R.bank)otx+=' · [금고 '+(R.bank.open?'개방 · 증원 '+R.bank.wave+'/'+R.bank.maxW+(R.bank.sh>0?' · 셔터 '+Math.ceil(R.bank.sh)+'초':''):'잠김')+']';if(R.lab)otx+=' · [발전기 '+R.lab.n+'/3'+(R.lab.open?' · 격리실 개방':'')+']';
   if(R.prison){var cg=0;scavs.forEach(function(s){if(!s.dead&&s.cage&&s.cage.locked)cg++});otx+=' · [제어실 '+R.prison.n+'/'+R.prison.blocks.length+(cg?' · 갇힌 죄수 '+cg:'')+']'}
@@ -71,7 +71,7 @@ function updateHUD(){
   if(!(P.exT>0)&&R.revT>0){ew.hidden=false;$('exFill').style.width=(R.revT/ALLY_REV_T*100)+'%';setTxt('exTxt','동료 소생 중 '+Math.max(0,ALLY_REV_T-R.revT).toFixed(1)+'초 · E 유지')}
   else if(!(P.exT>0)&&R.pt>0){ew.hidden=false;$('exFill').style.width=(R.pt/MINE_PLANT_T*100)+'%';setTxt('exTxt','지뢰 설치 중 '+Math.max(0,MINE_PLANT_T-R.pt).toFixed(1)+'초 · G 유지 · 제자리')}
   else if(!(P.exT>0)&&R.dc>0){ew.hidden=false;$('exFill').style.width=(R.dc/defT(R.dcM)*100)+'%';setTxt('exTxt',(R.dcM&&R.dcM.own?'지뢰 회수 중 ':'지뢰 해체 중 ')+Math.max(0,defT(R.dcM)-R.dc).toFixed(1)+'초 · E 유지')}
-  else if(!(P.exT>0)&&R.gc>0){var gh0=genHold(R.near);ew.hidden=false;$('exFill').style.width=(R.gc/gh0*100)+'%';setTxt('exTxt',(R.near&&R.near.slot?(R.near.rl?'룰렛 베팅 ':'슬롯 스핀 '):R.near&&R.near.alt?'제단 활성화 중 ':R.near&&R.near.vlt?'금고 드릴 작업 중 ':R.near&&R.near.brk?'배전함 해킹 중 ':R.near&&R.near.trt?'포탑 제어기 해킹 중 ':R.near&&R.near.ctl?'제어실 해킹 중 ':'발전기 가동 중 ')+Math.max(0,gh0-R.gc).toFixed(1)+'초 · E 유지')}
+  else if(!(P.exT>0)&&R.gc>0){var gh0=genHold(R.near);ew.hidden=false;$('exFill').style.width=(R.gc/gh0*100)+'%';setTxt('exTxt',(R.near&&R.near.slot?(R.near.safe?'금고 여는 중 ':R.near.rl?'룰렛 베팅 ':'슬롯 스핀 '):R.near&&R.near.alt?'제단 활성화 중 ':R.near&&R.near.vlt?'금고 드릴 작업 중 ':R.near&&R.near.brk?'배전함 해킹 중 ':R.near&&R.near.trt?'포탑 제어기 해킹 중 ':R.near&&R.near.ctl?'제어실 해킹 중 ':'발전기 가동 중 ')+Math.max(0,gh0-R.gc).toFixed(1)+'초 · E 유지')}
   else if(!(P.exT>0)&&R.hosp&&R.hosp.hold>0){ew.hidden=false;$('exFill').style.width=(R.hosp.hold/.8*100)+'%';setTxt('exTxt','계단 이동 중 · 제자리')}
   else if(P.exT>0){ew.hidden=false;$('exFill').style.width=(P.exT/(R.exT||6)*100)+'%';setTxt('exTxt','탈출 중 '+Math.max(0,((R.exT||6)-P.exT)).toFixed(1)+'초')}else ew.hidden=true;
   $('dmg').style.opacity=clamp(P.hurt/0.7,0,1)*.9+(P.hp<30?.25:0);

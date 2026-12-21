@@ -314,9 +314,9 @@ function startRaid0(){
     toast('금고를 열면 경보가 울리고 은행 셔터가 25초 봉쇄되며, 외곽에서 정예 증원 6웨이브가 몰려옵니다. 금고 안에는 이 맵에서만 나오는 초고가 물품이 하나 들어 있습니다 (정규 ₩150만 · 기밀 ₩450만 · 극비 ₩1,400만)','#e0533f');
   }
   if(mp.casino){
-    toast('카지노 호텔 · 맵 중앙의 카지노 안에 슬롯머신 6대와 룰렛 2대가 있습니다. E 를 눌러 베팅하세요 (지참금 ₩'+fmt(R.wallet0)+')','#e8c14a');
-    toast('칩은 출격 때 가져온 지참금뿐입니다. 탈출하면 남은 칩이 현금으로 환급되고, 사망·실종·포기하면 전부 잃습니다 · 큰 당첨은 소리가 멀리 퍼집니다','#f0c040');
-    toast('카지노 안에는 정예 경비가 있고 상자도 많습니다','#e0533f');
+    toast('카지노 호텔 · 맵 전체가 카지노입니다. 얌전히 돌아다니는 동안 스캐브는 당신을 보지도 듣지도 못합니다','#e8c14a');
+    toast('총을 쏘거나 큰 폭발음을 내거나 출입제한구역(붉은 바닥·미니맵 붉은 사각형)에 들어가면 전원이 적대로 돌아섭니다 · 제한구역에는 현금 금고와 정예 경비가 있습니다','#e0533f');
+    toast('슬롯머신·룰렛은 칩(지참금 ₩'+fmt(R.wallet0)+' + 금고 현금)으로 베팅합니다 · 탈출하면 남은 칩이 현금으로 환급되고, 사망·실종하면 전부 잃습니다','#f0c040');
   }
   if(mp.prison){
     toast('교도소 폭동 · 감방 문은 전부 잠겨 있습니다. 구획마다 전기 제어실(E '+CTL_HOLD+'초 유지)을 해킹하면 문이 열립니다 · 제어실은 복도뿐 아니라 구획 바깥벽의 노란 정비 통로로도 들어갈 수 있습니다 (나만 지날 수 있고 통과 중에는 매우 느려집니다)','#e07a3a');
@@ -422,7 +422,7 @@ function endRaid(kind){if(R&&R.range&&state==='raid'){if(kind==='quit'||kind==='
       '<div class="sum"><span>맵</span><b>'+R.map.name+'</b><span>작전 모드</span><b style="color:'+m.col+'">'+m.name+'</b><span>생존 시간</span><b>'+tm+'</b><span>스캐브 처치</span><b>'+P.kills+'</b><span>잃은 장비 총가치</span><b style="color:#e0533f">−₩'+fmt(val)+'</b></div>'+
       '<div class="btns"><button class="btn primary" id="again" type="button">보관함으로</button></div>';
   }
-  if(R.map.casino&&R.wallet0>0){
+  if(R.map.casino&&(R.wallet0>0||R.wallet>0)){
     var cz=kind==='extract'?'<p class="why" style="color:#e8c14a">카지노 칩 정산 · 지참금 ₩'+fmt(R.wallet0)+' → 환급 ₩'+fmt(R.wallet)+' ('+(R.wallet>=R.wallet0?'+':'−')+'₩'+fmt(Math.abs(R.wallet-R.wallet0))+')</p>':'<p class="why" style="color:#e0533f">카지노 칩 정산 · 지참금 ₩'+fmt(R.wallet0)+' 중 남은 칩 ₩'+fmt(R.wallet)+' 을 잃었습니다 (탈출 실패)</p>';
     h=h.replace('<div class="btns">',cz+'<div class="btns">');
   }
@@ -1138,7 +1138,8 @@ function buildMiniStatic(){
   spawns.forEach(function(s,i){if(R.mpAll&&i!==R.spIdx)return;c.fillStyle=i===R.spIdx?'#4aa3e0':'#3a4a54';c.beginPath();c.arc(s.x*k,s.y*k,3,0,TAU);c.fill()});
   if(R.hosp){R.hosp.stairs.forEach(function(st){[st.p1,st.p2].forEach(function(p){c.fillStyle='#5fd0a8';c.fillRect(p.x*k-3,p.y*k-3,6,6)})});c.fillStyle='#9fd8c8';c.font='700 10px monospace';c.textAlign='left';c.fillText('1F',6,12);c.fillText('2F',HX2*k+6,12)}
   if(R.pickRoom){var pkr=R.pickRoom;c.strokeStyle=pkr.open?'#79b665':'#e8a33a';c.lineWidth=1.5;c.strokeRect(pkr.x*k-1,pkr.y*k-1,pkr.w*k+2,pkr.h*k+2);c.fillStyle=pkr.open?'#79b665':'#e8a33a';c.font='700 9px monospace';c.textAlign='center';c.fillText('락픽',(pkr.x+pkr.w/2)*k,(pkr.y+pkr.h/2)*k+3)}
-  blds.forEach(function(b){if(b.casino){c.strokeStyle='#e8c14a';c.lineWidth=1.5;c.strokeRect(b.x*k-1,b.y*k-1,b.w*k+2,b.h*k+2);c.fillStyle='#e8c14a';c.font='700 9px monospace';c.textAlign='center';c.fillText('카지노',(b.x+b.w/2)*k,(b.y+b.h/2)*k+3)}if(b.bank){c.strokeStyle='#e8a33a';c.lineWidth=1.5;c.strokeRect(b.x*k-1,b.y*k-1,b.w*k+2,b.h*k+2);c.fillStyle='#e8a33a';c.font='700 9px monospace';c.textAlign='center';c.fillText('은행',(b.x+b.w/2)*k,(b.y+b.h/2)*k+3)}if(!b.vault)return;c.strokeStyle=b.locked?'#e0533f':'#79b665';c.lineWidth=1.5;c.strokeRect(b.x*k-1,b.y*k-1,b.w*k+2,b.h*k+2);c.fillStyle=b.locked?'#e0533f':'#79b665';c.font='700 9px monospace';c.textAlign='center';c.fillText(b.vault,(b.x+b.w/2)*k,(b.y+b.h/2)*k+3)});
+  if(R.casino)R.casino.zones.forEach(function(z){c.strokeStyle='#e0533f';c.lineWidth=1.5;c.strokeRect(z.x*k,z.y*k,z.w*k,z.h*k);c.fillStyle='#e0533f';c.font='700 8px monospace';c.textAlign='center';c.fillText('출입금지',(z.x+z.w/2)*k,(z.y+z.h/2)*k+3)});
+  blds.forEach(function(b){if(b.bank){c.strokeStyle='#e8a33a';c.lineWidth=1.5;c.strokeRect(b.x*k-1,b.y*k-1,b.w*k+2,b.h*k+2);c.fillStyle='#e8a33a';c.font='700 9px monospace';c.textAlign='center';c.fillText('은행',(b.x+b.w/2)*k,(b.y+b.h/2)*k+3)}if(!b.vault)return;c.strokeStyle=b.locked?'#e0533f':'#79b665';c.lineWidth=1.5;c.strokeRect(b.x*k-1,b.y*k-1,b.w*k+2,b.h*k+2);c.fillStyle=b.locked?'#e0533f':'#79b665';c.font='700 9px monospace';c.textAlign='center';c.fillText(b.vault,(b.x+b.w/2)*k,(b.y+b.h/2)*k+3)});
 }
 function drawMini(){
   if(!mmStatic)return;

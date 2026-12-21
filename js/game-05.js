@@ -665,6 +665,7 @@ function addFloater(x,y,txt,col){floaters.push({x:x,y:y,t:0,txt:txt,col:col})}
 function spark(x,y,col,n){for(var i=0;i<n;i++){var a=rnd(0,TAU),s=rnd(60,240);parts.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:0,life:rnd(.12,.3),col:col})}}
 var SND_FX_T=.3;function sndFx(x,y,rad,ang,kind){if(!SET.rng.snd||!R||!P||!(rad>0))return;var own=dist(x,y,P.x,P.y)<1;if(!own&&(!sameFl(x,P.x)||dist(x,y,P.x,P.y)>=rad))return;if(ang==null)ang=own?P.ang:Math.atan2(P.y-y,P.x-x);var L=R.snd||(R.snd=[]);for(var j=0;j<L.length;j++){var e=L[j];if(e.k===kind&&e.p===own&&(own||(Math.abs(e.x-x)<2&&Math.abs(e.y-y)<2))){e.x=x;e.y=y;e.rad=rad;e.ang=ang;e.t=0;return}}L.push({x:x,y:y,rad:rad,ang:ang,t:0,k:kind,p:own});if(L.length>120)L.shift()}
 function alertScavs(x,y,rad,ang){
+  if(R.casino&&!R.casino.hot){if(rad>=600)casHot('큰 소음',false);else return}
   sndFx(x,y,rad,ang,'a');
   if(R.mpAll&&window.MPG)MPG.zAlert(x,y,rad);
   for(var i=0;i<scavs.length;i++){var s=scavs[i];if(s.dead||s.dummy||s.state==='combat')continue;
@@ -705,7 +706,7 @@ function fire0(w){
     var aimD=clamp(dist(P.x,P.y,mouse.wx,mouse.wy)-(14+d.len*.5),40,d.range);
     bullets.push({x:gsx,y:gsy,vx:Math.cos(ga)*d.speed,vy:Math.sin(ga)*d.speed,dmg:dmg,cls:w.mag.cls,dist:0,maxD:aimD,rng:d.range,src:'p',gl:true,fall:0});
     P.recoil=Math.min(P.recoil+d.rec*(P.sneak?SNEAK_RECOIL:1),.1);P.flash=.05;shake=Math.min(shake+3,6);
-    alertScavs(P.x,P.y,d.noise*.5);sfxWeapon(w.id,.3);if(R.aval)avalNoise(P.x,P.y,8);return;
+    casHot('총성',false);alertScavs(P.x,P.y,d.noise*.5);sfxWeapon(w.id,.3);if(R.aval)avalNoise(P.x,P.y,8);return;
   }
   var pn=use>1&&cons>0?cons:pelOf(d);
   for(var i=0;i<pn;i++){
@@ -714,7 +715,7 @@ function fire0(w){
     bullets.push({x:sx,y:sy,vx:Math.cos(a)*d.speed*P_SPEED,vy:Math.sin(a)*d.speed*P_SPEED,dmg:dmg,cls:w.mag.cls,dist:0,maxD:pn>1?d.range:Math.max(d.range,VIS_R+250),rng:d.range,src:'p',fx:d.ignoreArmor?'ignore':cal.fx,suppressed:!!d.suppressed,fall:pn>1?.55:.18});
   }
   P.recoil=Math.min(P.recoil+d.rec*(P.sneak?SNEAK_RECOIL:1),.1);P.flash=.05;shake=Math.min(shake+d.rec*60+1,6);
-  alertScavs(P.x,P.y,d.noise*(cal.q||1));sfxWeapon(w.id,.28*(cal.q||1));
+  casHot('총성',false);alertScavs(P.x,P.y,d.noise*(cal.q||1));sfxWeapon(w.id,.28*(cal.q||1));
   if(R.aval)avalNoise(P.x,P.y,d.noise*(cal.q||1)/180*(d.suppressed?.35:1));
   if(w.mag.n<=0&&!d.shell){}
 }
@@ -1116,7 +1117,7 @@ function updScav(s,dt){
   var toP=Math.atan2(dy,dx),clear=los(s.x,s.y,T.x,T.y)&&!(thrZ.length&&smokeBlock(s.x,s.y,T.x,T.y));
   /* 시야: 정면 부채꼴만. 뒤쪽은 볼 수 없고 소리로만 감지(살금걸음 C 로 회피) */
   var vr=s.vis*(T.sneak?.65:T.sprint?1.15:1)*R.bk*(R.map.lab&&!labLit(T.x,T.y)?.75:1)*(R.map.port&&!portLit(T.x,T.y)?.8:1);
-  var grace=R.prison&&R.clock<PR_GRACE&&(T===P||!!T.rid),seen=!grace&&d<vr&&clear&&angDiff(toP,s.ang)<s.fov/2;
+  var grace=(R.prison&&R.clock<PR_GRACE&&(T===P||!!T.rid))||(R.casino&&!R.casino.hot&&T===P),seen=!grace&&d<vr&&clear&&angDiff(toP,s.ang)<s.fov/2;
   var behind=angDiff(toP,s.ang)>Math.PI/2;
   var heard=!grace&&!behind&&d<T.noise&&(d<T.noise*.55||clear);
   if(s.guardian&&s.altRef&&s.altRef.on){seen=true;s.lastKnown={x:T.x,y:T.y};s.lostT=0}
