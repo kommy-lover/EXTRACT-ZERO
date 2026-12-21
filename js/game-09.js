@@ -723,7 +723,7 @@ function admOn(k){return ADM[k]&&admOk()}
 function admUsed(){if(R)R.admUsed=true}
 function admTick(){
   if(!admOk())return;
-  if(ADM.god){P.hp=P.maxhp;P.sta=100;P.exhaust=false;P.burn=0;P.tox=0;P.rad=0;P.downed=false;if(P.temp!=null)P.temp=100}
+  if(ADM.god){P.hp=P.maxhp;P.sta=P.maxsta||100;P.exhaust=false;P.burn=0;P.tox=0;P.rad=0;P.downed=false;if(P.temp!=null)P.temp=100}
   if(ADM.ammo){var w=curW();if(w&&!WEAP[w.id].free){w.mag.n=WEAP[w.id].mag;P.rel=null}}
 }
 var admCss=document.createElement('style');

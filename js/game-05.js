@@ -612,12 +612,13 @@ function kitFold(rows,res,open){var t=kitHtml(rows,res);return t?'<details'+(ope
 window.xzKit=kitFold;
 function newPlayer(sp){
   var p={x:sp.x,y:sp.y,r:13,ang:0,hp:100,maxhp:100,guard:0,guardRed:0,upA:0,upAT:0,upH:0,upHT:0,eq:{helmet:null,armor:null,pack:null,rig:null},
-    inv:[],w:[null,null,null],cur:3,fireT:0,recoil:0,sta:100,exhaust:false,rel:null,heal:null,exT:0,noise:40,spd:0,hurt:0,hitT:0,hitDir:0,kills:0,sneak:false,sprint:false,knifeAnim:0,flash:0,hpShow:0};
+    inv:[],w:[null,null,null],cur:3,fireT:0,recoil:0,sta:100,maxsta:100,exhaust:false,rel:null,heal:null,exT:0,noise:40,spd:0,hurt:0,hitT:0,hitDir:0,kills:0,sneak:false,sprint:false,knifeAnim:0,flash:0,hpShow:0};
   ['helmet','armor','pack','rig'].forEach(function(t){
     var it=stashDel(LD[t]);if(it)p.eq[t]={c:it.c,dur:it.dur,max:it.max,uid:it.uid};
   });
   ['w0','w1','w2'].forEach(function(k,i){var it=stashDel(LD[k]);if(it)p.w[i]=it.w});
   p.mel=null;{var mit=LD.mel?stashDel(LD.mel):null;if(mit&&mit.k==='melee'&&MELEE[mit.id])p.mel={id:mit.id}}
+  if(!R.mpAll){var rb=rebBonus();if(rb>0){p.hp=p.maxhp=100+rb;p.sta=p.maxsta=100+rb}} /* 환생 보너스: 솔로·동료 출격만, 멀티 제외 */
   P=p;
   var pkN=Math.max(0,Math.floor(+LD.pick)||0);
   for(var pi=0;pi<SAVE.stash.length&&pkN>0;){var ps=SAVE.stash[pi];if(ps.k!=='pick'){pi++;continue}var pc=Math.min(ps.n||1,pkN);for(var pq=0;pq<pc;pq++)p.inv.push({k:'pick',n:1,r:ps.r,v:ps.v,uid:nid()});pkN-=pc;if((ps.n||1)<=pc)SAVE.stash.splice(pi,1);else{ps.n-=pc;pi++}}
@@ -904,7 +905,7 @@ function healMate(){
 /* 팀원이 보낸 치료템 효과를 내가 받을 때 (자가 치료 완료 처리와 같은 규칙) */
 function applyMedFx(md,skipHp){
   if(!skipHp){if(md.hot)P.hot={rate:md.hp/md.hot,t:md.hot};else P.hp=Math.min(P.maxhp,P.hp+md.hp)}
-  if(md.boost){P.boost=md.boost;P.sta=100;P.exhaust=false}
+  if(md.boost){P.boost=md.boost;P.sta=P.maxsta||100;P.exhaust=false}
   if(md.filt)P.filtT=Math.max(P.filtT||0,md.filt);
   if(md.spdT){P.spdM=Math.max(P.spdT>0?P.spdM:1,md.spdM);P.spdT=Math.max(P.spdT||0,md.spdT)}
   if(md.visT){P.visM=Math.max(P.visT>0?P.visM:1,md.visM);P.visT=Math.max(P.visT||0,md.visT)}

@@ -349,7 +349,7 @@ var PREF={slingshot:210,ar:380,m14:480,dmr:560,shot:200,deagle:300,glock:260,m19
 
 /* ============ SAVE / STASH / LOADOUT ============ */
 var STASH_BASE=100,STASH_STEP=20,STASH_PRICE=150000,SELL=.7,BUY=1.25;
-function stashCap(){return Math.max(STASH_BASE,Math.round(+SAVE.cap)||STASH_BASE)}
+function stashCap(){return Math.max(STASH_BASE,Math.round(+SAVE.cap)||STASH_BASE)+(typeof rebE==='function'?10*rebE():0)}
 function expandPrice(){return STASH_PRICE}
 function stashWarn(){
   var left=stashCap()-SAVE.stash.length;if(left>50)return '';
@@ -538,7 +538,8 @@ if(Array.isArray(SAVE.stash)){
 }
 if(!SAVE.kitRem||typeof SAVE.kitRem!=='object')SAVE.kitRem={};
 function capCash(){if(!(SAVE.cash<=9e15))SAVE.cash=(SAVE.cash===SAVE.cash)?9e15:30000}capCash();
-if(!Array.isArray(SAVE.stash)){
+/* v351: 환생 — 처음 지급 장비. 환생할 때도 이걸 다시 준다 */
+function starterKit(){
   SAVE.stash=[];SAVE.cash=30000;
   [['helmet',2],['armor',3],['pack',3],['rig',2]].forEach(function(a){stashAdd(gearItem(a[0],mkGear(a[0],a[1])))});
   ['ar','dmr','deagle'].forEach(function(id){stashAdd({k:'weapon',w:newW(id,3),r:WEAP[id].rar,n:1})});
@@ -546,6 +547,17 @@ if(!Array.isArray(SAVE.stash)){
   stashAdd({k:'med',id:'bandage',n:2});stashAdd({k:'med',id:'ifak',n:1});
   persist();
 }
+if(!Array.isArray(SAVE.stash))starterKit();
+/* v351: 환생 — 첫 환생 ₩1억, 한 번 할 때마다 ₩5천만씩 더 든다. 효과는 10회까지 쌓인다. 출격 중 능력치 보너스는 멀티에는 적용하지 않는다 */
+function rebN(){return Math.max(0,Math.floor(+SAVE.reb)||0)}
+function rebE(){return Math.min(rebN(),10)}
+function rebCost(){return 1e8+5e7*rebN()}
+function rebBonus(){return 5*rebE()}                 /* 최대 체력·스태미너 */
+function rebSell(){return Math.min(.95,.7+.03*rebE())} /* 판매처 매입 비율 (기본 70%) */
+function rebWear(){return .10*(1-.05*rebE())}        /* 수리할 때 최대 내구도 감소율 */
+function rebStart(){return 30000+500000*rebE()}      /* 환생 직후 시작 자금 */
+function rebIncome(){return .1*rebE()}               /* 탈출 수익에 얹어 주는 추가 보너스 비율 */
+function rebApply(){SELL=rebSell();REP_WEAR=rebWear()}
 /* v167: 저가 장비는 새총만 유지. 기존 저장 데이터의 제거 대상 장비와 전용탄도 정리 */
 (function(){
   var removed={},gone={stone:1,pipe22:1,airgun:1,zip9:1,nailer:1};
@@ -665,7 +677,7 @@ if(!freshLD){
 /* ============ ITEMS ============ */
 function mkGear(t,c){var g=GEAR[t];return g.max?{c:c,dur:g.max[c],max:g.max[c]}:{c:c}}
 /* v307: 수리할 때마다 최대 내구도가 줄어든다 (복구한 내구도의 10%, 기본 최대치의 30%까지만) */
-var REP_WEAR=0.10;
+var REP_WEAR=0.10;rebApply();
 function gearMinMax(t,c){return Math.ceil(GEAR[t].max[c]*0.3)}
 function gearBaseMax(t,c){return GEAR[t].max[c]}
 function gearItem(t,g){return {k:'gear',t:t,c:g.c,dur:g.dur,max:g.max,n:1,uid:g.uid}}
