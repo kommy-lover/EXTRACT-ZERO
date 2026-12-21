@@ -543,6 +543,7 @@ function mpWorld(o){
   if(o.k==='vlt'){if(B&&B.vault&&B.vault.vlt){useVault(B.vault,true);buildMiniStatic()}return}
   if(o.k==='wave'){if(B&&o.n>B.wave){B.wave=o.n;B.wt=18;toast('경찰 증원 '+B.wave+'/'+B.maxW+' · 외곽에서 정예 스캐브 접근','#e0533f')}return}
   if(o.k==='tank'){releaseTanks(o.i);return}
+  if(o.k==='brk'){var bkc=R.port&&R.port.brk[o.i|0];if(bkc)useBreaker(bkc,true);return}
   if(o.k==='drm'){var drd=R.drm&&R.drm[o.i|0];if(drd)drumPop(drd,false);return}
   if(o.k==='hg'){var hgg=R.hosp&&R.hosp.gens[o.i|0];if(hgg)hospGenOn(hgg,true);return}
   if(o.k==='rv'){var rvv=R.rx&&R.rx.valves[o.i|0];if(rvv)useValve(rvv,true,+o.np);return}

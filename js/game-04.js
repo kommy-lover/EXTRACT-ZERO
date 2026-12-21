@@ -442,13 +442,14 @@ function updPort(dt){
     if(R.spot>=SPOT_T){R.spot=SPOT_T;if(R.pcd<=0){R.pcd=6;triggerAlarm(P.x,P.y,'서치라이트에 발각되었습니다')}}
   }else R.spot=Math.max(0,R.spot-dt*1.5);
 }
-function useBreaker(c){
+/* v356: 멀티 — 누가 배전함을 해킹하든 그 구역 서치라이트는 모두에게 꺼진다 (카드키·스캐브 경보는 해킹한 본인만) */
+function useBreaker(c,remote){
   if(c.on)return;
   var PT=R.port,off=0;c.on=true;PT.n++;
   PT.lights.forEach(function(l){if(l.z===c.z&&l.on){l.on=false;l.poly=null;off++}});
-  toast(c.name+' 해킹 완료 ('+PT.n+'/'+PT.brk.length+') · '+PORT_ZN[c.z]+' 구역 서치라이트 '+off+'대 정지','#4fd1c5');
-  alertScavs(c.x,c.y,500);
-  if(c.vid){
+  toast((remote?'다른 플레이어가 ':'')+c.name+' 해킹 완료 ('+PT.n+'/'+PT.brk.length+') · '+PORT_ZN[c.z]+' 구역 서치라이트 '+off+'대 정지','#4fd1c5');
+  if(!remote){alertScavs(c.x,c.y,500);mpEv({k:'brk',i:PT.brk.indexOf(c)})}
+  if(c.vid&&!remote){
     var kit=keyItem(c.vid),vb=blds.filter(function(b){return b.vault===c.vid})[0];
     if(!addToInv(kit))dropItem(kit);
     if(vb){
