@@ -988,6 +988,7 @@ window.MPH={
     c.W=Math.round(m.W*f/20)*20;c.H=Math.round(m.H*f/20)*20;c.mk=a;
     c.bn=Math.round(m.bn*a);c.cv=Math.round(m.cv*a);c.out=Math.round(m.out*a);c.sm=m.sm*a;c.time=Math.round(m.time*1.25/60)*60;
     if(m.shaft){c.shG=[5,4];c.radN=10}
+    if(m.port)c.vault=8; /* v359: 항구 야간 — 비밀방(보안실) 8개, 배전함 8개와 1:1 */
     return c},
   modes:function(){return Object.keys(MODES).map(function(k){return {id:k,name:MODES[k].name}})},
   curMap:function(){return SAVE.map},curMode:function(){return SAVE.mode},

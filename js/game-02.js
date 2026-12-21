@@ -835,7 +835,7 @@ function genMap(){
       if(nearReserved(vrc,20))continue;
       if(blds.some(function(b){return rectsOverlap(vrc,b,MP.gap)}))continue;
       if(blds.some(function(b){return b.vault&&dist(b.x,b.y,vx,vy)<900*MF}))continue;
-      makeBuilding(vx,vy,vw,vh,t,'ABCD'[vi]);vi++;
+      makeBuilding(vx,vy,vw,vh,t,'ABCDEFGH'[vi]);vi++;
     }
   }
   if(MP.bank)placeBank(t);
