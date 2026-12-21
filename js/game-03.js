@@ -111,9 +111,10 @@ function buildIndoor(){
   }
   if(MP.gas){ /* v286: 사격으로 터지는 드럼통 — 홀 12개 + 방 4개, 3개 중 1개는 독성(노랑) */
     R.drm=[];var dn=0,dtr=0;
-    while(dn<16&&dtr++<1500){
+    var dmk=R.map.mk||1,dHall=Math.round(12*dmk),dAll=Math.round(16*dmk); /* v357: 멀티 확장 맵은 넓이만큼 */
+    while(dn<dAll&&dtr++<1500*dmk){
       var dx,dy;
-      if(dn<12){dx=rnd(170,W-170);dy=rnd(yN+t+40,yS-40)}else{var drm0=pick(rooms);dx=rnd(drm0.x+30,drm0.x+drm0.w-30);dy=rnd(drm0.y+30,drm0.y+drm0.h-30)}
+      if(dn<dHall){dx=rnd(170,W-170);dy=rnd(yN+t+40,yS-40)}else{var drm0=pick(rooms);dx=rnd(drm0.x+30,drm0.x+drm0.w-30);dy=rnd(drm0.y+30,drm0.y+drm0.h-30)}
       var dr={x:dx-13,y:dy-13,w:26,h:26,kind:'drum'};
       if(!pointFree(dx,dy,24)||nearReserved(dr,20))continue;
       if(indoorDoors.some(function(q){return dist(q.x,q.y,dx,dy)<110}))continue;
@@ -883,7 +884,8 @@ function buildMines(){
     if(conts.some(function(c){return dist(c.x,c.y,x,y)<46}))return false;
     return !R.mines.some(function(m){return dist(m.x,m.y,x,y)<gap});
   }
-  for(q=0;q<MINE_CHEST_N;q++)for(tr=0;tr<120;tr++){
+  var mkk=R.map.mk||1,mineAll=Math.round(MINE_ALL_N*mkk); /* v357: 멀티 확장 맵은 넓이만큼 더 */
+  for(q=0;q<Math.round(MINE_CHEST_N*mkk);q++)for(tr=0;tr<120;tr++){
     var x=rnd(220,W-220),y=rnd(220,H-220);
     if(!pointFree(x,y,26)||!farOK(x,y)||!bldOK(x,y)||chests.some(function(c){return dist(c.x,c.y,x,y)<420}))continue;
     addContainer(x,y,wpick(R.mode.out));var cc=conts[conts.length-1];rebuildBoost(cc);chests.push(cc);
@@ -892,7 +894,7 @@ function buildMines(){
       if(mineOK(mx,my,68)&&dist(mx,my,x,y)>=50)R.mines.push({x:mx,y:my,r:22,rev:false,dead:false,fuse:-1,ph:rnd(0,6)})}
     break;
   }
-  for(tr=0;R.mines.length<MINE_ALL_N&&tr<9000;tr++){
+  for(tr=0;R.mines.length<mineAll&&tr<9000*mkk;tr++){
     var px=rnd(130,W-130),py=rnd(130,H-130);
     if(!mineOK(px,py,MINE_GAP))continue;
     R.mines.push({x:px,y:py,r:22,rev:false,dead:false,fuse:-1,ph:rnd(0,6)});

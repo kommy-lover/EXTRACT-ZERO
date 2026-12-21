@@ -376,8 +376,8 @@ function buildPortLights(){
   var sp=spawns[R.spIdx],z,tr,vaults=blds.filter(function(b){return b.vault}),taken={};
   function inAnyBld(x,y){return blds.some(function(b){return x>b.x&&x<b.x+b.w&&y>b.y&&y<b.y+b.h})}
   for(z=0;z<4;z++){
-    var zx0=(z&1)?W/2:0,zy0=(z&2)?H/2:0,zw=W/2,zh=H/2,made=0;
-    for(tr=0;tr<500&&made<2;tr++){
+    var zx0=(z&1)?W/2:0,zy0=(z&2)?H/2:0,zw=W/2,zh=H/2,made=0,lpz=R.map.mk?4:2; /* v357: 멀티 확장 맵은 구역마다 서치라이트 4대 */
+    for(tr=0;tr<500&&made<lpz;tr++){
       var lx=rnd(zx0+260,zx0+zw-260),ly=rnd(zy0+260,zy0+zh-260);
       if(!pointFree(lx,ly,34)||nearReserved({x:lx-10,y:ly-10,w:20,h:20},0)||inAnyBld(lx,ly))continue;
       if(PT.lights.some(function(l){return dist(l.x,l.y,lx,ly)<900}))continue;
@@ -546,8 +546,8 @@ function buildTurrets(){
   var sp=spawns[R.spIdx],z,tr;
   function free(x,y,m){return pointFree(x,y,m)&&!nearReserved({x:x-12,y:y-12,w:24,h:24},0)&&!inBld(x,y,30)&&!conts.some(function(c){return dist(c.x,c.y,x,y)<55})}
   for(z=0;z<4;z++){
-    var zx=(z&1)?W/2:0,zy=(z&2)?H/2:0,made=0;
-    for(tr=0;tr<600&&made<2;tr++){
+    var zx=(z&1)?W/2:0,zy=(z&2)?H/2:0,made=0,tpz=R.map.mk?4:2; /* v357: 멀티 확장 맵은 구역마다 포탑 4대(제어기도 4개) */
+    for(tr=0;tr<600&&made<tpz;tr++){
       var x=rnd(zx+220,zx+W/2-220),y=rnd(zy+220,zy+H/2-220);
       if(!free(x,y,34)||dist(x,y,sp.x,sp.y)<TUR_RANGE+260)continue; /* 시작 지점은 안전 */
       if(T.guns.some(function(g){return dist(g.x,g.y,x,y)<700}))continue;
@@ -781,7 +781,7 @@ function buildLakeLoot(){
 }
 function buildDrums(){
   R.drums=[];
-  for(var n=0;n<3000&&R.drums.length<7;n++){
+  for(var n=0;n<3000&&R.drums.length<Math.round(7*(R.map.mk||1));n++){
     var x=rnd(220,W-220),y=rnd(220,H-220);
     if(onIce(x,y,120)||!pointFree(x,y,40)||inBld(x,y,50))continue;
     if(R.drums.some(function(d){return dist(d.x,d.y,x,y)<(n<2000?750:400)}))continue;
