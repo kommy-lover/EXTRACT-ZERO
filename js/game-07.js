@@ -1259,6 +1259,8 @@ function cwCopy(text,btn){
   function fb(){var ta=document.createElement('textarea');ta.value=text;ta.style.cssText='position:fixed;left:-999px';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');ok()}catch(e){hubMsg('복사하지 못했습니다. 직접 선택해서 복사하세요','#e0533f')}ta.remove()}
   try{navigator.clipboard.writeText(text).then(ok,fb)}catch(e){fb()}
 }
+/* 관리자 '전체 기록'에서 볼 수 있도록 서버 기록에 남긴다 (관리자 무료 제작은 ₩0 으로 적힌다) */
+function cwLog(kind,name,price,text){try{if(window.xzLog)xzLog('craft','',kind+' 제작 · '+name+' · ₩'+fmt(price)+(price===0?' (관리자 무료)':'')+'\n'+text)}catch(e){}}
 function cwMake(){
   cwInit();var sp=cwClamp(CWF);sp.by=cwBy();var price=cwPay(cwPrice(sp));
   if(SAVE.cash<price){hubMsg('현금이 부족합니다 (필요 ₩'+fmt(price)+')','#e0533f');return}
@@ -1269,6 +1271,7 @@ function cwMake(){
   SAVE.cash-=price;
   var text=cwText(sp);SAVE.cwHist=(Array.isArray(SAVE.cwHist)?SAVE.cwHist:[]);
   SAVE.cwHist=SAVE.cwHist.filter(function(q){return q.t!==text});SAVE.cwHist.unshift({n:sp.n,t:text});SAVE.cwHist=SAVE.cwHist.slice(0,16);
+  cwLog('총',sp.n,price,text);
   persist();renderHub();hubMsg(sp.n+' 제작 −₩'+fmt(price)+' · 제작: '+sp.by,'#79b665');
 }
 /* 붙여넣은 텍스트가 XZM1 이면 근접무기, 아니면 총 — 알맞은 폼으로 바꿔서 채운다 */
@@ -1288,6 +1291,7 @@ function cwMelMake(){
   SAVE.cash-=price;
   var text=cwMelText(sp);SAVE.cwHist=(Array.isArray(SAVE.cwHist)?SAVE.cwHist:[]);
   SAVE.cwHist=SAVE.cwHist.filter(function(q){return q.t!==text});SAVE.cwHist.unshift({n:sp.n,t:text});SAVE.cwHist=SAVE.cwHist.slice(0,16);
+  cwLog('근접',sp.n,price,text);
   persist();renderHub();hubMsg(sp.n+' 제작 −₩'+fmt(price)+' · 제작: '+sp.by,'#79b665');
 }
 (function(){

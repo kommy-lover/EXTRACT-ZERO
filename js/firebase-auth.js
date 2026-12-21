@@ -303,7 +303,7 @@ function logHtml(){
   if(isAdm())h+='<div class="chips"><button data-lgs="me" class="'+(LG.all?'':'cur')+'">내 기록</button><button data-lgs="all" class="'+(LG.all?'cur':'')+'">전체 기록 (관리자)</button></div>';
   if(LG.rows==null){h+='<div class="note">불러오는 중…</div>';loadLogs()}
   else h+=LG.rows.length?LG.rows.map(function(x){
-    var tp=x.type==='send'?'보냄':x.type==='recv'?'받음':'관리';
+    var tp=x.type==='send'?'보냄':x.type==='recv'?'받음':x.type==='craft'?'공방 제작':'관리';
     return '<div class="li" style="display:block"><span style="color:#aab3a2;font-size:12px">'+when(x.ts)+(LG.all?' · '+esc(x.name):'')+'</span><br><b>'+tp+'</b>'+(x.peer?' · '+esc(x.peer):'')+' · '+esc(String(x.text||'').split('\n')[0])+noteHtml({text:String(x.text||'').split('\n').slice(1).join('\n')})+'</div>'}).join(''):'<div class="note">기록이 없습니다.</div>';
   return h
 }
@@ -431,6 +431,7 @@ function giftForm(){
 var AD={dt:null,tg:'me',mode:'item',cat:'all',q:'',sel:null,who:'',names:null,cat0:null,pl:null};
 function isAdm(){return !!S.user&&idFrom(S.user)==='admin'}
 window.xzIsAdm=isAdm;
+window.xzLog=function(t,p,x){LOG(t,p,x)};
 window.xzMyId=function(){try{return S.user?myId():''}catch(e){return ''}};
 function adNames(cb){
   S.db.collection('names').get().then(function(q){var a=[];q.forEach(function(d){a.push({name:d.id,uid:d.data().uid})});a.sort(function(x,y){return x.name<y.name?-1:1});AD.names=a;cb&&cb()}).catch(function(e){msg(errTxt(e))})
