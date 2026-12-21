@@ -519,3 +519,16 @@ body.tm .drawer .hint{font-size:10px}
 .rc.rd{background:#a8222a}.rc.bk{background:#141414}.rc.gr{background:#1d6b3c}
 .rc .chip{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);min-width:22px;height:22px;border-radius:50%;background:#f0c040;color:#1a1020;font:900 9px/22px var(--f-mono,monospace);font-style:normal;text-align:center;border:2px dashed #8a5a10;box-shadow:0 1px 4px #000}
 @media (max-height:520px){.casMain{padding:6px}.cgBig{padding:10px 8px}.rc{padding:6px 0}}
+/* v362b 폰 가로 화면: 캔버스를 높이에 맞춰 줄이고 조작부를 옆에 둔다 (스크롤 없이 한 화면) */
+.cas{height:100vh;height:100dvh}
+@media (orientation:landscape) and (max-height:700px){
+  .casBar{padding:4px 10px;gap:8px}.casBar b{font-size:13px}.casBar .btn{padding:5px 10px}
+  .casMain{flex-wrap:nowrap;align-items:stretch;gap:8px;padding:6px 8px;height:calc(100vh - 38px);height:calc(100dvh - 38px);box-sizing:border-box;justify-content:flex-start}
+  #casCv{flex:0 0 auto;width:min(58vw,calc((100vh - 52px)*1.6));width:min(58vw,calc((100dvh - 52px)*1.6));max-width:none;align-self:flex-start}
+  .cas[data-k="rl"] #casCv{width:min(36vw,calc((100dvh - 52px)*1.6))}
+  #casCtl{flex:1 1 0;min-width:0;max-width:none;overflow-y:auto;overflow-x:hidden;max-height:100%;-webkit-overflow-scrolling:touch}
+  .cgRow{margin:0 0 5px;gap:4px}.cgb{padding:6px 7px;font-size:12px}.cgBig{padding:9px 6px;font-size:15px}.cgBig.spin{font-size:17px}
+  .cgMsg{padding:7px;font-size:12px;margin:0 0 6px}.cgPay{font-size:10.5px;line-height:1.4;margin-top:4px}
+  .rc{padding:5px 0;font-size:9.5px}.rc .chip{min-width:18px;height:18px;font-size:8px;line-height:18px}
+}
+@media (orientation:portrait){.cgBig{padding:12px 8px}}

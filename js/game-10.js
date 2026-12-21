@@ -47,7 +47,7 @@ function casOpen(c){
   if(CG.kind==='sl')cgSlInit();else cgRlInit();
   var w=Math.floor(R.wallet);if(CG.bet>w||CG.allin)CG.bet=Math.max(0,Math.min(w,CG.allin?w:CG.bet));
   $('casTitle').textContent=c.rl?'🎡 룰렛 테이블':'🎰 슬롯머신 · LUCKY 777';
-  CG.el.classList.remove('win','allin');CG.el.hidden=false;
+  CG.el.classList.remove('win','allin');CG.el.setAttribute('data-k',CG.kind);CG.el.hidden=false;
   cgCtl();CG.last=performance.now();CG.raf=requestAnimationFrame(cgLoop);
   cgS(520,.08,.06,'triangle');cgS(780,.1,.06,'triangle',.08);
 }
