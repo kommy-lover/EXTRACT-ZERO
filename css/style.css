@@ -491,3 +491,101 @@ body.tm .drawer .hint{font-size:10px}
 .cwl input,.cwl select{padding:7px 10px;background:#141913;color:#d8dfcf;border:1px solid #2b342a;border-radius:6px;font:inherit;font-size:14px;box-sizing:border-box;width:100%}
 .cwl small{color:#6f776a;font-size:11px}
 .cwta{width:100%;box-sizing:border-box;background:#141913;color:#d8dfcf;border:1px solid #2b342a;border-radius:6px;padding:8px 10px;font:12px/1.5 var(--f-mono,monospace);resize:vertical}
+
+/* ===== v362 카지노 도박 UI ===== */
+#cg{position:absolute;inset:0;z-index:26;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,rgba(40,18,56,.88),rgba(6,3,12,.95) 78%);color:#f2ead3;font-family:'Noto Sans KR',sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+#cg[hidden]{display:none}
+#cg.broke #cgFit{filter:grayscale(1) brightness(.6);transition:filter 1s}
+#cgFit{position:absolute;left:50%;top:50%;width:1000px;height:620px;margin:-310px 0 0 -500px;transform-origin:50% 50%;transition:filter .3s}
+#cgFit.dip{filter:saturate(.5) brightness(.75)}
+#cgIn{width:100%;height:100%;display:flex;flex-direction:column;gap:10px}
+#cgIn.shk{animation:cgShk .5s}
+@keyframes cgShk{0%,100%{transform:none}15%{transform:translate(-9px,5px)}30%{transform:translate(8px,-6px)}45%{transform:translate(-6px,-4px)}60%{transform:translate(5px,5px)}80%{transform:translate(-3px,2px)}}
+#cgTop{display:flex;align-items:center;gap:10px;padding:8px 12px;background:rgba(0,0,0,.45);border:1px solid #7a5a12;border-radius:10px}
+#cgTitle{font:900 20px 'Big Shoulders Display',sans-serif;letter-spacing:1px;color:#e8c14a;margin-right:auto}
+.cgBox{font-size:13px;color:#b9b09a;display:flex;align-items:center;gap:6px;padding:3px 9px;border:1px solid rgba(232,193,74,.25);border-radius:6px;background:rgba(0,0,0,.3)}
+.cgBox b{color:#f0c040;font:700 16px 'JetBrains Mono',monospace}
+.cgBox.hot{color:#ff8a7a;border-color:#e0533f}.cgBox.calm{color:#8fd694}
+#cgTm.low{color:#ff6a5a}
+.cgBar{display:inline-block;width:90px;height:9px;background:#1a1420;border:1px solid #5a4a20;border-radius:5px;overflow:hidden}
+.cgBar u{display:block;height:100%;width:0;background:#e8c14a;transition:width .3s}.cgBar u.mid{background:#f08a2a}.cgBar u.hi{background:#e0333f;animation:cgBlink .5s infinite alternate}
+@keyframes cgBlink{to{opacity:.45}}
+#cgLv,#cg button{font:700 14px 'Noto Sans KR',sans-serif;color:#f2ead3;background:#2a1f36;border:1px solid #7a5a12;border-radius:8px;padding:8px 12px;cursor:pointer}
+#cg button:hover:not(:disabled){background:#3d2b4f;border-color:#e8c14a}
+#cg button:disabled{opacity:.4;cursor:default}
+#cg kbd{font:600 10px 'JetBrains Mono',monospace;opacity:.6;border:1px solid currentColor;border-radius:3px;padding:0 4px;margin-left:4px}
+#cgBody{flex:1;min-height:0}
+#cgFoot{font-size:11px;color:#8e8470;text-align:center}
+#cgFx{position:absolute;left:0;top:0;pointer-events:none}
+#cgFlash{position:absolute;inset:0;pointer-events:none;opacity:0}#cgFlash.on{animation:cgFl .7s ease-out}
+@keyframes cgFl{0%{opacity:1}100%{opacity:0}}
+#cgBanner{position:absolute;left:0;right:0;top:34%;text-align:center;pointer-events:none;opacity:0}
+#cgBanner b{display:block;font:900 72px 'Big Shoulders Display',sans-serif;letter-spacing:4px;color:#ffe27a;text-shadow:0 0 24px #ff9d00,0 4px 0 #7a4a00}
+#cgBanner small{display:block;font:700 22px 'Noto Sans KR',sans-serif;color:#fff3c0;text-shadow:0 2px 6px #000}
+#cgBanner.on{animation:cgBn 2.6s ease-out}#cgBanner.on.t4{animation-duration:4.2s}#cgBanner.on.t4 b{font-size:104px;color:#fff0a0}
+#cgBanner.on.t0 b{color:#ff6a5a;text-shadow:0 0 24px #a00,0 4px 0 #400}
+@keyframes cgBn{0%{opacity:0;transform:scale(.3)}12%{opacity:1;transform:scale(1.15)}22%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
+.cgFl{position:absolute;transform:translate(-50%,-50%);font:900 30px 'JetBrains Mono',monospace;pointer-events:none;animation:cgRise 1.8s ease-out forwards;text-shadow:0 2px 6px #000;white-space:nowrap}
+.cgFl.win{color:#ffe27a}.cgFl.win.t3,.cgFl.win.t4{font-size:44px}.cgFl.lose{color:#ff6a5a}.cgFl.push{color:#cfc8b4;font-size:22px}
+@keyframes cgRise{0%{opacity:0;margin-top:20px}15%{opacity:1}100%{opacity:0;margin-top:-90px}}
+.cgMsg{text-align:center;font:700 17px 'Noto Sans KR',sans-serif;min-height:26px;color:#d9d0b4}
+.cgMsg.win{color:#ffe27a;text-shadow:0 0 10px #ff9d00}.cgMsg.lose{color:#ff8a7a}.cgMsg.tens{color:#ff6a5a;animation:cgBlink .45s infinite alternate}
+/* 슬롯 */
+.cgSl{display:flex;gap:18px;height:100%}
+.cgCab{width:560px;border-radius:26px;padding:12px 20px 14px;background:linear-gradient(#5a1c6e,#2a0d3a);border:4px solid #e8c14a;box-shadow:0 0 0 3px #7a5a12,0 0 40px rgba(232,193,74,.35),inset 0 0 30px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:6px;transition:box-shadow .3s}
+.cgCab.win{animation:cgGlow .35s infinite alternate}.cgCab.tens{box-shadow:0 0 0 3px #7a1212,0 0 60px rgba(255,40,40,.55),inset 0 0 40px rgba(120,0,0,.55);border-color:#ff5a4a}
+.cgCab.allin{border-color:#ff5a4a}
+@keyframes cgGlow{to{box-shadow:0 0 0 3px #ffd54f,0 0 90px rgba(255,214,90,.9),inset 0 0 30px rgba(255,200,60,.3)}}
+.cgMarq{display:flex;justify-content:space-between;padding:0 4px}.cgMarq i{width:13px;height:13px;border-radius:50%;background:#ffd54f;box-shadow:0 0 8px #ffb300;animation:cgBulb .9s infinite}
+.cgCab.win .cgMarq i{animation-duration:.18s;background:#fff}.cgCab.tens .cgMarq i{background:#ff4a3a;box-shadow:0 0 10px #f00;animation-duration:.3s}
+@keyframes cgBulb{0%,100%{opacity:.25}50%{opacity:1}}
+.cgLogo{text-align:center;font:900 34px 'Big Shoulders Display',sans-serif;letter-spacing:5px;color:#fff3c0;text-shadow:0 0 14px #ff9d00}.cgLogo span{color:#ff4a4a}
+.cgReelBox{background:#0d0614;border:4px solid #b8860b;border-radius:12px;padding:0;overflow:hidden;align-self:center;box-shadow:inset 0 0 20px #000}
+#cgReels{display:block;width:480px;height:330px}
+.cgSide{flex:1;display:flex;flex-direction:column;gap:10px;min-width:0}
+#cgPayC{width:260px;height:200px;align-self:center;background:rgba(0,0,0,.35);border:1px solid #5a4a20;border-radius:10px}
+.cgBet{background:rgba(0,0,0,.35);border:1px solid #5a4a20;border-radius:10px;padding:8px 10px}
+.cgBetT{font-weight:700;font-size:13px;color:#e8c14a}.cgBetT small{color:#8e8470;font-weight:400}
+.cgBetRow{display:flex;align-items:center;gap:8px;margin:5px 0}.cgBetRow b{flex:1;text-align:center;font:700 22px 'JetBrains Mono',monospace;color:#fff}
+.cgBetRow b.big{color:#f0a030}.cgBetRow b.allin{color:#ff5a4a;animation:cgBlink .5s infinite alternate}
+.cgBetQ{display:flex;gap:6px}.cgBetQ button{flex:1;padding:6px 2px!important;font-size:12px!important}.cgBetQ .allinb{border-color:#e0533f!important;color:#ff9a8a!important}
+.cgBetS{font-size:11px;color:#8e8470;text-align:center;margin-top:3px}
+.cgSpin{font:900 26px 'Big Shoulders Display',sans-serif!important;letter-spacing:3px;padding:12px!important;background:linear-gradient(#e8a33a,#a85d00)!important;color:#1a0e00!important;border-color:#ffd54f!important;border-radius:12px!important}
+.cgSpin.allin{background:linear-gradient(#ff5a4a,#a00)!important;color:#fff!important;animation:cgBlink .55s infinite alternate}.cgSpin.sm{font-size:20px!important;padding:8px 18px!important}
+.cgDD{background:rgba(0,0,0,.5);border:2px solid #e8c14a;border-radius:10px;padding:8px 10px}
+.cgDDt{font-weight:900;color:#ffe27a}.cgDDt small{color:#b9b09a;font-weight:400}
+.cgDDrow{display:flex;align-items:center;gap:10px;margin:6px 0}.cgDDv{font-size:12px;color:#b9b09a}.cgDDv b{display:block;color:#ffe27a;font:700 18px 'JetBrains Mono',monospace}
+.cgDDc{width:54px;height:74px;border-radius:8px;background:#fbf8ee;color:#444;font:900 34px sans-serif;display:grid;place-items:center;box-shadow:0 3px 8px #000}
+.cgDDc.red{color:#c0262d}.cgDDc.blk{color:#111}.cgDDc.spin{animation:cgBlink .15s infinite alternate}
+.cgDDb{display:flex;gap:6px}.cgDDb button{flex:1;padding:7px 2px!important;font-size:13px!important}.ddr{background:#7a1218!important}.ddk{background:#16161b!important}.ddc{background:#1f5a2e!important}
+/* 룰렛 */
+.cgRl{display:flex;gap:14px;height:100%}
+.cgWheelBox{width:350px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.cgWheelW{position:relative;width:340px;height:340px}#cgWheel{width:340px;height:340px;display:block}
+.cgRes{position:absolute;left:50%;top:50%;width:70px;height:70px;margin:-35px 0 0 -35px;border-radius:50%;display:grid;place-items:center;font:900 34px 'Big Shoulders Display',sans-serif;color:#fff;border:3px solid #ffd54f;box-shadow:0 0 24px #ffb300;animation:cgPop .4s}
+.cgRes[hidden]{display:none}.cgRes.r{background:#b3262d}.cgRes.b{background:#16161b}.cgRes.g{background:#14683a}
+@keyframes cgPop{0%{transform:scale(.2)}70%{transform:scale(1.25)}100%{transform:scale(1)}}
+.cgHist{display:flex;gap:4px;min-height:24px;align-items:center}.cgHist small{color:#8e8470}
+.cgHist span{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:700 11px sans-serif;color:#fff;border:1px solid #c9a24a}.cgHist .r{background:#b3262d}.cgHist .b{background:#16161b}.cgHist .g{background:#14683a}
+.cgBoardBox{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}
+.cgBoard{display:grid;grid-template-columns:44px repeat(12,1fr) 52px;grid-auto-rows:42px;gap:3px;background:#0f3d2a;border:3px solid #c9a24a;border-radius:8px;padding:6px}
+.cgC{position:relative;display:grid;place-items:center;font:700 14px 'Noto Sans KR',sans-serif;border:1px solid rgba(232,193,74,.5);border-radius:4px;cursor:pointer;background:rgba(0,0,0,.15);color:#f2ead3}
+.cgC:hover{filter:brightness(1.4)}.cgC.red{background:#b3262d}.cgC.blk{background:#16161b}.cgC.zero{background:#14683a}
+.cgC.hit{animation:cgHit .4s infinite alternate;z-index:2}@keyframes cgHit{to{box-shadow:0 0 16px 3px #ffd54f;border-color:#fff}}
+.cgChipOn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);min-width:26px;height:26px;border-radius:50%;background:var(--cc);border:3px dashed rgba(255,255,255,.85);color:#111;font:900 9px sans-serif;display:grid;place-items:center;font-style:normal;box-shadow:0 2px 4px #000;padding:0 2px}
+.cgChipRow{display:flex;gap:8px;justify-content:center}
+.cgChipB{width:58px;height:58px;border-radius:50%!important;background:var(--cc)!important;border:4px dashed rgba(255,255,255,.85)!important;color:#111!important;font-weight:900!important;padding:0!important}.cgChipB.on{transform:translateY(-6px);box-shadow:0 0 14px #ffd54f}
+.cgRlBtn{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.cgTot{margin-right:auto;font-size:13px;color:#b9b09a}.cgTot b{color:#f0c040;font:700 18px 'JetBrains Mono',monospace}
+.cgRlNote{font-size:11px;color:#8e8470}
+/* 블랙잭 */
+.cgBj{display:flex;flex-direction:column;gap:10px;height:100%}
+.cgFelt{flex:1;background:radial-gradient(ellipse at 50% 50%,#1b6b44,#0b3a25);border:6px solid #7a5a12;border-radius:60px;box-shadow:inset 0 0 50px #000,0 0 30px rgba(0,0,0,.6);padding:18px 40px;display:flex;flex-direction:column;justify-content:space-between;position:relative}
+.cgBjRow{display:flex;align-items:center;gap:22px;min-height:112px}.cgLbl{width:130px;font-size:14px;color:#cfe8d4}.cgLbl b{display:block;font:700 22px 'JetBrains Mono',monospace;color:#fff}
+.cgCards{display:flex;padding-left:26px}.cgBjMid{font-size:20px}.cgBjStake{position:absolute;right:46px;top:50%;transform:translateY(-50%);font:700 15px 'JetBrains Mono',monospace;color:#f0c040}
+.cgCard{width:68px;height:96px;border-radius:8px;background:#fbf8ee;color:#111;position:relative;box-shadow:0 4px 10px rgba(0,0,0,.55);font-weight:900;margin-left:-26px;transition:transform .22s}
+.cgCard.red{color:#c0262d}.cgCard .r{position:absolute;left:6px;top:4px;font-size:20px}.cgCard .s{position:absolute;left:0;right:0;top:34px;text-align:center;font-size:36px}
+.cgCard.back{background:repeating-linear-gradient(45deg,#7a1230 0 6px,#5b0d24 6px 12px);border:3px solid #fbf8ee}
+.cgCard.deal{animation:cgDeal .35s ease-out}@keyframes cgDeal{0%{transform:translate(120px,-140px) rotate(25deg);opacity:0}100%{transform:none;opacity:1}}
+.cgBjCtl{min-height:150px}.cgBjBet{display:flex;gap:14px;align-items:stretch}.cgBjBet .cgBet{flex:1}.cgBjBet .cgSpin{width:260px}
+.cgBjAct{display:flex;gap:14px}.cgBjAct button{flex:1;font:900 28px 'Big Shoulders Display',sans-serif!important;letter-spacing:2px;padding:26px!important}
+.cgBjAct .hit{background:#1f5a2e}.cgBjAct .stand{background:#7a1218}.cgBjAct .dbl{background:#7a5a12}

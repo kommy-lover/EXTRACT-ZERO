@@ -316,7 +316,7 @@ function startRaid0(){
   if(mp.casino){
     toast('카지노 호텔 · 맵 전체가 카지노입니다. 얌전히 돌아다니는 동안 스캐브는 당신을 보지도 듣지도 못합니다','#e8c14a');
     toast('총을 쏘거나 큰 폭발음을 내거나 출입제한구역(붉은 바닥·미니맵 붉은 사각형)에 들어가면 전원이 적대로 돌아섭니다 · 제한구역에는 현금 금고와 정예 경비가 있습니다','#e0533f');
-    toast('슬롯머신·룰렛은 칩(지참금 ₩'+fmt(R.wallet0)+' + 금고 현금)으로 베팅합니다 · 탈출하면 남은 칩이 현금으로 환급되고, 사망·실종하면 전부 잃습니다','#f0c040');
+    toast('슬롯머신·룰렛·블랙잭은 칩(지참금 ₩'+fmt(R.wallet0)+' + 금고 현금)으로 베팅합니다 · E 로 앉으면 전체 화면 도박이 열리고 시간은 계속 흐릅니다 · 큰돈을 따면 경비의 주목도가 오릅니다 · 탈출하면 남은 칩이 현금으로 환급되고, 사망·실종하면 전부 잃습니다','#f0c040');
   }
   if(mp.prison){
     toast('교도소 폭동 · 감방 문은 전부 잠겨 있습니다. 구획마다 전기 제어실(E '+CTL_HOLD+'초 유지)을 해킹하면 문이 열립니다 · 제어실은 복도뿐 아니라 구획 바깥벽의 노란 정비 통로로도 들어갈 수 있습니다 (나만 지날 수 있고 통과 중에는 매우 느려집니다)','#e07a3a');
@@ -569,7 +569,7 @@ function update(dt){
   if(hasPick())solids.forEach(function(door){if(door.kind!=='lock'||door.cell)return;var d0=dist(P.x,P.y,door.x+door.w/2,door.y+door.h/2);if(d0>=52||d0>=bd)return;var lk=conts.filter(function(x){return x.lock&&x.rect===door})[0];if(!lk)lk=door.pickCont||(door.pickCont={lock:true,vid:door.vid||'문',name:'잠긴 문',x:0,y:0,w:18,h:18,rect:door});lk.x=door.x+door.w/2;lk.y=door.y+door.h/2;bd=d0;best=lk});
   if(R.prison&&hasPick())R.prison.cells.forEach(function(ce){if(!ce.locked)return;var d0=dist(P.x,P.y,ce.door.x+ce.door.w/2,ce.door.y+ce.door.h/2);if(d0<52&&d0<bd){bd=d0;best=ce.door.pickCont||(ce.door.pickCont={lock:true,vid:'감방',name:'잠긴 감방 문',x:ce.door.x+ce.door.w/2,y:ce.door.y+ce.door.h/2,w:18,h:18,rect:ce.door,cell:ce})}});
   if(P.downed)best=null;R.near=best;
-  if(keys.KeyE&&best&&best.gen&&!best.sw&&(!best.on||turRehack(best))&&!(best.hg&&!hospBO())&&!(best.slot&&best.cd>0)&&!lootC&&!paused){
+  if(keys.KeyE&&best&&best.gen&&!best.sw&&(!best.on||turRehack(best))&&!(best.hg&&!hospBO())&&!(best.slot&&(best.cd>0||!best.safe))&&!CG.open&&!lootC&&!paused){
     R.gc=(R.gc||0)+dt;R.gcN=(R.gcN||0)-dt;
     if(R.gcN<=0){R.gcN=2;alertScavs(best.x,best.y,(best.brk||best.ctl||best.trt||best.rv||best.slot)?340:best.vlt?900:650);if(!best.brk&&!best.trt)sfxTick(130,.25,.08,'sawtooth')}
     if(R.gc>=genHold(best)){R.gc=0;R.gcN=0;useGen(best)}
