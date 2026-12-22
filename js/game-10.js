@@ -49,6 +49,12 @@ function cgFlash(col){var f=$('cgFlash');f.style.background=col;f.className='';v
 function cgShake(){var f=$('cgIn');f.classList.remove('shk');void f.offsetWidth;f.classList.add('shk')}
 function cgFloat(txt,p,cls){var d=document.createElement('div');d.className='cgFl '+(cls||'');d.textContent=txt;d.style.left=p.x+'px';d.style.top=p.y+'px';CG.el.appendChild(d);setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d)},1900)}
 
+/* v366: 배너·번쩍임 요소는 창을 닫아도 남아 있어서, 다시 열면(display 가 켜지면) 직전 애니메이션이 처음부터 재생된다 → 열 때 지운다 */
+function cgFxReset(){
+  var b=$('cgBanner');b.className='';b.innerHTML='';$('cgFlash').className='';$('cgIn').classList.remove('shk');$('cgFit').classList.remove('dip');
+  var a=CG.el.querySelectorAll('.cgFl');for(var i=0;i<a.length;i++)a[i].parentNode.removeChild(a[i]);
+}
+
 /* ---------- 이펙트 캔버스 (코인 · 반짝임 · 후광) ---------- */
 function cgCoin(x,y,vx,vy){CG.fx.push({k:'c',x:x,y:y,vx:vx,vy:vy,r:Math.random()*6.28,vr:rnd(-12,12),life:rnd(1.5,2.8),t:0,s:rnd(7,13)})}
 function cgBurst(x,y,n,pow){for(var i=0;i<n;i++){var a=-Math.PI/2+rnd(-1.2,1.2),sp=rnd(.35,1)*pow;cgCoin(x,y,Math.cos(a)*sp,Math.sin(a)*sp)}
@@ -110,7 +116,7 @@ function cgOpen(c){
   if(CG.kind==='sl'){T.textContent='LUCKY 777 슬롯머신';B.innerHTML=cgSlHtml()}
   else if(CG.kind==='rl'){T.textContent='유러피언 룰렛 · 37칸';B.innerHTML=cgRlHtml()}
   else{T.textContent='블랙잭 · 딜러는 17에서 멈춤';B.innerHTML=cgBjHtml()}
-  $('cg').classList.remove('broke');
+  $('cg').classList.remove('broke');cgFxReset();
   CG.el.hidden=false;cgFitUpdate();
   if(CG.kind==='sl')cgSlInit();else if(CG.kind==='rl')cgRlInit();else cgBjInit();
   cgBetUi();CGS.bell();
