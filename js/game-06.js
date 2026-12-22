@@ -230,7 +230,7 @@ function xzSeedRng(a){a=a>>>0;return function(){a=(a+0x6D2B79F5)>>>0;var t=a;t=M
 /* v301: 솔로 출격도 시드를 만들어 맵 생성에 쓰고(같은 시드 = 같은 맵·상자), 기록에 남긴다. 멀티는 방장이 정한 시드를 그대로 쓴다 */
 function startRaid(){
   if(window.__mpOn)return startRaid0();
-  var orig=Math.random,sd=(orig()*4294967296)>>>0,r;
+  var orig=Math.random,sd=window.__prSeed!=null?window.__prSeed>>>0:(orig()*4294967296)>>>0,r;
   Math.random=xzSeedRng(sd);
   try{r=startRaid0()}finally{Math.random=orig}
   if(typeof state!=='undefined'&&state==='raid'&&R)R.seed=sd;
@@ -241,7 +241,7 @@ function startRaid0(){
   if(tutI>=0){tutI=-1;tutClear();$('tutCard').hidden=true}if($('tutAsk'))$('tutAsk').hidden=true;
   fixLD();
   var m=MODES[SAVE.mode]||MODES.n;
-  if(ldValue()<m.minVal&&!window.__mpOn){hubMsg('['+m.name+'] 최소 장비 가치 ₩'+fmt(m.minVal)+' 이상이 필요합니다','#e0533f');return}
+  if(ldValue()<m.minVal&&!window.__mpOn&&!window.__prOn){hubMsg('['+m.name+'] 최소 장비 가치 ₩'+fmt(m.minVal)+' 이상이 필요합니다','#e0533f');return}
   if(ldUsed()>ldCap()){hubMsg('가방 슬롯을 초과했습니다','#e0533f');return}
   saveLD();
   var mp=MAPS[SAVE.map]||MAPS.o;W=mp.W;H=mp.H;MF=Math.hypot(W,H)/Math.hypot(3600,2800);
@@ -432,8 +432,10 @@ function endRaid(kind){if(R&&R.range&&state==='raid'){if(kind==='quit'||kind==='
   SAVE.runlog.push({ts:Date.now(),map:R.map.name,mode:m.name,res:kind,sec:secs,kills:P.kills|0,v0:Math.round(R.startVal),v1:Math.round(val),loot:lootL,lootN:lootA.length,kit:kit,seed:R.seed,adm:R.admUsed?1:undefined,
     cz:R.map.casino?{in:Math.round(R.wallet0||0),out:Math.round(R.wallet||0),safe:Math.round(R.czSafe||0)}:undefined});
   if(SAVE.runlog.length>30)SAVE.runlog=SAVE.runlog.slice(-30);
+  if(PR)h=prResult(h);
   box.innerHTML=h;var kb=box.querySelector('.btns');if(kb)kb.insertAdjacentHTML('beforebegin',kitFold(kit,kind,true));persist();try{if(window.XZC)XZC.flush()}catch(e){}
   $('result').hidden=false;
+  prRestore();
   if(R.mpAll&&window.MPG)MPG.afterEnd(kind);
 }
 

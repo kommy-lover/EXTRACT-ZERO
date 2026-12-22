@@ -366,6 +366,7 @@ function renderStash(){
   h+='<div class="rowbar"><span>반입 장비 가치 ₩'+fmt(lv)+'</span><span style="color:'+(lock0?'#e0533f':'#79b665')+'">['+m0.name+'] 최소 ₩'+fmt(m0.minVal)+(lock0?' · 부족':'')+'</span></div>';
   h+='<div class="btns"><button type="button" class="btn sm" data-act="auto">최고 장비 자동 선택</button><button type="button" class="btn sm" data-act="clear">모두 해제</button></div>';
   h+='<button class="btn primary" id="go" type="button" data-act="go"'+((over||lock0)?' disabled':'')+'>출격 · '+m0.name+'</button>';
+  h+=prRowHtml('pc');
   h+='</div>';
   /* 오른쪽: 창고 */
   var f=HUB.filt,cats=[['all','전체'],['gear','방어구'],['weapon','무기'],['ammo','탄약'],['med','의료'],['mine','지뢰·재료·투척'],['pick','도구'],['val','물품']];
@@ -1411,5 +1412,53 @@ $('quickStart').addEventListener('click',function(){
   startRaid();
   if(state==='menu'){var hm=$('hubMsg');qsFloat(hm&&hm.textContent?hm.textContent:'출격 조건을 확인하세요','#e0533f');qsSync()}
 });
+/* ===== v373: 연습 게임 — 지금 장비 그대로 실제 맵에 출격하되, 끝나면 저장을 출격 전으로 되돌린다 (잃는 것도 얻는 것도 없음). 시드는 선택 ===== */
+var PR=null,prText=''; /* PR = 연습 중일 때의 출격 전 저장 사본 */
+function prRowHtml(where){return '<div class="prow prow-'+where+'"><input class="prSeed" type="text" maxlength="24" autocomplete="off" placeholder="맵 시드 (선택)" aria-label="연습 게임 맵 시드 (비우면 무작위)" value="'+vwEsc(prText)+'"><button type="button" class="btn sm prGo">🧪 연습 게임</button></div>'}
+/* 빈칸 = 무작위, 0~4294967295 숫자 = 그대로(기록의 시드와 같은 값), 그 밖의 글자 = 글자에서 만든 숫자 */
+function prSeedOf(t){
+  t=String(t||'').trim();if(!t)return (Math.random()*4294967296)>>>0;
+  if(/^\d{1,10}$/.test(t)&&+t<=4294967295)return +t>>>0;
+  var h=2166136261;for(var i=0;i<t.length;i++)h=Math.imul(h^t.charCodeAt(i),16777619);return h>>>0;
+}
+function prStart(seed){
+  if(state!=='menu'||window.__mpOn){qsFloat('지금은 연습을 시작할 수 없습니다 · 메인 화면에서 눌러주세요','#e8a33a');return}
+  normSave();fixLD();
+  PR={save:JSON.stringify(SAVE),ld:JSON.stringify(LD),seed:seed};
+  window.__noPersist=true;window.__prOn=true;window.__prSeed=seed;
+  try{startRaid()}catch(e){prRestore();throw e}finally{window.__prOn=false;window.__prSeed=null}
+  if(state!=='raid'){prRestore();var hm=$('hubMsg');qsFloat(hm&&hm.textContent?hm.textContent:'출격 조건을 확인하세요','#e0533f');return}
+  R.practice=true;
+  toast('연습 게임 · 죽거나 포기해도 잃지 않고, 얻은 것도 남지 않습니다 · 맵 시드 '+seed,'#4fd1c5');
+}
+function prRestore(){
+  if(!PR)return;var k=PR;PR=null;
+  var o=JSON.parse(k.save),zm=SAVE.zoom,tc=SAVE.touch;
+  Object.keys(SAVE).forEach(function(n){delete SAVE[n]});Object.keys(o).forEach(function(n){SAVE[n]=o[n]});
+  LD=JSON.parse(k.ld);
+  SAVE.zoom=zm;SAVE.touch=tc;SAVE.set=SET; /* 연습 중에 바꾼 설정·배율은 유지 */
+  window.__noPersist=false;persist();
+}
+/* 결과 화면 문구를 연습용으로 바꾼다 */
+function prResult(h){
+  return h.replace('가지고 있던 모든 무장과 아이템을 잃었습니다.','연습이라 아무것도 잃지 않았습니다.')
+    .replace('모든 장비가 보관함에 반입되었습니다.','연습이라 얻은 물건은 보관함에 들어가지 않습니다.')
+    .replace('을 잃었습니다 (탈출 실패)','(연습이라 지참금은 그대로)')
+    .replace('잃은 장비 총가치','연습에서 걸었던 장비 가치').replace('−₩','₩')
+    .replace('<div class="btns">','<p class="why" style="color:#4fd1c5">🧪 연습 게임 · 맵 시드 <b>'+PR.seed+'</b></p><div class="btns"><button class="btn" id="prAgain" type="button" data-seed="'+PR.seed+'">같은 시드로 다시</button>');
+}
+/* 결과 화면 없이 메인으로 빠져나간 경우의 안전장치 */
+setInterval(function(){if(PR&&state==='menu')prRestore()},700);
+(function(){
+  var q=$('quickStart');if(q)q.insertAdjacentHTML('afterend',prRowHtml('quick'));
+  document.addEventListener('input',function(e){
+    var t=e.target;if(!t.classList||!t.classList.contains('prSeed'))return;
+    prText=t.value;var l=document.querySelectorAll('.prSeed');for(var i=0;i<l.length;i++)if(l[i]!==t)l[i].value=prText;
+  });
+  document.addEventListener('click',function(e){
+    var t=e.target.closest&&e.target.closest('.prGo');if(t){prStart(prSeedOf(prText));return}
+    if(e.target.id==='prAgain'){var sd=+e.target.getAttribute('data-seed');HUB.tab='stash';HUB.confirm='';state='menu';$('result').hidden=true;$('menu').hidden=false;R=null;P=null;renderHub();prStart(sd)}
+  });
+})();
 $('setBtn').addEventListener('click',openSettings);
 $('pSet').addEventListener('click',openSettings);

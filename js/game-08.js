@@ -71,7 +71,7 @@ function onKey(code){
 }
 function syncZoomUI(){var p=Math.round(ZM*100);$('zRange').value=p;$('zVal').textContent=p+'%'}
 function setZoom(v){ZM=clamp(Math.round(v*20)/20,.25,1.8);SC=BASE*ZM;SAVE.zoom=ZM;persist();syncZoomUI()}
-function setPause(v){paused=v;$('pause').hidden=!v;if(v){syncZoomUI();var tq=!!(R&&R.tut);$('pQuit').textContent=tq?(R.range?'사격장 나가기':'연습 나가기'):'포기 (장비 전부 상실)';var pw=$('pause').querySelector('.why');if(pw)pw.textContent=tq?'Esc 로 돌아갑니다. 연습은 장비·돈에 영향이 없습니다.':'Esc 로 돌아갑니다. 포기하면 가진 모든 것을 잃습니다.'}else{SAVE.zoom=ZM;persist();$('stage').focus()}}
+function setPause(v){paused=v;$('pause').hidden=!v;if(v){syncZoomUI();var tq=!!(R&&R.tut);$('pQuit').textContent=tq?(R.range?'사격장 나가기':'연습 나가기'):R&&R.practice?'연습 게임 나가기':'포기 (장비 전부 상실)';var pw=$('pause').querySelector('.why');if(pw)pw.textContent=tq?'Esc 로 돌아갑니다. 연습은 장비·돈에 영향이 없습니다.':R&&R.practice?'Esc 로 돌아갑니다. 연습 게임은 나가도 잃지 않습니다.':'Esc 로 돌아갑니다. 포기하면 가진 모든 것을 잃습니다.'}else{SAVE.zoom=ZM;persist();$('stage').focus()}}
 $('zOut').addEventListener('click',function(){setZoom(ZM-.05)});
 $('zIn').addEventListener('click',function(){setZoom(ZM+.05)});
 $('zReset').addEventListener('click',function(){setZoom(1)});
