@@ -3,6 +3,7 @@
 function updateHUD(){
   var t=Math.max(0,R.time),m=Math.floor(t/60),s=Math.floor(t%60);
   setTxt('timer',R.range?'사격장':R.tut?'연습':(m<10?'0':'')+m+':'+(s<10?'0':'')+s);
+  var sb=$('spdBox');sb.hidden=!R.practice;if(R.practice)setTxt('spdVal',(R.tspd||1)+'배속');
   var tm=$('timer');if(t<180&&!tm.classList.contains('low'))tm.classList.add('low');else if(t>=180&&tm.classList.contains('low'))tm.classList.remove('low');
   var nearest=null,nd=1e9;extracts.forEach(function(e){var d=dist(P.x,P.y,e.x,e.y);if(d<nd){nd=d;nearest=e}});
   var otx=!nearest?'':'가장 가까운 탈출 지점 '+nearest.id+' · '+Math.round(nd/12)+'m';
@@ -1439,6 +1440,15 @@ function prRestore(){
   SAVE.zoom=zm;SAVE.touch=tc;SAVE.set=SET; /* 연습 중에 바꾼 설정·배율은 유지 */
   window.__noPersist=false;persist();
 }
+/* v374: 연습 게임에서만 게임 시간 속도를 바꾼다. d=-1 느리게, 1 빠르게, 0 원래 속도 */
+var PR_SPEEDS=[.25,.5,1,1.5,2,3,5];
+function prSpeed(d){
+  if(!R||!R.practice||state!=='raid')return;
+  var i=PR_SPEEDS.indexOf(R.tspd||1);
+  R.tspd=d?PR_SPEEDS[clamp(i+d,0,PR_SPEEDS.length-1)]:1;
+  updateHUD();
+}
+['spdDn','spdVal','spdUp'].forEach(function(id,i){$(id).addEventListener('click',function(){prSpeed(i-1);$('stage').focus()})});
 /* 결과 화면 문구를 연습용으로 바꾼다 */
 function prResult(h){
   return h.replace('가지고 있던 모든 무장과 아이템을 잃었습니다.','연습이라 아무것도 잃지 않았습니다.')

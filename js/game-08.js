@@ -54,6 +54,8 @@ function onKey(code){
     case 'KeyX':cycleMine();break;
     case 'KeyB':detonateC4();break;
     case 'KeyN':scoutNoise();break;
+    case 'BracketLeft':prSpeed(-1);break;
+    case 'BracketRight':prSpeed(1);break;
     case 'KeyQ':beginThrow();break;
     case 'KeyZ':cycleThr();break;
     case 'Digit1':selectSlot(0);break;
@@ -690,7 +692,9 @@ function frameBody(ts){
   var steps=clamp(Math.round((ts-fPrev)/FT),1,4);fPrev=ts;last=ts;
   tuiFrame();
   if(state==='raid'&&R&&P&&!TI.pr){
-    for(var s=0;s<steps;s++){update(1/60);if(state!=='raid')break}
+    /* v374: 연습 게임 속도 — 빠를 때는 1/60 이하 간격으로 여러 번, 느릴 때는 간격을 줄여 매 프레임 갱신(끊김 없음) */
+    var tot=steps*(R.practice&&R.tspd||1),n=Math.max(1,Math.ceil(tot-1e-9));
+    for(var s=0;s<n;s++){update(tot/n/60);if(state!=='raid')break}
     if(state==='raid'){updateHUD();drawMini();if(TI.on)tuiSync()}
   }else if(state==='result'&&R&&R.spec&&window.MPG)MPG.specTick(1/60);
   render();SFX.draw();
