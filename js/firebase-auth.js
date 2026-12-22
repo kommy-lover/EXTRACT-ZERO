@@ -285,11 +285,17 @@ function loadLogs(){
 function runSeed(r){return r.seed==null?'':'<br>맵 시드 <b style="color:#d8dfcf;letter-spacing:1px">'+('00000000'+(r.seed>>>0).toString(16).toUpperCase()).slice(-8)+'</b>'}
 function runTime(r){return Math.floor(r.sec/60)+'분 '+(r.sec%60)+'초'}
 function runLabel(r){return r.res==='extract'?'<b style="color:#79b665">탈출</b>':'<b style="color:#e0533f">실패</b>'}
+/* v365: 카지노 판은 가져간 돈 · 끝날 때 칩 · 손익을 보여 준다. 탈출해야 칩이 환급되므로 실패하면 손익은 −지참금 */
+function runCz(r){
+  var c=r.cz;if(!c)return '';
+  var ok=r.res==='extract',df=(ok?c.out:0)-c.in;
+  return '<br><span style="color:#e8c14a">🎰 카지노 · 가져간 돈 ₩'+fmt(c.in)+(ok?' → 가져온 돈 ₩'+fmt(c.out):' · 남은 칩 ₩'+fmt(c.out)+' 분실')+' (손익 '+(df>=0?'+':'−')+'₩'+fmt(Math.abs(df))+')'+(c.safe>0?' · 금고에서 얻은 ₩'+fmt(c.safe)+' 포함':'')+'</span>';
+}
 function runDetail(r){
   var ok=r.res==='extract',why=r.res==='mia'?'실종':r.res==='quit'?'포기':'사망',df=r.v1-r.v0;
   return '<button type="button" data-runback="1" style="margin-bottom:8px">← 기록 목록</button>'+
     '<h3 style="margin:0 0 6px;font-size:15px">'+runLabel(r)+(ok?'':' ('+why+')')+' · '+runTime(r)+'</h3>'+
-    '<div style="color:#aab3a2;font-size:12px;line-height:1.7">'+when(r.ts)+'<br>'+esc(r.map)+' · '+esc(r.mode)+' · 처치 '+r.kills+runSeed(r)+'<br>출격 전 ₩'+fmt(r.v0)+(ok?' → 출격 후 ₩'+fmt(r.v1)+' ('+(df>=0?'+':'−')+'₩'+fmt(Math.abs(df))+')':' → 잃음 −₩'+fmt(r.v1))+'</div>'+
+    '<div style="color:#aab3a2;font-size:12px;line-height:1.7">'+when(r.ts)+'<br>'+esc(r.map)+' · '+esc(r.mode)+' · 처치 '+r.kills+runSeed(r)+'<br>출격 전 ₩'+fmt(r.v0)+(ok?' → 출격 후 ₩'+fmt(r.v1)+' ('+(df>=0?'+':'−')+'₩'+fmt(Math.abs(df))+')':' → 잃음 −₩'+fmt(r.v1))+runCz(r)+'</div>'+
     (r.kit&&window.xzKit?xzKit(r.kit,r.res,true):'<div class="note">'+(r.loot&&r.loot.length?'얻은 물품: '+esc(r.loot.join(', '))+(r.lootN>r.loot.length?' 외 '+(r.lootN-r.loot.length)+'개':''):'얻은 물품 없음')+'<br>예전 기록이라 출격 전 · 후 물품 표는 없습니다.</div>')
 }
 function logHtml(){
@@ -515,7 +521,7 @@ function adDetail(r){
   h+='<br><b>출격 기록</b> <small style="color:#8d9685">최근 '+rl.length+'회</small>';
   h+=rl.length?rl.slice().reverse().map(function(q){
     var ok=q.res==='extract',col=ok?'#79b665':'#e0533f',lab=ok?'탈출':q.res==='mia'?'실종':q.res==='quit'?'포기':'사망',df=q.v1-q.v0;
-    return '<div style="margin-top:6px"><b style="color:'+col+'">'+lab+'</b> · '+esc(q.map)+' · '+esc(q.mode)+' · '+Math.floor(q.sec/60)+'분 '+(q.sec%60)+'초<br><span style="color:#aab3a2;font-size:12px">'+when(q.ts)+' · 처치 '+q.kills+' · 출격 전 ₩'+fmt(q.v0)+(ok?' → ₩'+fmt(q.v1)+' ('+(df>=0?'+':'−')+'₩'+fmt(Math.abs(df))+')':' → 잃음 −₩'+fmt(q.v1))+
+    return '<div style="margin-top:6px"><b style="color:'+col+'">'+lab+'</b> · '+esc(q.map)+' · '+esc(q.mode)+' · '+Math.floor(q.sec/60)+'분 '+(q.sec%60)+'초<br><span style="color:#aab3a2;font-size:12px">'+when(q.ts)+' · 처치 '+q.kills+' · 출격 전 ₩'+fmt(q.v0)+(ok?' → ₩'+fmt(q.v1)+' ('+(df>=0?'+':'−')+'₩'+fmt(Math.abs(df))+')':' → 잃음 −₩'+fmt(q.v1))+runCz(q)+
       (q.loot&&q.loot.length?'<br>얻은 물품: '+esc(q.loot.join(', '))+(q.lootN>q.loot.length?' 외 '+(q.lootN-q.loot.length)+'개':''):'')+'</span>'+(window.xzKit?xzKit(q.kit,q.res,false):'')+'</div>'}).join(''):'<div class="note">출격 기록이 없습니다.</div>';
   return h+'</div>'
 }

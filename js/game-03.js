@@ -1546,7 +1546,7 @@ function slotPrompt(c){
 }
 function useSafe(c){
   if(c.on)return;
-  c.on=true;c.name='빈 금고';R.wallet+=c.cash;
+  c.on=true;c.name='빈 금고';R.wallet+=c.cash;R.czSafe=(R.czSafe||0)+c.cash;
   toast('금고 개방 +₩'+fmt(c.cash)+' · 칩 ₩'+fmt(R.wallet)+' (탈출해야 현금으로 환급됩니다)','#79b665');
   sfxTick(520,.2,.1,'square');sfxTick(780,.25,.08,'square');
 }

@@ -427,7 +427,8 @@ function endRaid(kind){if(R&&R.range&&state==='raid'){if(kind==='quit'||kind==='
     h=h.replace('<div class="btns">',cz+'<div class="btns">');
   }
   if(!SAVE.runlog)SAVE.runlog=[];
-  SAVE.runlog.push({ts:Date.now(),map:R.map.name,mode:m.name,res:kind,sec:secs,kills:P.kills|0,v0:Math.round(R.startVal),v1:Math.round(val),loot:lootL,lootN:lootA.length,kit:kit,seed:R.seed,adm:R.admUsed?1:undefined});
+  SAVE.runlog.push({ts:Date.now(),map:R.map.name,mode:m.name,res:kind,sec:secs,kills:P.kills|0,v0:Math.round(R.startVal),v1:Math.round(val),loot:lootL,lootN:lootA.length,kit:kit,seed:R.seed,adm:R.admUsed?1:undefined,
+    cz:R.map.casino?{in:Math.round(R.wallet0||0),out:Math.round(R.wallet||0),safe:Math.round(R.czSafe||0)}:undefined});
   if(SAVE.runlog.length>30)SAVE.runlog=SAVE.runlog.slice(-30);
   box.innerHTML=h;var kb=box.querySelector('.btns');if(kb)kb.insertAdjacentHTML('beforebegin',kitFold(kit,kind,true));persist();try{if(window.XZC)XZC.flush()}catch(e){}
   $('result').hidden=false;
