@@ -109,6 +109,7 @@ function cgOpen(c){
   if(R.wallet<=0){toast('칩이 없습니다 · 지참금을 챙겨 오거나 제한구역 금고에서 현금을 구하세요','#e0533f');c.cd=1.5;return}
   cgBuild();
   CG.open=true;CG.c=c;CG.kind=c.bj?'bj':c.rl?'rl':'sl';CG.busy=false;CG.q=[];CG.fx=[];CG.rain=null;CG.rays=null;CG.alertAt=0;
+  CG.w0=R.wallet; /* v369: 앉아 있는 동안 잃은 돈을 기기별로 누적 */
   CG.hp0=P.hp;CG.hot0=!!R.casino.hot;CG.shown=R.wallet;CG.cn=0;CG.t=0;CG.last=performance.now();
   for(var k in keys)keys[k]=false;mouse.down=false;mouse.r=false;mouse.press=false;
   if(TI.on){TI.moveId=null;TI.aimId=null;TI.mx=0;TI.my=0;TI.fire=false;TI.sprint=false}
@@ -130,7 +131,7 @@ function cgClose(why){
   if(!CG.open)return;
   try{cgFlush()}catch(e){}
   CG.open=false;CG.q=[];cancelAnimationFrame(CG.raf);CG.el.hidden=true;$('cgBody').innerHTML='';CG.sl=CG.rl=CG.bj=null;
-  var c=CG.c;CG.c=null;if(c)c.cd=.4;
+  var c=CG.c;CG.c=null;if(c){c.cd=.4;if(R&&R.casino)c.lost=(c.lost||0)+(CG.w0-R.wallet)}
   if(R&&R.casino&&R.casino.heat>=100&&!R.casino.hot&&CG_HEAT_ON)casHot('거액 당첨 — 경비가 눈치챘습니다',false);
   if(why)toast(why,'#e0533f');
 }

@@ -1554,7 +1554,7 @@ function useSafe(c){
 }
 function useSlot(c){cgOpen(c)}
 /* v367: 도박 기기 파괴 — 내 총알·근접 공격과 폭발로 부술 수 있다. 부수면 다시 못 쓰고 카지노 경비가 적대. v368: 룰렛·블랙잭 테이블도 대상 (금고는 제외) */
-var SLOT_HP=150;
+var SLOT_HP=150,SLOT_REFUND=.5; /* v369: 부순 사람은 그 기기에서 잃은 돈(딴 돈을 뺀 순손실)의 절반을 칩으로 돌려받는다 */
 function slotBreakable(o){return o&&!o.safe&&!o.broke}
 function slotR(o){return o.bj?28:o.rl?24:17} /* 총알·근접 판정 반경 (그려지는 크기) */
 function slotHit(o,dmg){
@@ -1569,7 +1569,10 @@ function slotBreak(o,remote){
   spark(o.x,o.y,'#ffb347',18);spark(o.x,o.y,'#9aa0a6',12);sfxTick(90,.35,.18,'square');sfxTick(1400,.12,.08,'sawtooth');
   addFloater(o.x,o.y-22,'파손!','#ff8a3a');
   if(CG.open&&CG.c===o)cgClose('앉아 있던 게임기가 부서졌습니다');
-  if(!remote){mpEv({k:'slb',i:R.casino.mach.indexOf(o)});casHot('기물 파손',false)}
+  if(!remote){
+    var back=Math.floor(Math.max(0,o.lost||0)*SLOT_REFUND);o.lost=0;
+    if(back>0){R.wallet+=back;addFloater(o.x,o.y-38,'+₩'+fmt(back),'#f0c040');toast('부서진 기기에서 ₩'+fmt(back)+' 회수 · 칩 ₩'+fmt(R.wallet)+' (탈출해야 현금으로 환급됩니다)','#79b665')}
+    mpEv({k:'slb',i:R.casino.mach.indexOf(o)});casHot('기물 파손',false)}
 }
 function slotBlast(x,y,r,dmg){
   var m=R.casino.mach;
