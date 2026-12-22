@@ -254,7 +254,7 @@ function startRaid0(){
   P=newPlayer(spawns[R.spIdx]);
   if(mp.ally)initAlly();
   if(window.__mpRs)window.__mpRs(2);
-  if(mp.casino){var cw=Math.max(0,Math.min(Math.floor(SAVE.carry)||0,Math.floor(SAVE.cash)));SAVE.cash-=cw;R.wallet=R.wallet0=cw}
+  if(mp.casino){var cw=casinoCarry();SAVE.cash-=cw;R.wallet=R.wallet0=cw}
   persist();
   bullets=[];parts=[];floaters=[];ghosts=[];blasts=[];scavs=[];thrown=[];thrZ=[];covW=[];drones=[];scouts=[];cdrones=[];clusQ=[];thrCdT=0;lootC=null;txtCache={};prints=[];VIS_R=VIS_BASE;
   var n=0;

@@ -138,7 +138,7 @@ $('hub').addEventListener('click',function(e){
   if(a==='tab'){HUB.tab=v;HUB.confirm='';HUB.sel={}}
   else if(a==='mode'){SAVE.mode=v}
   else if(a==='map'){SAVE.map=v;persist()}
-  else if(a==='carry'){SAVE.carry=v==='all'?Math.max(0,Math.floor(SAVE.cash)):Math.max(0,+v||0);persist()}
+  else if(a==='carry'){SAVE.carry=Math.max(0,Math.min(+v||0,CASINO_CARRY_MAX));persist()}
   else if(a==='sel'){LD[k]=+v}
   else if(a==='ammoC'){LD.ammo[k].c=+v}
   else if(a==='ammoN'){LD.ammo[k].n=+v}

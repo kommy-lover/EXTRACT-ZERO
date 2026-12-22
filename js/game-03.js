@@ -1622,12 +1622,14 @@ function drawSlot(c,now){
     ctx.fillStyle=sp?'#79b665':'#e0533f';ctx.beginPath();ctx.arc(c.x,c.y+10,3,0,TAU);ctx.fill();
   }
 }
-/* 허브: 카지노 맵을 골랐을 때만 보이는 지참금 선택 줄 */
+/* 허브: 카지노 맵을 골랐을 때만 보이는 지참금 선택 줄. v371: 지참금은 최대 CASINO_CARRY_MAX */
+var CASINO_CARRY_MAX=500000;
+function casinoCarry(){return Math.max(0,Math.min(Math.floor(SAVE.carry)||0,Math.floor(SAVE.cash),CASINO_CARRY_MAX))}
 function casinoBar(){
   if(SAVE.map!=='z')return '';
-  var cash=Math.max(0,Math.floor(SAVE.cash)),cur=Math.max(0,Math.min(Math.floor(SAVE.carry)||0,cash));
-  var h='<div class="rowbar" style="margin:0 0 10px;flex-wrap:wrap;gap:6px"><span>🎰 카지노 지참금 <b>₩'+fmt(cur)+'</b> <small style="color:#8e978a">(보유 ₩'+fmt(cash)+' · 출격하면 반출 · 탈출하면 남은 칩 환급 · 사망·실종하면 분실)</small></span>';
-  [0,50000,200000,1000000].forEach(function(v){h+='<button type="button" class="btn sm'+(cur===v?' primary':'')+'" data-act="carry" data-v="'+v+'">'+(v?'₩'+fmt(v):'없음')+'</button>'});
-  h+='<button type="button" class="btn sm'+(cur===cash&&cash>0?' primary':'')+'" data-act="carry" data-v="all">전액</button></div>';
+  var cash=Math.max(0,Math.floor(SAVE.cash)),cur=casinoCarry();
+  var h='<div class="rowbar" style="margin:0 0 10px;flex-wrap:wrap;gap:6px"><span>🎰 카지노 지참금 <b>₩'+fmt(cur)+'</b> <small style="color:#8e978a">(보유 ₩'+fmt(cash)+' · 최대 ₩'+fmt(CASINO_CARRY_MAX)+' · 출격하면 반출 · 탈출하면 남은 칩 환급 · 사망·실종하면 분실)</small></span>';
+  [0,50000,200000,CASINO_CARRY_MAX].forEach(function(v){h+='<button type="button" class="btn sm'+(cur===v?' primary':'')+'" data-act="carry" data-v="'+v+'">'+(v?'₩'+fmt(v):'없음')+'</button>'});
+  h+='</div>';
   return h;
 }
