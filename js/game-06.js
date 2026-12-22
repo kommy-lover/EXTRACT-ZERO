@@ -628,7 +628,7 @@ function updBullets(dt){
       if(b.fac)for(j=0;j<scavs.length;j++){var e5=scavs[j];if(e5.dead||e5.faction===b.fac||(e5.cage&&e5.cage.locked))continue;var t5=rayCircle(sx,sy,ux,uy,e5.x,e5.y,e5.r,tHit);if(t5<tHit){tHit=t5;target=e5;hitRect=false}}
     }
     if(R.casino&&(b.src==='p'||b.src==='r')){var cm=R.casino.mach;for(j=0;j<cm.length;j++){if(!slotBreakable(cm[j]))continue;
-      var ts=rayCircle(sx,sy,ux,uy,cm[j].x,cm[j].y,17,tHit);if(ts<tHit){tHit=ts;slotT=cm[j];target=null;rtgt=null;hitRect=true;hr=null}}}
+      var ts=rayCircle(sx,sy,ux,uy,cm[j].x,cm[j].y,slotR(cm[j]),tHit);if(ts<tHit){tHit=ts;slotT=cm[j];target=null;rtgt=null;hitRect=true;hr=null}}}
     if(b.src==='p'&&b.fx==='inc'&&R.lake)incTrail(b,sx,sy,ux,uy,Math.min(tHit,len));
     if(b.gl){
       var ex=null;

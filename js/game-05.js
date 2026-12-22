@@ -778,7 +778,7 @@ function knifeAttack(){
       meleeFx(s,ms,hp0);
     }}
   if(R.casino)for(var ci=0;ci<R.casino.mach.length;ci++){var cs=R.casino.mach[ci];
-    if(slotBreakable(cs)&&dist(cs.x,cs.y,P.x,P.y)<ms.range+15&&angDiff(Math.atan2(cs.y-P.y,cs.x-P.x),P.ang)<ms.arc&&los(P.x,P.y,cs.x,cs.y))slotHit(cs,ms.dmg)}
+    if(slotBreakable(cs)&&dist(cs.x,cs.y,P.x,P.y)<ms.range+slotR(cs)-2&&angDiff(Math.atan2(cs.y-P.y,cs.x-P.x),P.ang)<ms.arc&&los(P.x,P.y,cs.x,cs.y))slotHit(cs,ms.dmg)}
   /* v144: 폐광에서는 칼로 바로 앞 바위를 긁어 조금씩 판다 */
   if(R.sh&&R.sh.f){var ku=Math.cos(P.ang),kv=Math.sin(P.ang),kt=ms.range,kd=Math.round(90*ms.dmg/38);
     for(var kj=0;kj<solids.length;kj++){var kr=solids[kj];if(!kr.rock)continue;var tk=rayRect(P.x,P.y,ku,kv,kr,kt);if(tk<kt)kt=tk}

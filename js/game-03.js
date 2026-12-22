@@ -1553,30 +1553,37 @@ function useSafe(c){
   sfxTick(520,.2,.1,'square');sfxTick(780,.25,.08,'square');
 }
 function useSlot(c){cgOpen(c)}
-/* v367: 슬롯머신 파괴 — 내 총알·근접 공격과 폭발로 부술 수 있다. 부수면 다시 못 쓰고 카지노 경비가 적대. 룰렛·블랙잭 테이블은 대상 아님 */
+/* v367: 도박 기기 파괴 — 내 총알·근접 공격과 폭발로 부술 수 있다. 부수면 다시 못 쓰고 카지노 경비가 적대. v368: 룰렛·블랙잭 테이블도 대상 (금고는 제외) */
 var SLOT_HP=150;
-function slotBreakable(o){return o&&!o.rl&&!o.bj&&!o.safe&&!o.broke}
+function slotBreakable(o){return o&&!o.safe&&!o.broke}
+function slotR(o){return o.bj?28:o.rl?24:17} /* 총알·근접 판정 반경 (그려지는 크기) */
 function slotHit(o,dmg){
   if(!slotBreakable(o)||!(dmg>0))return;
   o.hp=(o.hp==null?SLOT_HP:o.hp)-dmg;
   spark(o.x,o.y,'#ffe27a',5);sfxTick(700,.06,.06,'square');
-  if(o.hp<=0)slotBreak(o);else addFloater(o.x,o.y-22,'기계 '+Math.ceil(o.hp/SLOT_HP*100)+'%','#e8c14a');
+  if(o.hp<=0)slotBreak(o);else addFloater(o.x,o.y-22,'내구 '+Math.ceil(o.hp/SLOT_HP*100)+'%','#e8c14a');
 }
 function slotBreak(o,remote){
   if(!slotBreakable(o))return;
-  o.broke=true;o.hp=0;o.glow=0;o.name='부서진 슬롯머신';
+  o.broke=true;o.hp=0;o.glow=0;o.name='부서진 '+o.name;
   spark(o.x,o.y,'#ffb347',18);spark(o.x,o.y,'#9aa0a6',12);sfxTick(90,.35,.18,'square');sfxTick(1400,.12,.08,'sawtooth');
   addFloater(o.x,o.y-22,'파손!','#ff8a3a');
-  if(CG.open&&CG.c===o)cgClose('기계가 부서졌습니다');
+  if(CG.open&&CG.c===o)cgClose('앉아 있던 게임기가 부서졌습니다');
   if(!remote){mpEv({k:'slb',i:R.casino.mach.indexOf(o)});casHot('기물 파손',false)}
 }
 function slotBlast(x,y,r,dmg){
   var m=R.casino.mach;
-  for(var i=0;i<m.length;i++){var o=m[i];if(!slotBreakable(o))continue;var d=dist(x,y,o.x,o.y);
+  for(var i=0;i<m.length;i++){var o=m[i];if(!slotBreakable(o))continue;var d=Math.max(0,dist(x,y,o.x,o.y)-(slotR(o)-17));
     if(d<r&&(d<30||los(x,y,o.x,o.y)))slotHit(o,dmg*2*(1-clamp(d/r,0,1)*.6))}
 }
 function drawSlot(c,now){
   var sp=c.cd>0||(CG.open&&CG.c===c&&CG.busy),pl=.5+.5*Math.sin(now*3+c.x),i;
+  if(c.broke&&(c.rl||c.bj)){
+    ctx.fillStyle='#1d241f';ctx.beginPath();if(c.bj)ctx.ellipse(c.x,c.y,30,22,0,0,TAU);else ctx.arc(c.x,c.y,24,0,TAU);ctx.fill();ctx.strokeStyle='#5a5258';ctx.lineWidth=3;ctx.stroke();
+    ctx.strokeStyle='#b9bcc4';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(c.x-19,c.y-9);ctx.lineTo(c.x-3,c.y+1);ctx.lineTo(c.x-11,c.y+16);ctx.moveTo(c.x-3,c.y+1);ctx.lineTo(c.x+18,c.y-11);ctx.moveTo(c.x-3,c.y+1);ctx.lineTo(c.x+14,c.y+14);ctx.stroke();
+    if(c.bj){ctx.fillStyle='#d8d4c6';ctx.fillRect(c.x-30,c.y+14,8,11);ctx.fillRect(c.x+24,c.y-24,8,11)}
+    else{ctx.fillStyle='#b3262d';ctx.beginPath();ctx.arc(c.x-25,c.y+20,4,0,TAU);ctx.fill();ctx.fillStyle='#d8d4c6';ctx.beginPath();ctx.arc(c.x+27,c.y-17,3,0,TAU);ctx.fill()}
+    return}
   if(c.broke){
     ctx.fillStyle='#221b26';ctx.fillRect(c.x-15,c.y-17,30,34);ctx.strokeStyle='#5a5258';ctx.lineWidth=2;ctx.strokeRect(c.x-15,c.y-17,30,34);
     ctx.strokeStyle='#b9bcc4';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(c.x-12,c.y-13);ctx.lineTo(c.x-2,c.y-3);ctx.lineTo(c.x-8,c.y+6);ctx.moveTo(c.x-2,c.y-3);ctx.lineTo(c.x+11,c.y-9);ctx.moveTo(c.x-2,c.y-3);ctx.lineTo(c.x+9,c.y+13);ctx.stroke();
