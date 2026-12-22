@@ -527,6 +527,7 @@ function mpWorld(o){
   if(o.k==='dp'){(o.l||[]).forEach(poolArrive);return}
   if(o.k==='ice'){if(R.lake&&/^\d+,\d+$/.test(o.c))iceBreak(o.c,true);return}
   if(o.k==='fire'){lightDrum(o.i,true);return}
+  if(o.k==='slb'){if(R.casino)slotBreak(R.casino.mach[o.i|0],true);return}
   if(o.k==='icefix'){if(R.lake&&/^\d+,\d+$/.test(o.c))iceFix(o.c,true);return}
   if(o.k==='sf'){addSmallFire(o.x,o.y,true);return}
   if(o.k==='aval'){avalStart(o.i|0,true);return}

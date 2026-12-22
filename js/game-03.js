@@ -1325,6 +1325,7 @@ function barrBreak(b){
 }
 function barrBlast(x,y,r,dmg){
   if(R&&R.drm)drumBlast(x,y,r);
+  if(R&&R.casino)slotBlast(x,y,r,dmg);
   if(!R||!R.barr)return;
   for(var i=0;i<R.barr.length;i++){var b=R.barr[i];if(!b.up||b.wreck||b.rem)continue;var rc=b.rect,d=dist(x,y,clamp(x,rc.x,rc.x+rc.w),clamp(y,rc.y,rc.y+rc.h));
     if(d<r){b.hp-=Math.round(dmg*2*(1-clamp(d/r,0,1)*.6));b.hit=.3;barrSync(b);if(b.hp<=0)barrBreak(b)}}
@@ -1540,6 +1541,7 @@ function updCasino(dt){
   if(!C.hot&&!P.downed){var z=inCasZone(P.x,P.y);if(z)casHot('출입제한구역('+z.name+') 침입',true)}
 }
 function slotPrompt(c){
+  if(c.broke)return c.name+' · 사용할 수 없습니다';
   if(c.safe)return c.on?c.name+' · 비어 있음':c.name+' · E '+SAFE_HOLD+'초 유지 · 현금 ₩'+fmt(c.cash)+' (칩에 보탬)';
   if(R.wallet<=0)return c.name+' · 칩이 없습니다 (지참금이나 금고 현금이 필요합니다)';
   return c.name+' · E 로 앉기 · 칩 ₩'+fmt(R.wallet)+(c.rl?' · 숫자 36배':c.bj?' · 블랙잭 3:2':' · 777 ×180');
@@ -1551,8 +1553,35 @@ function useSafe(c){
   sfxTick(520,.2,.1,'square');sfxTick(780,.25,.08,'square');
 }
 function useSlot(c){cgOpen(c)}
+/* v367: 슬롯머신 파괴 — 내 총알·근접 공격과 폭발로 부술 수 있다. 부수면 다시 못 쓰고 카지노 경비가 적대. 룰렛·블랙잭 테이블은 대상 아님 */
+var SLOT_HP=150;
+function slotBreakable(o){return o&&!o.rl&&!o.bj&&!o.safe&&!o.broke}
+function slotHit(o,dmg){
+  if(!slotBreakable(o)||!(dmg>0))return;
+  o.hp=(o.hp==null?SLOT_HP:o.hp)-dmg;
+  spark(o.x,o.y,'#ffe27a',5);sfxTick(700,.06,.06,'square');
+  if(o.hp<=0)slotBreak(o);else addFloater(o.x,o.y-22,'기계 '+Math.ceil(o.hp/SLOT_HP*100)+'%','#e8c14a');
+}
+function slotBreak(o,remote){
+  if(!slotBreakable(o))return;
+  o.broke=true;o.hp=0;o.glow=0;o.name='부서진 슬롯머신';
+  spark(o.x,o.y,'#ffb347',18);spark(o.x,o.y,'#9aa0a6',12);sfxTick(90,.35,.18,'square');sfxTick(1400,.12,.08,'sawtooth');
+  addFloater(o.x,o.y-22,'파손!','#ff8a3a');
+  if(CG.open&&CG.c===o)cgClose('기계가 부서졌습니다');
+  if(!remote){mpEv({k:'slb',i:R.casino.mach.indexOf(o)});casHot('기물 파손',false)}
+}
+function slotBlast(x,y,r,dmg){
+  var m=R.casino.mach;
+  for(var i=0;i<m.length;i++){var o=m[i];if(!slotBreakable(o))continue;var d=dist(x,y,o.x,o.y);
+    if(d<r&&(d<30||los(x,y,o.x,o.y)))slotHit(o,dmg*2*(1-clamp(d/r,0,1)*.6))}
+}
 function drawSlot(c,now){
   var sp=c.cd>0||(CG.open&&CG.c===c&&CG.busy),pl=.5+.5*Math.sin(now*3+c.x),i;
+  if(c.broke){
+    ctx.fillStyle='#221b26';ctx.fillRect(c.x-15,c.y-17,30,34);ctx.strokeStyle='#5a5258';ctx.lineWidth=2;ctx.strokeRect(c.x-15,c.y-17,30,34);
+    ctx.strokeStyle='#b9bcc4';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(c.x-12,c.y-13);ctx.lineTo(c.x-2,c.y-3);ctx.lineTo(c.x-8,c.y+6);ctx.moveTo(c.x-2,c.y-3);ctx.lineTo(c.x+11,c.y-9);ctx.moveTo(c.x-2,c.y-3);ctx.lineTo(c.x+9,c.y+13);ctx.stroke();
+    ctx.fillStyle='#f0c040';ctx.beginPath();ctx.arc(c.x-19,c.y+17,3,0,TAU);ctx.arc(c.x+18,c.y+20,2.5,0,TAU);ctx.fill();
+    return}
   if(c.glow>0){ctx.save();ctx.globalAlpha=Math.min(1,c.glow)*.5*(.6+.4*Math.sin(now*18));ctx.fillStyle='#f0c040';ctx.beginPath();ctx.arc(c.x,c.y,38,0,TAU);ctx.fill();ctx.restore()}
   if(c.bj){
     ctx.fillStyle='#0f3d2a';ctx.beginPath();ctx.ellipse(c.x,c.y,30,22,0,0,TAU);ctx.fill();ctx.strokeStyle='rgba(240,192,64,'+(.55+.4*pl)+')';ctx.lineWidth=3;ctx.stroke();

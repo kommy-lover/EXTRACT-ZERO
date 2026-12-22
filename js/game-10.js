@@ -105,7 +105,7 @@ function cgFitUpdate(){
   if(CG.kind==='sl')cgSlSize();else if(CG.kind==='rl')cgRlSize();
 }
 function cgOpen(c){
-  if(CG.open||!R||!R.casino||state!=='raid'||paused||P.downed)return;
+  if(CG.open||c.broke||!R||!R.casino||state!=='raid'||paused||P.downed)return;
   if(R.wallet<=0){toast('칩이 없습니다 · 지참금을 챙겨 오거나 제한구역 금고에서 현금을 구하세요','#e0533f');c.cd=1.5;return}
   cgBuild();
   CG.open=true;CG.c=c;CG.kind=c.bj?'bj':c.rl?'rl':'sl';CG.busy=false;CG.q=[];CG.fx=[];CG.rain=null;CG.rays=null;CG.alertAt=0;
