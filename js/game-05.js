@@ -1200,6 +1200,7 @@ function killScav(s,by){
   if(s.rng){rgKill(s);return}
   if(s.guardian){s.dead=true;if(!by)P.kills++;if(decals.length<90)decals.push({x:s.x,y:s.y,r:rnd(16,24)});spark(s.x,s.y,'#a566e0',14);if(s.sk!=null)mpEv({k:'gd',sk:s.sk});if(s.altRef)altCheck(s.altRef);return}
   s.dead=true;if(!by)P.kills++;if(s.tutFoe&&TP)TP.c.foeKill++;
+  if(!by&&R.casino&&!R.casino.hot){casHot('스캐브 살해',false);alertScavs(s.x,s.y,700)} /* v370: 카지노에서는 조용히 죽여도 그 순간부터 적대 */
   if(s.subj){
     var bio=[matItem('sample',ri(2,3)),genItem(rollRarity(clamp(s.tier,1,3)))];
     if(Math.random()<.4)bio.push({k:'med',id:pick(MED_POOL[clamp(s.tier,1,5)]),n:1});
