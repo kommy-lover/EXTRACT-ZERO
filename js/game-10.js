@@ -106,7 +106,7 @@ function cgFitUpdate(){
 }
 function cgOpen(c){
   if(CG.open||c.broke||!R||!R.casino||state!=='raid'||paused||P.downed)return;
-  if(R.wallet<=0){toast('칩이 없습니다 · 지참금을 챙겨 오거나 제한구역 금고에서 현금을 구하세요','#e0533f');c.cd=1.5;return}
+  if(R.wallet<=0&&!(c.rl&&casRlStake()>0)){toast('칩이 없습니다 · 지참금을 챙겨 오거나 제한구역 금고에서 현금을 구하세요','#e0533f');c.cd=1.5;return}
   cgBuild();
   CG.open=true;CG.c=c;CG.kind=c.bj?'bj':c.rl?'rl':'sl';CG.busy=false;CG.q=[];CG.fx=[];CG.rain=null;CG.rays=null;CG.alertAt=0;
   CG.w0=R.wallet; /* v369: 앉아 있는 동안 잃은 돈을 기기별로 누적 */
@@ -125,13 +125,13 @@ function cgOpen(c){
 }
 function cgFlush(){ /* 이미 정해진 결과는 닫을 때 즉시 정산 */
   if(!R||!R.casino)return;
-  if(CG.kind==='sl'&&CG.sl)cgSlFlush();else if(CG.kind==='rl'&&CG.rl)cgRlFlush();else if(CG.kind==='bj'&&CG.bj)cgBjFlush();
+  if(CG.kind==='sl'&&CG.sl)cgSlFlush();else if(CG.kind==='bj'&&CG.bj)cgBjFlush();
 }
 function cgClose(why){
   if(!CG.open)return;
   try{cgFlush()}catch(e){}
   CG.open=false;CG.q=[];cancelAnimationFrame(CG.raf);CG.el.hidden=true;$('cgBody').innerHTML='';CG.sl=CG.rl=CG.bj=null;
-  var c=CG.c;CG.c=null;if(c){c.cd=.4;if(R&&R.casino)c.lost=(c.lost||0)+(CG.w0-R.wallet)}
+  var c=CG.c;CG.c=null;if(c){c.cd=.4;if(R&&R.casino&&!c.rl)c.lost=(c.lost||0)+(CG.w0-R.wallet)}
   if(R&&R.casino&&R.casino.heat>=100&&!R.casino.hot&&CG_HEAT_ON)casHot('거액 당첨 — 경비가 눈치챘습니다',false);
   if(why)toast(why,'#e0533f');
 }
@@ -182,7 +182,7 @@ function cgResult(stake,payout,label,elId,before){
     cgWinFx(tier,profit,payout,p,all,label);cgHeatAdd(profit);
   }else if(profit<0)cgLoseFx(-profit,stake,before,p);
   else{cgFloat('본전',p,'push');CGS.click()}
-  if(R.wallet<=0&&CG.open){cgAfter(1.2,function(){$('cg').classList.add('broke');cgBanner('파산','칩을 모두 잃었습니다',0);CGS.lose()});cgAfter(4.2,function(){cgClose('칩을 모두 잃었습니다')})}
+  if(R.wallet<=0&&CG.open&&!casRlStake()){cgAfter(1.2,function(){$('cg').classList.add('broke');cgBanner('파산','칩을 모두 잃었습니다',0);CGS.lose()});cgAfter(4.2,function(){cgClose('칩을 모두 잃었습니다')})}
   return tier;
 }
 function cgWinFx(tier,profit,payout,p,all,label){
@@ -222,7 +222,7 @@ function cgKey(e){
   if(CG.kind==='sl'){
     if(k==='Space'||k==='Enter')cgAct('spin');else if(k==='KeyR')cgAct('ddR');else if(k==='KeyB')cgAct('ddB');else if(k==='KeyC')cgAct('collect')}
   else if(CG.kind==='rl'){
-    if(k==='Space'||k==='Enter')cgAct('spin');else if(k==='KeyZ'||k==='Backspace')cgAct('undo');else if(k==='KeyX')cgAct('clear');else if(k==='KeyV')cgAct('rebet');else if(k==='KeyD')cgAct('x2');
+    if(k==='KeyZ'||k==='Backspace')cgAct('undo');else if(k==='KeyX')cgAct('clear');else if(k==='KeyV')cgAct('rebet');else if(k==='KeyD')cgAct('x2');
     else if(/^Digit[1-6]$/.test(k))cgAct('chip',String(+k.slice(5)-1))}
   else{
     if(k==='Space'||k==='Enter')cgAct('deal');else if(k==='KeyH')cgAct('hit');else if(k==='KeyS')cgAct('stand');else if(k==='KeyD')cgAct('dbl')}

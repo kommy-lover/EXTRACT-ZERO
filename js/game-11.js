@@ -17,25 +17,57 @@ function cgRlMul(k,n){ /* 이긴 베팅이 돌려받는 배수(원금 포함). 0
   return 0;
 }
 function cgRlPay(bets,n){var t=0;for(var k in bets)t+=bets[k]*cgRlMul(k,n);return Math.round(t)}
-function cgRlTotal(){var t=0,b=CG.rl;for(var k in b.bets)t+=b.bets[k];return t}
+function cgRlTotal(){return casRlStake()}
+
+/* ===== v372: 룰렛은 게임 시간(R.clock)에 맞춰 혼자 계속 돈다. 4개 테이블이 같은 회차를 공유하고, 결과는 맵 중앙 전광판(drawRlBoard)에 중계된다.
+   회차 = 베팅 RL_BET초 → 회전 RL_SPIN초 → 결과 공개. 번호는 (출격 시드, 회차)로만 정해져 멀티에서도 모두 같다. 건 칩은 자리를 떠나도 테이블에 남아 자동 정산된다. */
+var RL_BET=20,RL_SPIN=8,RL_SHOW=7,RL_CYC=RL_BET+RL_SPIN+RL_SHOW,RL_LAND=1.1;
+function casRlNum(rd){return Math.floor(xzSeedRng(((R.seed>>>0)^Math.imul(rd+1,0x9E3779B1))>>>0)()*37)}
+function casRlNow(){var c=Math.max(0,R.clock),rd=Math.floor(c/RL_CYC),t=c-rd*RL_CYC;
+  return {rd:rd,t:t,ph:t<RL_BET?'bet':t<RL_BET+RL_SPIN?'spin':'show',left:t<RL_BET?RL_BET-t:RL_CYC-t,n:casRlNum(rd),done:rd+(t>=RL_BET+RL_SPIN+RL_LAND?1:0)}}
+function casRlHist(cnt){var d=casRlNow().done,a=[],i;for(i=Math.max(0,d-cnt);i<d;i++)a.push(casRlNum(i));return a}
+function casRlBets(){var C=R.casino;return C.rlb||(C.rlb={bets:{},log:[],rd:-1,c:null})}
+function casRlStake(){var C=R&&R.casino,q=C&&C.rlb,t=0;if(q)for(var k in q.bets)t+=q.bets[k];return t}
+function casRlName(n){return n+(cgRlCol(n)==='r'?' RED':cgRlCol(n)==='b'?' BLACK':' ZERO')}
+/* 공이 떨어진 회차의 베팅을 정산 (자리에 앉아 있지 않아도 된다) */
+function casRlTick(){
+  var C=R&&R.casino,q=C&&C.rlb;if(!q||casRlStake()<=0||casRlNow().done<=q.rd)return;
+  var n=casRlNum(q.rd),stake=casRlStake(),pay=cgRlPay(q.bets,n),bets=q.bets,before=R.wallet+stake,k;
+  C.rlLast={};for(k in bets)C.rlLast[k]=bets[k];
+  q.bets={};q.log=[];
+  R.wallet+=pay;if(q.c)q.c.lost=(q.c.lost||0)+stake-pay; /* 기기 파손 환급용 손익 */
+  if(CG.open&&CG.kind==='rl'&&CG.rl){cgRlSettle(n,stake,pay,bets,before);return}
+  if(CG.open)CG.w0+=pay; /* 다른 기기에 앉아 있을 때 그 기기의 손익에 섞이지 않게 */
+  C.spins++;C.net=(C.net||0)+pay-stake;if(pay-stake>(C.best||0))C.best=pay-stake;
+  if(pay>stake){toast('룰렛 '+casRlName(n)+' 당첨! +'+cgW(pay-stake)+' · 칩 '+cgW(R.wallet),'#f0c040');CGS.coin();CGS.coin(.08);cgHeatAdd(pay-stake)}
+  else toast('룰렛 '+casRlName(n)+' · '+(pay>0?'환급 '+cgW(pay):'−'+cgW(stake))+' · 칩 '+cgW(R.wallet),'#e0533f');
+  if(CG.open)cgBetUi();
+}
+/* 출격이 끝날 때: 아직 마감 전이면 돌려주고, 이미 돌고 있으면 결과대로 정산 */
+function casRlEnd(){
+  var C=R&&R.casino,q=C&&C.rlb,st=casRlStake();if(!st)return;
+  var N=casRlNow();
+  if(N.rd===q.rd&&N.ph==='bet')R.wallet+=st;else{var p=cgRlPay(q.bets,casRlNum(q.rd));R.wallet+=p;C.spins++;C.net=(C.net||0)+p-st}
+  q.bets={};q.log=[];
+}
 function cgRlHtml(){
   return '<div class="cgRl"><div class="cgWheelBox"><div class="cgWheelW"><canvas id="cgWheel" width="340" height="340"></canvas><div class="cgRes" id="cgRes" hidden></div></div>'+
     '<div class="cgHist" id="cgHist"></div><div class="cgMsg" id="cgMsg">칩을 올려 베팅하세요</div></div>'+
     '<div class="cgBoardBox"><div class="cgBoard" id="cgBoard"></div><div class="cgChipRow" id="cgChipRow"></div>'+
     '<div class="cgRlBtn"><span class="cgTot">베팅 합계 <b id="cgRlTot">₩0</b></span>'+
-    '<button type="button" id="cgSpin" class="cgSpin sm" data-a="spin">SPIN <kbd>Space</kbd></button>'+
+    '<span class="cgRlCd" id="cgCd"></span>'+
     '<button type="button" data-a="undo">되돌리기 <kbd>Z</kbd></button><button type="button" data-a="clear">비우기 <kbd>X</kbd></button>'+
     '<button type="button" data-a="rebet">같은 베팅 <kbd>V</kbd></button><button type="button" data-a="x2">×2 <kbd>D</kbd></button></div>'+
-    '<div class="cgRlNote">숫자 36배 · 12개 묶음/세로줄 3배 · 홀짝·색·1-18·19-36 2배 · 0 이 나오면 바깥 베팅은 모두 집니다 · 칸 우클릭으로 칩 빼기 · 숫자키 1-6 칩 선택</div></div></div>';
+    '<div class="cgRlNote">숫자 36배 · 12개 묶음/세로줄 3배 · 홀짝·색·1-18·19-36 2배 · 0 이 나오면 바깥 베팅은 모두 집니다 · 칸 우클릭으로 칩 빼기 · 숫자키 1-6 칩 선택<br>휠은 '+RL_CYC+'초마다 자동으로 돕니다 · 일어나도 건 칩은 남고 중앙 전광판에서 결과를 볼 수 있습니다</div></div></div>';
 }
 function cgRlInit(){
-  var cv=$('cgWheel'),C=R.casino;if(!C.hist)C.hist=[];
-  CG.rl={cv:cv,cx:cv.getContext('2d'),ph:'bet',bets:{},log:[],last:null,chip:1,wa:Math.random()*TAU,omega:.4,T:7,t:0,res:0,ri:0,relF:0,K:0,rel:0,br:100,stake:0,pay:0,before:0,pk:-1,tk:0,rollT:0,hb:0,hasBall:false,launched:false,big:false,hit:null,lt:0,q:1};
-  cgRlSize();cgRlRender();cgRlHist();
+  var cv=$('cgWheel');
+  CG.rl={cv:cv,cx:cv.getContext('2d'),ph:'',rd:-1,done:-1,chip:1,wa:Math.random()*TAU,omega:.4,res:0,ri:0,rel:0,br:100,pk:-1,tk:0,rollT:0,hb:0,hasBall:false,big:false,hit:null,q:1,sec:-1};
+  cgRlSize();cgRlRender();cgRlHist();cgRlUpdate(0);
 }
 function cgRlSize(){var b=CG.rl;if(!b)return;var q=CG.q2;b.cv.width=Math.round(340*q);b.cv.height=Math.round(340*q);b.q=q;cgWheelDraw()}
 function cgRlCell(k,lab,cls,r,c,rs,cs){
-  var b=CG.rl,a=b.bets[k]||0,hit=b.hit&&b.hit[k]?' hit':'',chip='';
+  var b=CG.rl,a=casRlBets().bets[k]||0,hit=b.hit&&b.hit[k]?' hit':'',chip='';
   if(a>0){var ci=0;for(var i=0;i<CG_CHIPS.length;i++)if(a>=CG_CHIPS[i])ci=i;chip='<i class="cgChipOn" style="--cc:'+CG_CHIPC[ci]+'">'+cgK(a)+'</i>'}
   return '<div class="cgC '+cls+hit+'" data-a="bet" data-v="'+k+'" data-k="'+k+'" style="grid-row:'+r+(rs?' / span '+rs:'')+';grid-column:'+c+(cs?' / span '+cs:'')+'">'+lab+chip+'</div>';
 }
@@ -50,102 +82,94 @@ function cgRlRender(){
   var ch='';for(i=0;i<CG_CHIPS.length;i++)ch+='<button type="button" class="cgChipB'+(b.chip===i?' on':'')+'" style="--cc:'+CG_CHIPC[i]+'" data-a="chip" data-v="'+i+'"'+(CG_CHIPS[i]>R.wallet&&b.chip!==i?' disabled':'')+'>'+cgK(CG_CHIPS[i])+'</button>';
   $('cgChipRow').innerHTML=ch;cgRlUi();
 }
+function cgRlLock(){return casRlNow().ph!=='bet'}
 function cgRlUi(){
   var b=CG.rl;if(!b)return;
-  var t=cgRlTotal();$('cgRlTot').textContent=cgW(t);
-  var sp=$('cgSpin');sp.disabled=CG.busy||t<=0;sp.className='cgSpin sm'+(t>0&&t>=(R.wallet+t)*.5?' allin':'');
-  var bs=CG.el.querySelectorAll('.cgRlBtn button, .cgChipB'),i,lock=CG.busy;
-  for(i=0;i<bs.length;i++){var a=bs[i].getAttribute('data-a');if(a==='spin')continue;if(a==='chip'){bs[i].disabled=lock||(CG_CHIPS[+bs[i].getAttribute('data-v')]>R.wallet&&b.chip!==+bs[i].getAttribute('data-v'));continue}bs[i].disabled=lock}
+  $('cgRlTot').textContent=cgW(casRlStake());
+  var bs=CG.el.querySelectorAll('.cgRlBtn button, .cgChipB'),i,lock=cgRlLock();
+  for(i=0;i<bs.length;i++){var a=bs[i].getAttribute('data-a');if(a==='chip'){bs[i].disabled=lock||(CG_CHIPS[+bs[i].getAttribute('data-v')]>R.wallet&&b.chip!==+bs[i].getAttribute('data-v'));continue}bs[i].disabled=lock}
 }
 function cgRlHist(){
-  var H=R.casino.hist,h='',i;for(i=Math.max(0,H.length-12);i<H.length;i++)h+='<span class="'+cgRlCol(H[i])+'">'+H[i]+'</span>';
+  var H=casRlHist(12),h='',i;for(i=0;i<H.length;i++)h+='<span class="'+cgRlCol(H[i])+'">'+H[i]+'</span>';
   $('cgHist').innerHTML=h||'<small>기록 없음</small>';
 }
-function cgRlNew(){var b=CG.rl;if(b.ph==='done'){b.bets={};b.log=[];b.hit=null;b.ph='bet';var r=$('cgRes');r.hidden=true;$('cgMsg').textContent='칩을 올려 베팅하세요';$('cgMsg').className='cgMsg'}}
+function cgRlClean(){var b=CG.rl;if(b.hit){b.hit=null;cgRlRender()}}
+function cgRlTouch(){var q=casRlBets();q.rd=casRlNow().rd;q.c=CG.c}
 function cgRlAct(a,v){
   var b=CG.rl;if(!b)return;
-  if(CG.busy&&a!=='spin')return;
+  if(a==='chip'){if(!cgRlLock()){b.chip=+v;CGS.click();cgRlRender()}return}
+  if(a==='spin'||cgRlLock())return;
+  if(a==='bet'){cgRlPlace(v);return}
+  cgRlClean();
+  var q=casRlBets(),last=R.casino.rlLast;
   switch(a){
-    case 'chip':b.chip=+v;CGS.click();cgRlRender();break;
-    case 'bet':cgRlPlace(v);break;
-    case 'undo':cgRlNew();if(b.ph==='bet'&&b.log.length){var l=b.log.pop();b.bets[l.k]-=l.a;if(b.bets[l.k]<=0)delete b.bets[l.k];R.wallet+=l.a;CGS.chip();cgRlRender();cgBetUi()}break;
-    case 'clear':cgRlNew();if(b.ph==='bet'&&b.log.length){R.wallet+=cgRlTotal();b.bets={};b.log=[];CGS.chip();cgRlRender();cgBetUi()}break;
-    case 'rebet':cgRlNew();if(b.ph!=='bet'||!b.last)break;
-      var tt=0,k;for(k in b.last)tt+=b.last[k];
+    case 'undo':if(q.log.length){var l=q.log.pop();q.bets[l.k]-=l.a;if(q.bets[l.k]<=0)delete q.bets[l.k];R.wallet+=l.a;CGS.chip();cgRlRender();cgBetUi()}break;
+    case 'clear':if(q.log.length){R.wallet+=casRlStake();q.bets={};q.log=[];CGS.chip();cgRlRender();cgBetUi()}break;
+    case 'rebet':if(!last)break;
+      var tt=0,k;for(k in last)tt+=last[k];
       if(tt>R.wallet){toast('칩이 부족합니다','#e0533f');break}
-      for(k in b.last){b.bets[k]=(b.bets[k]||0)+b.last[k];b.log.push({k:k,a:b.last[k]})}R.wallet-=tt;CGS.chip();cgRlRender();cgBetUi();break;
-    case 'x2':cgRlNew();if(b.ph!=='bet')break;
-      var t2=cgRlTotal();if(t2<=0)break;if(t2>R.wallet){toast('칩이 부족합니다','#e0533f');break}
-      Object.keys(b.bets).forEach(function(kk){var a2=b.bets[kk];b.bets[kk]+=a2;b.log.push({k:kk,a:a2})});R.wallet-=t2;CGS.chip();cgRlRender();cgBetUi();break;
-    case 'spin':cgRlSpin();break;
+      cgRlTouch();for(k in last){q.bets[k]=(q.bets[k]||0)+last[k];q.log.push({k:k,a:last[k]})}R.wallet-=tt;CGS.chip();cgRlRender();cgBetUi();break;
+    case 'x2':var t2=casRlStake();if(t2<=0)break;if(t2>R.wallet){toast('칩이 부족합니다','#e0533f');break}
+      cgRlTouch();Object.keys(q.bets).forEach(function(kk){var a2=q.bets[kk];q.bets[kk]+=a2;q.log.push({k:kk,a:a2})});R.wallet-=t2;CGS.chip();cgRlRender();cgBetUi();break;
   }
 }
 function cgRlPlace(k){
-  var b=CG.rl;cgRlNew();if(b.ph!=='bet'||CG.busy)return;
+  var b=CG.rl;if(cgRlLock())return;cgRlClean();
   var amt=Math.min(CG_CHIPS[b.chip],Math.floor(R.wallet));if(amt<=0){toast('칩이 부족합니다','#e0533f');return}
-  b.bets[k]=(b.bets[k]||0)+amt;R.wallet-=amt;b.log.push({k:k,a:amt});CGS.chip();cgRlRender();cgBetUi();
+  cgRlTouch();var q=casRlBets();q.bets[k]=(q.bets[k]||0)+amt;R.wallet-=amt;q.log.push({k:k,a:amt});CGS.chip();cgRlRender();cgBetUi();
 }
 function cgRlRemove(k){
-  var b=CG.rl;if(!b||b.ph!=='bet'||CG.busy)return;
-  for(var i=b.log.length-1;i>=0;i--)if(b.log[i].k===k){var l=b.log.splice(i,1)[0];b.bets[k]-=l.a;if(b.bets[k]<=0)delete b.bets[k];R.wallet+=l.a;CGS.chip();cgRlRender();cgBetUi();return}
+  var b=CG.rl;if(!b||cgRlLock())return;var q=casRlBets();
+  for(var i=q.log.length-1;i>=0;i--)if(q.log[i].k===k){var l=q.log.splice(i,1)[0];q.bets[k]-=l.a;if(q.bets[k]<=0)delete q.bets[k];R.wallet+=l.a;CGS.chip();cgRlRender();cgBetUi();return}
 }
-function cgRlSpin(){
-  var b=CG.rl;if(CG.busy||b.ph!=='bet')return;
-  var tot=cgRlTotal();if(tot<=0){toast('먼저 칩을 올려 주세요','#e8a33a');return}
-  var n=Math.floor(Math.random()*37),idx=CG_WHEEL.indexOf(n),step=TAU/37;
-  b.res=n;b.ri=idx;b.stake=tot;b.before=R.wallet+tot;b.pay=cgRlPay(b.bets,n);b.last={};for(var k in b.bets)b.last[k]=b.bets[k];
-  b.relF=idx*step;b.K=TAU*6.2;b.big=tot>=b.before*.25;b.T=6.4+Math.min(2.6,tot/b.before*3);
-  b.t=-.9;b.omega=5;b.ph='spin';b.hasBall=false;b.launched=false;b.pk=-1;b.hb=0;b.hit=null;
-  CG.busy=true;$('cgRes').hidden=true;$('cgMsg').textContent='베팅 마감!';$('cgMsg').className='cgMsg tens';
-  CGS.bell();cgNoise(.35,.14,600,0,'lowpass');cgRlRender();cgRlUi();
-}
+function cgRlMsg(t,c){var m=$('cgMsg');if(m.textContent!==t)m.textContent=t;var cl='cgMsg'+(c?' '+c:'');if(m.className!==cl)m.className=cl}
+/* 휠 연출: 상태는 전부 게임 시간에서 뽑으므로 앉은 시점과 상관없이 전광판과 같은 순간을 보여 준다 */
 function cgRlUpdate(dt){
-  var b=CG.rl,step=TAU/37;
-  if(b.ph==='spin'){
-    b.t+=dt;
-    if(b.t<0){b.wa+=b.omega*dt}
-    else{
-      if(!b.launched){b.launched=true;b.hasBall=true;cgNoise(.3,.2,900);cgTone(500,.22,.08,'triangle',0,900);$('cgMsg').textContent='공이 돈다…'}
-      var u=Math.min(1,b.t/b.T);
-      b.omega=.55+4.45*Math.pow(1-u,2);b.wa+=b.omega*dt;
-      b.rel=b.relF+b.K*Math.pow(1-u,2.6);
-      var v=Math.max(0,Math.min(1,(u-.5)/.38));
-      b.br=140-40*(1-Math.pow(1-v,2.2))+((v>0&&v<1)?Math.pow(1-v,1.3)*Math.abs(Math.sin(v*Math.PI*5.5))*14:0);
-      var pk=Math.floor(b.rel/step+.5);
-      if(pk!==b.pk){b.pk=pk;if(u>.45&&CG.t>b.tk){b.tk=CG.t+.035;CGS.tick(380+700*Math.pow(1-u,.7))}}
-      if(u<.55&&CG.t>b.rollT){b.rollT=CG.t+.11;cgNoise(.1,.05,500+Math.random()*300,0,'lowpass')}
-      if(b.big&&u>.6){b.hb-=dt;if(b.hb<=0){b.hb=.62-.3*u;CGS.heart(.8+u*.4)}}
-      if(u>.8&&u<1){var tp=(u-.8)/.2;$('cgMsg').textContent=tp>.55?'…!':'점점 느려진다…'}
-      if(u>=1){b.ph='land';b.lt=0;b.rel=b.relF;b.br=100;CGS.stop();cgTone(240,.12,.12,'square');cgNoise(.08,.2,1500);cgShake()}
-    }
-  }else if(b.ph==='land'){
-    b.lt+=dt;b.omega+=(.35-b.omega)*Math.min(1,dt*1.2);b.wa+=b.omega*dt;
-    if(b.lt>.2&&$('cgRes').hidden){var r=$('cgRes'),c=cgRlCol(b.res);r.hidden=false;r.className='cgRes '+c;r.textContent=b.res;$('cgMsg').textContent=b.res+' '+(c==='r'?'RED':c==='b'?'BLACK':'GREEN')}
-    if(b.lt>=1.1)cgRlSettle();
-  }else{b.omega+=(.35-b.omega)*Math.min(1,dt);b.wa+=b.omega*dt;if(b.hasBall){b.rel=b.relF;b.br=100}}
+  var b=CG.rl,step=TAU/37,N=casRlNow(),newRd=N.rd!==b.rd;
+  if(newRd){b.rd=N.rd;b.pk=-1;b.hb=0;$('cgRes').hidden=true;if(b.ph){b.ph='';}cgRlClean();if(N.ph==='bet')cgRlMsg(casRlStake()>0?'베팅 접수 중':'칩을 올려 베팅하세요')}
+  var idx=CG_WHEEL.indexOf(N.n),relF=idx*step,first=b.ph==='';
+  if(N.ph!==b.ph){
+    b.ph=N.ph;
+    if(N.ph==='spin'){var st=casRlStake();b.big=st>0&&st>=(R.wallet+st)*.25;if(!first){CGS.bell();cgNoise(.35,.14,600,0,'lowpass')}$('cgRes').hidden=true}
+    cgRlRender();
+  }
+  if(N.ph==='bet'){
+    b.omega+=(.35-b.omega)*Math.min(1,dt);b.wa+=b.omega*dt;
+    var pn=casRlNum(Math.max(0,N.rd-1));b.hasBall=N.rd>0;b.ri=CG_WHEEL.indexOf(pn);b.rel=b.ri*step;b.br=100;
+    var sec=Math.ceil(N.left);if(sec!==b.sec){b.sec=sec;if(sec<=5)CGS.tick(1300)}
+    if(N.left<=5&&!b.hit)cgRlMsg('곧 마감! '+sec,'tens');
+  }else if(N.ph==='spin'){
+    var u=Math.min(1,(N.t-RL_BET)/RL_SPIN);
+    b.ri=idx;b.hasBall=true;b.omega=.55+4.45*Math.pow(1-u,2);b.wa+=b.omega*dt;
+    b.rel=relF+TAU*6.2*Math.pow(1-u,2.6);
+    var v=Math.max(0,Math.min(1,(u-.5)/.38));
+    b.br=140-40*(1-Math.pow(1-v,2.2))+((v>0&&v<1)?Math.pow(1-v,1.3)*Math.abs(Math.sin(v*Math.PI*5.5))*14:0);
+    var pk=Math.floor(b.rel/step+.5);
+    if(pk!==b.pk){b.pk=pk;if(u>.45&&CG.t>b.tk){b.tk=CG.t+.035;CGS.tick(380+700*Math.pow(1-u,.7))}}
+    if(u<.55&&CG.t>b.rollT){b.rollT=CG.t+.11;cgNoise(.1,.05,500+Math.random()*300,0,'lowpass')}
+    if(b.big&&u>.6){b.hb-=dt;if(b.hb<=0){b.hb=.62-.3*u;CGS.heart(.8+u*.4)}}
+    cgRlMsg(u>.92?'…!':u>.8?'점점 느려진다…':'베팅 마감 · 공이 돈다…',u>.8?'tens':'');
+  }else{
+    b.ri=idx;b.hasBall=true;b.rel=relF;b.br=100;b.omega+=(.35-b.omega)*Math.min(1,dt*1.2);b.wa+=b.omega*dt;
+    var r=$('cgRes'),c=cgRlCol(N.n);
+    if(r.hidden&&N.t-RL_BET-RL_SPIN>.2){r.hidden=false;r.className='cgRes '+c;r.textContent=N.n;if(!first){CGS.stop();cgTone(240,.12,.12,'square');cgShake()}if(!b.hit)cgRlMsg(casRlName(N.n))}
+  }
+  if(N.done!==b.done){b.done=N.done;cgRlHist()}
+  var cd=$('cgCd'),tx=N.ph==='bet'?'베팅 마감까지 '+Math.ceil(N.left)+'초':'다음 베팅까지 '+Math.ceil(N.left)+'초';
+  if(cd.textContent!==tx){cd.textContent=tx;cd.className='cgRlCd'+(N.ph==='bet'&&N.left<=5?' hurry':'')}
   cgWheelDraw();
 }
-function cgRlSettle(){
-  var b=CG.rl,n=b.res;
-  b.ph='done';CG.busy=false;R.wallet+=b.pay;
-  var H=R.casino.hist;H.push(n);if(H.length>40)H.shift();cgRlHist();
-  b.hit={};for(var k in b.bets)if(cgRlMul(k,n)>0)b.hit[k]=1;
-  b.hit['n'+n]=b.hit['n'+n]||0;
+function cgRlSettle(n,stake,pay,bets,before){
+  var b=CG.rl,ri=CG_WHEEL.indexOf(n);
+  b.hit={};for(var k in bets)if(cgRlMul(k,n)>0)b.hit[k]=1;
   cgRlRender();
   var cell=CG.el.querySelector('[data-k="n'+n+'"]');if(cell)cell.classList.add('hit');
-  var msg=$('cgMsg');
-  if(b.pay>b.stake){msg.textContent=n+' 당첨! +'+cgW(b.pay-b.stake);msg.className='cgMsg win'}
-  else if(b.pay>0){msg.textContent=n+' · 본전 근처 '+cgW(b.pay);msg.className='cgMsg'}
-  else{msg.textContent=n+' · 전부 잃었습니다 −'+cgW(b.stake);msg.className='cgMsg lose'}
-  var near=b.pay<=0&&Object.keys(b.bets).some(function(kk){if(kk.charAt(0)!=='n')return false;var d=Math.abs(CG_WHEEL.indexOf(+kk.slice(1))-b.ri);return d===1||d===36});
-  if(near){msg.textContent+=' · 바로 옆 칸이었다!';CGS.groan()}
-  cgResult(b.stake,b.pay,n+(cgRlCol(n)==='r'?' RED':cgRlCol(n)==='b'?' BLACK':' ZERO'),'cgWheel',b.before);
+  var msg=pay>stake?n+' 당첨! +'+cgW(pay-stake):pay>0?n+' · 본전 근처 '+cgW(pay):n+' · 전부 잃었습니다 −'+cgW(stake);
+  var near=pay<=0&&Object.keys(bets).some(function(kk){if(kk.charAt(0)!=='n')return false;var d=Math.abs(CG_WHEEL.indexOf(+kk.slice(1))-ri);return d===1||d===36});
+  if(near){msg+=' · 바로 옆 칸이었다!';CGS.groan()}
+  cgRlMsg(msg,pay>stake?'win':pay>0?'':'lose');
+  cgResult(stake,pay,casRlName(n),'cgWheel',before);
   cgRlUi();cgBetUi();
-}
-function cgRlFlush(){
-  var b=CG.rl;
-  if(b.ph==='bet'){var t=cgRlTotal();if(t>0){R.wallet+=t;b.bets={};b.log=[]}}
-  else if(b.ph==='spin'||b.ph==='land'){R.wallet+=b.pay;R.casino.hist.push(b.res);b.ph='done';CG.busy=false;R.casino.spins++;R.casino.net=(R.casino.net||0)+b.pay-b.stake;if(b.pay-b.stake>(R.casino.best||0))R.casino.best=b.pay-b.stake;if(b.pay>b.stake)cgHeatAdd(b.pay-b.stake)}
 }
 function cgWheelDraw(){
   var b=CG.rl;if(!b)return;
@@ -161,7 +185,7 @@ function cgWheelDraw(){
     var n=CG_WHEEL[i],a0=W+i*step-step/2-Math.PI/2,a1=a0+step,col=cgRlCol(n);
     cx.beginPath();cx.moveTo(C+Math.cos(a0)*78,C+Math.sin(a0)*78);cx.arc(C,C,120,a0,a1);cx.arc(C,C,78,a1,a0,true);cx.closePath();
     cx.fillStyle=col==='r'?'#b3262d':col==='b'?'#16161b':'#14683a';cx.fill();cx.strokeStyle='#c9a24a';cx.lineWidth=1;cx.stroke();
-    if((b.ph==='land'||b.ph==='done')&&i===b.ri&&b.hasBall){cx.fillStyle='rgba(255,226,120,'+(.25+.4*pulse)+')';cx.fill();cx.strokeStyle='rgba(255,230,120,'+(.6+.4*pulse)+')';cx.lineWidth=2.5;cx.stroke()}
+    if(b.ph==='show'&&i===b.ri&&b.hasBall){cx.fillStyle='rgba(255,226,120,'+(.25+.4*pulse)+')';cx.fill();cx.strokeStyle='rgba(255,230,120,'+(.6+.4*pulse)+')';cx.lineWidth=2.5;cx.stroke()}
     cx.save();cx.translate(C,C);cx.rotate(W+i*step);cx.fillStyle='#fff';cx.font='700 10.5px Arial,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(String(n),0,-100);cx.restore();
   }
   g=cx.createRadialGradient(C-14,C-14,6,C,C,80);g.addColorStop(0,'#f6dc8a');g.addColorStop(.55,'#b88a26');g.addColorStop(1,'#5b4210');cx.fillStyle=g;cx.beginPath();cx.arc(C,C,77,0,TAU);cx.fill();
@@ -172,6 +196,41 @@ function cgWheelDraw(){
     cx.fillStyle='rgba(0,0,0,.4)';cx.beginPath();cx.arc(bx+2,by+3,5,0,TAU);cx.fill();
     g=cx.createRadialGradient(bx-1.8,by-1.8,.6,bx,by,6);g.addColorStop(0,'#fff');g.addColorStop(1,'#b9bcc4');cx.fillStyle=g;cx.beginPath();cx.arc(bx,by,5.6,0,TAU);cx.fill();
   }
+}
+
+/* ===== v372: 중앙 전광판 — 맵 한가운데 공중에 걸린 화면 (시야 어둠 위에 그려 언제나 밝게, 아래에 누가 있으면 반투명) ===== */
+var RL_BD={w:420,h:210};
+function drawRlBoard(now,vx,vy,vw,vh){
+  var w=RL_BD.w,h=RL_BD.h,cx=W/2,cy=H/2,x=cx-w/2,y=cy-h/2,i;
+  if(x>vx+vw||x+w<vx||y>vy+vh||y+h<vy)return;
+  var N=casRlNow(),under=function(o){return o.x>x-10&&o.x<x+w+10&&o.y>y-10&&o.y<y+h+10};
+  var see=under(P)||scavs.some(function(s){return !s.dead&&under(s)&&canSee(s.x,s.y)});
+  ctx.save();ctx.globalAlpha=see?.38:.97;
+  ctx.fillStyle='#0b0709';ctx.fillRect(x,y,w,h);ctx.strokeStyle='#e8c14a';ctx.lineWidth=4;ctx.strokeRect(x,y,w,h);
+  for(i=0;i<28;i++){var on=(i+Math.floor(now*6))%3===0;ctx.fillStyle=on?'#fff1a8':'#6a5320';var px=x+10+(w-20)*(i%14)/13,py=i<14?y:y+h;ctx.beginPath();ctx.arc(px,py,3,0,TAU);ctx.fill()}
+  ctx.textBaseline='middle';ctx.textAlign='center';
+  ctx.fillStyle='#f0c040';ctx.font='900 17px "Noto Sans KR",sans-serif';ctx.fillText('LIVE ROULETTE · '+(N.rd+1)+'회차',cx,y+20);
+  var num=null,cap,cc='#d9d0b4';
+  if(N.ph==='bet'){cap='베팅 마감까지 '+Math.ceil(N.left)+'초';if(N.left<=5)cc='#ff6a5a'}
+  else if(N.ph==='spin'){var u=(N.t-RL_BET)/RL_SPIN,pos=CG_WHEEL.indexOf(N.n)-Math.floor(74*Math.pow(1-u,2.6));num=CG_WHEEL[((pos%37)+37)%37];cap='공이 돌고 있습니다…';cc='#ffd27a'}
+  else{num=N.n;cap='당첨 번호 '+casRlName(N.n);cc='#ffe27a'}
+  var by=y+92;
+  if(num===null){ctx.fillStyle='#f4efe0';ctx.font='900 66px "Big Shoulders Display","Noto Sans KR",sans-serif';ctx.fillText('BET',cx,by)}
+  else{var col=cgRlCol(num);
+    /* 휠에서 이웃한 번호를 띠처럼 함께 보여 준다 */
+    var wi=CG_WHEEL.indexOf(num);
+    for(i=-3;i<=3;i++){var m=CG_WHEEL[(wi+i+37)%37],mc=cgRlCol(m),bw=i?38:72,bh=i?46:76,bx=cx+i*46+(i>0?17:i<0?-17:0);
+      ctx.fillStyle=mc==='r'?'#b3262d':mc==='b'?'#1c1c22':'#14683a';ctx.fillRect(bx-bw/2,by-bh/2,bw,bh);
+      ctx.fillStyle=i?'rgba(255,255,255,.6)':'#fff';ctx.font='900 '+(i?20:46)+'px "Big Shoulders Display",sans-serif';ctx.fillText(String(m),bx,by+2)}
+    ctx.strokeStyle=N.ph==='show'?'rgba(255,230,120,'+(.55+.45*Math.sin(now*9))+')':'#c9a24a';ctx.lineWidth=4;ctx.strokeRect(cx-36,by-38,72,76)}
+  ctx.fillStyle=cc;ctx.font='700 16px "Noto Sans KR",sans-serif';ctx.fillText(cap,cx,y+147);
+  var H0=casRlHist(10);
+  for(i=0;i<H0.length;i++){var hn=H0[H0.length-1-i],hc=cgRlCol(hn),hx=cx-((H0.length-1)*38)/2+i*38;
+    ctx.fillStyle=hc==='r'?'#b3262d':hc==='b'?'#1c1c22':'#14683a';ctx.beginPath();ctx.arc(hx,y+176,15,0,TAU);ctx.fill();ctx.strokeStyle=i?'#6a5320':'#ffe27a';ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle='#fff';ctx.font='700 14px Arial,sans-serif';ctx.fillText(String(hn),hx,y+177)}
+  var mine=casRlStake();
+  ctx.fillStyle='#9d927a';ctx.font='700 12px "Noto Sans KR",sans-serif';ctx.fillText(mine>0?'내 베팅 '+cgW(mine):'룰렛 테이블에서 E 로 베팅',cx,y+h-14);
+  ctx.restore();
 }
 
 /* ===== 블랙잭: 6덱 · 딜러 17에서 스탠드 · 블랙잭 3:2 · 더블 가능 (스플릿·인슈어런스 없음) ===== */

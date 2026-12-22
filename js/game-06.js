@@ -316,6 +316,7 @@ function startRaid0(){
   if(mp.casino){
     toast('카지노 호텔 · 맵 전체가 카지노입니다. 얌전히 돌아다니는 동안 스캐브는 당신을 보지도 듣지도 못합니다','#e8c14a');
     toast('총을 쏘거나 큰 폭발음을 내거나 출입제한구역(붉은 바닥·미니맵 붉은 사각형)에 들어가면 전원이 적대로 돌아섭니다 · 제한구역에는 현금 금고와 정예 경비가 있습니다','#e0533f');
+    toast('룰렛은 '+RL_CYC+'초마다 자동으로 돌고, 맵 중앙 전광판에 실시간 중계됩니다','#e8c14a');
     toast('슬롯머신·룰렛·블랙잭은 칩(지참금 ₩'+fmt(R.wallet0)+' + 금고 현금)으로 베팅합니다 · E 로 앉으면 전체 화면 도박이 열리고 시간은 계속 흐릅니다 · 큰돈을 따면 경비의 주목도가 오릅니다 · 탈출하면 남은 칩이 현금으로 환급되고, 사망·실종하면 전부 잃습니다','#f0c040');
   }
   if(mp.prison){
@@ -406,6 +407,7 @@ function endRaid(kind){if(R&&R.range&&state==='raid'){if(kind==='quit'||kind==='
   SAVE.raids++;
   var lootA=P.inv.filter(function(it){return !it.start}).sort(function(a,b){return itemValue(b)-itemValue(a)}),
       lootL=lootA.slice(0,25).map(function(it){var inf=itemInfo(it);return inf.name+(it.n>1?' ×'+it.n:'')});
+  if(R.casino)casRlEnd();
   if(kind==='extract'){
     var gain=val-R.startVal;SAVE.ext++;SAVE.total+=Math.max(0,gain);SAVE.best=Math.max(SAVE.best,gain);
     if(!SAVE.kitRem)SAVE.kitRem={};Object.keys(P.kitRem||{}).forEach(function(m){if(P.kitRem[m]>0&&medCount(m)>0)SAVE.kitRem[m]=P.kitRem[m]});
@@ -1024,6 +1026,7 @@ function render(){
   }
   if(!admOn('see')){if(R.map.lab)drawLabDark(z,vx,vy,now);if(R.map.port)drawPortDark(z,vx,vy,now);if(R.hosp&&hospBO())drawHospDark(z,vx,vy,now)}
   if(R.barr&&R.barr.length)drawBarrUp(now);
+  if(R.casino)drawRlBoard(now,vx,vy,vw,vh);
   drawSeenConts(now,vx,vy,vw,vh);drawScoutDet(now,vx,vy,vw,vh);if(R.sh)drawBuried(now);
   drawRanges(vx,vy,vw,vh);
   /* 소리 흔적: 시야 밖에서 들린 스캐브 발자국 */
@@ -1141,6 +1144,7 @@ function buildMiniStatic(){
   spawns.forEach(function(s,i){if(R.mpAll&&i!==R.spIdx)return;c.fillStyle=i===R.spIdx?'#4aa3e0':'#3a4a54';c.beginPath();c.arc(s.x*k,s.y*k,3,0,TAU);c.fill()});
   if(R.hosp){R.hosp.stairs.forEach(function(st){[st.p1,st.p2].forEach(function(p){c.fillStyle='#5fd0a8';c.fillRect(p.x*k-3,p.y*k-3,6,6)})});c.fillStyle='#9fd8c8';c.font='700 10px monospace';c.textAlign='left';c.fillText('1F',6,12);c.fillText('2F',HX2*k+6,12)}
   if(R.pickRoom){var pkr=R.pickRoom;c.strokeStyle=pkr.open?'#79b665':'#e8a33a';c.lineWidth=1.5;c.strokeRect(pkr.x*k-1,pkr.y*k-1,pkr.w*k+2,pkr.h*k+2);c.fillStyle=pkr.open?'#79b665':'#e8a33a';c.font='700 9px monospace';c.textAlign='center';c.fillText('락픽',(pkr.x+pkr.w/2)*k,(pkr.y+pkr.h/2)*k+3)}
+  if(R.casino){c.fillStyle='#e8c14a';c.fillRect(W/2*k-7,H/2*k-4,14,8)}
   if(R.casino)R.casino.zones.forEach(function(z){c.strokeStyle='#e0533f';c.lineWidth=1.5;c.strokeRect(z.x*k,z.y*k,z.w*k,z.h*k);c.fillStyle='#e0533f';c.font='700 8px monospace';c.textAlign='center';c.fillText('출입금지',(z.x+z.w/2)*k,(z.y+z.h/2)*k+3)});
   blds.forEach(function(b){if(b.bank){c.strokeStyle='#e8a33a';c.lineWidth=1.5;c.strokeRect(b.x*k-1,b.y*k-1,b.w*k+2,b.h*k+2);c.fillStyle='#e8a33a';c.font='700 9px monospace';c.textAlign='center';c.fillText('은행',(b.x+b.w/2)*k,(b.y+b.h/2)*k+3)}if(!b.vault)return;c.strokeStyle=b.locked?'#e0533f':'#79b665';c.lineWidth=1.5;c.strokeRect(b.x*k-1,b.y*k-1,b.w*k+2,b.h*k+2);c.fillStyle=b.locked?'#e0533f':'#79b665';c.font='700 9px monospace';c.textAlign='center';c.fillText(b.vault,(b.x+b.w/2)*k,(b.y+b.h/2)*k+3)});
 }

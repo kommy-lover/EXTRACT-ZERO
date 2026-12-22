@@ -1537,13 +1537,14 @@ function inCasZone(x,y){
 function updCasino(dt){
   var C=R.casino;if(!C)return;
   for(var i=0;i<C.mach.length;i++){var o=C.mach[i];if(o.cd>0)o.cd=Math.max(0,o.cd-dt);if(o.glow>0)o.glow=Math.max(0,o.glow-dt)}
+  casRlTick();
   if(C.heat>0)C.heat=Math.max(C.hot?C.heat:0,C.heat-dt*CG_HEAT_DECAY);
   if(!C.hot&&!P.downed){var z=inCasZone(P.x,P.y);if(z)casHot('출입제한구역('+z.name+') 침입',true)}
 }
 function slotPrompt(c){
   if(c.broke)return c.name+' · 사용할 수 없습니다';
   if(c.safe)return c.on?c.name+' · 비어 있음':c.name+' · E '+SAFE_HOLD+'초 유지 · 현금 ₩'+fmt(c.cash)+' (칩에 보탬)';
-  if(R.wallet<=0)return c.name+' · 칩이 없습니다 (지참금이나 금고 현금이 필요합니다)';
+  if(R.wallet<=0&&!(c.rl&&casRlStake()>0))return c.name+' · 칩이 없습니다 (지참금이나 금고 현금이 필요합니다)';
   return c.name+' · E 로 앉기 · 칩 ₩'+fmt(R.wallet)+(c.rl?' · 숫자 36배':c.bj?' · 블랙잭 3:2':' · 777 ×180');
 }
 function useSafe(c){

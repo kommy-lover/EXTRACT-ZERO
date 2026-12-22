@@ -576,7 +576,7 @@ body.tm .drawer .hint{font-size:10px}
 .cgChipRow{display:flex;gap:8px;justify-content:center}
 .cgChipB{width:58px;height:58px;border-radius:50%!important;background:var(--cc)!important;border:4px dashed rgba(255,255,255,.85)!important;color:#111!important;font-weight:900!important;padding:0!important}.cgChipB.on{transform:translateY(-6px);box-shadow:0 0 14px #ffd54f}
 .cgRlBtn{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.cgTot{margin-right:auto;font-size:13px;color:#b9b09a}.cgTot b{color:#f0c040;font:700 18px 'JetBrains Mono',monospace}
-.cgRlNote{font-size:11px;color:#8e8470}
+.cgRlNote{font-size:11px;color:#8e8470}.cgRlCd{font:700 15px 'Noto Sans KR',sans-serif;color:#ffe27a;min-width:150px;text-align:center}.cgRlCd.hurry{color:#ff6a5a}
 /* 블랙잭 */
 .cgBj{display:flex;flex-direction:column;gap:10px;height:100%}
 .cgFelt{flex:1;background:radial-gradient(ellipse at 50% 50%,#1b6b44,#0b3a25);border:6px solid #7a5a12;border-radius:60px;box-shadow:inset 0 0 50px #000,0 0 30px rgba(0,0,0,.6);padding:18px 40px;display:flex;flex-direction:column;justify-content:space-between;position:relative}
