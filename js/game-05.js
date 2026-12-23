@@ -694,7 +694,7 @@ function hatchBlock(){
   var t=performance.now();if(!P.hatchMsg||t-P.hatchMsg>1500){P.hatchMsg=t;toast('정비 통로 안에서는 총과 칼을 쓸 수 없습니다','#e0533f')}
   return true;
 }
-function fire(w){var n0=bullets.length;fire0(w);if(R&&R.range&&bullets.length>n0)RG.st.shots++;if(R&&R.mpAll&&window.MPG&&bullets.length>n0)MPG.shot(bullets.slice(n0),w.id)}
+function fire(w){var n0=bullets.length;fire0(w);if(bullets.length>n0)P.shT=SHIELD_SHOT_T;if(R&&R.range&&bullets.length>n0)RG.st.shots++;if(R&&R.mpAll&&window.MPG&&bullets.length>n0)MPG.shot(bullets.slice(n0),w.id)}
 function fire0(w){
   if(hatchBlock())return;
   var d=WEAP[w.id],cal=CAL[d.cal];

@@ -444,7 +444,7 @@ function update(dt){
   if(paused)return;
   admTick();
   R.time-=dt;if(R.time<=0){R.time=0;endRaid('mia');return}
-  R.clock+=dt;updEnv(dt);updThrow(dt);if(R.range)rangeTick(dt);else if(R.tut)tutTick(dt);
+  R.clock+=dt;if(P.shT>0)P.shT-=dt;updEnv(dt);updThrow(dt);if(R.range)rangeTick(dt);else if(R.tut)tutTick(dt);
   if(R.pickJobs)for(var pj=R.pickJobs.length-1;pj>=0;pj--){var job=R.pickJobs[pj];job.t-=dt;if(job.target)job.target.pickT=Math.max(0,job.t);if(job.t<=0){openLock(job.target||{cell:job.cell},'락픽 완료');R.pickJobs.splice(pj,1)}}
   var i;
   /* aim & camera */

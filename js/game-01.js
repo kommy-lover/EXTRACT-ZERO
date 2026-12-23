@@ -316,9 +316,12 @@ var CRAFTS=[{id:'antiGel',mat:'sample',n:2},{id:'fastInj',mat:'sample',n:3},{id:
 var CRAFT_THR=['tScout','tCombat','tCover','tGas','tRad','tFrost','tFlash','tSmoke','tHeal','tHealX','tDrone','tDroneX','tCluster','tClusterX','tSample','tHerb','tRelic','tSerum','tKey','tRelay','tDcore','tRebar','tSteel'];
 var PICK_RECIPE={mat:'cuff',n:2,val:4000,rar:4};
 /* v382 특수 장비(k:'tool'): 제작으로만 얻고 가방 1칸씩. med=재료가 의료품 · mat=맵 재료 · max=출격당 휴대 상한 */
-var SHIELD_HP=5,SHIELD_ARC=1.15;
+var SHIELD_HP=5,SHIELD_ARC=1.15,SHIELD_SHOT_T=.35;
+/* v384: 재장전·사격 중에는 방패를 옆(조준 방향 왼쪽)으로 돌린다 — 그동안 정면은 안 막히고 옆이 막힌다 */
+function shieldSide(){return !!(P.rel||P.shT>0)}
+function shieldAng(){return P.ang-(shieldSide()?Math.PI/2:0)}
 var TOOLS={
-  shield:{name:'휴대용 방패',ico:'방패',mat:'steel',n:4,val:14000,rar:4,max:2,desc:'들고 있는 것만으로 앞에서 오는 총알 '+SHIELD_HP+'발을 막고 부서짐'}
+  shield:{name:'휴대용 방패',ico:'방패',mat:'steel',n:4,val:14000,rar:4,max:2,desc:'들고 있는 것만으로 앞에서 오는 총알 '+SHIELD_HP+'발을 막고 부서짐 (재장전·사격 중에는 옆으로 돌아감)'}
 };
 var TOOL_IDS=Object.keys(TOOLS);
 function toolItem(id,n,hp){var t=TOOLS[id],it={k:'tool',id:id,n:n||1,r:t.rar,v:t.val};if(id==='shield'){it.hp=hp>0?Math.min(SHIELD_HP,hp):SHIELD_HP;it.v=Math.round(t.val*it.hp/SHIELD_HP)}return it}
@@ -350,7 +353,7 @@ function toolUse(i){var it=P.inv[i];if((it.n||1)>1)it.n--;else P.inv.splice(i,1)
 function shieldBlock(b){
   if(P.downed||P.inHatch)return false;
   var i=invTool('shield');if(i<0)return false;
-  if(Math.abs(angDiff(Math.atan2(-b.vy,-b.vx),P.ang))>SHIELD_ARC)return false;
+  if(Math.abs(angDiff(Math.atan2(-b.vy,-b.vx),shieldAng()))>SHIELD_ARC)return false;
   var it=P.inv[i];if(!(it.hp>0))it.hp=SHIELD_HP;
   it.hp--;it.v=Math.round(TOOLS.shield.val*it.hp/SHIELD_HP);
   addFloater(P.x,P.y-20,it.hp>0?'방패 '+it.hp:'방패 파손',it.hp>0?'#8fb4d9':'#e8a33a');sfxTick(it.hp>0?900:220,.08,.1,'square');
@@ -359,7 +362,7 @@ function shieldBlock(b){
 }
 function drawShield(){
   if(!P||P.downed||P.inHatch||invTool('shield')<0)return;
-  ctx.save();ctx.strokeStyle='#9fb8c8';ctx.lineWidth=4;ctx.beginPath();ctx.arc(P.x,P.y,P.r+9,P.ang-.75,P.ang+.75);ctx.stroke();ctx.restore();
+  ctx.save();ctx.strokeStyle='#9fb8c8';ctx.lineWidth=4;ctx.beginPath();ctx.arc(P.x,P.y,P.r+9,shieldAng()-.75,shieldAng()+.75);ctx.stroke();ctx.restore();
 }
 function toolHud(){var sh=invTool('shield');return sh>=0?' · 방패 '+(P.inv[sh].hp||SHIELD_HP):''}
 /* 특수 지뢰: 대인지뢰 + 투척류 → 터질 때 투척 효과가 함께 발동 (폭발 피해는 MTY_DMG 배). 지뢰 종류 키 = 위력 + 100×종류번호 (0 = 일반) */
