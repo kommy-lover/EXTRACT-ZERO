@@ -37,7 +37,7 @@ function buildShipPre(t){
     house(shipX(1080),cy+sd*540*ky-110,260,220,'#4a4640');
     house(shipX(3200),cy+sd*430*ky-120,300,240,'#4a4640')});
   R.ship={bld:bridge,boxes:[],bays:[],on:false,warn:false,dir:1,flip:ri(0,1),n:0,
-    pw:0,wave:-1,pt:0,pn:0,boarded:false,ropes:[]};
+    pw:0,wave:-1,pt:0,pn:0,boarded:false,ropes:[],wvWarn:-1,wvHit:-1,wet:[],dry:[]};
   /* 굴뚝 */
   solids.push({x:Math.round(shipX(470)),y:Math.round(cy-65),w:130,h:130,kind:'stack'});
   /* 컨테이너 적재칸: 세로 줄 · 가운데는 통로 · 군데군데 비어 있음 */
@@ -91,6 +91,7 @@ function crushBy(bx,e){
 function updShip(dt){
   var S=R.ship,T=tiltInfo(),i,k,alive=state==='raid'&&!R.spec&&!P.downed;
   updPirates(dt);updHold(dt);if(state!=='raid'&&!R.spec)return;
+  updWave(dt);
   if(T.st===1&&!S.warn){S.warn=true;sfxTick(120,.5,.14,'sawtooth');toast('배가 곧 '+(T.dir>0?'아래':'위')+'로 기울어집니다 · 컨테이너를 피하세요','#e8a33a')}
   if(T.st===2&&!S.on){S.on=true;S.warn=false;S.dir=T.dir;S.n++;sfxTick(60,.9,.2,'square');for(i=0;i<S.boxes.length;i++){S.boxes[i].v=60;S.boxes[i].hit=[]}}
   if(T.st!==2){if(S.on){S.on=false;wallDirty=true}return}
@@ -111,6 +112,74 @@ function updShip(dt){
       bx.hit.push(s);if(s.state==='patrol'){s.path=null;continue} /* 순찰 중에는 밀려나기만 한다 */
       s.hp-=CARGO_SCAV;s.hpShow=2.5;addFloater(s.x,s.y-18,'충돌 -'+CARGO_SCAV,'#ffb347');s.path=null;if(s.hp<=0)killScav(s,'env')}
   }
+}
+/* ===== v408 갑판을 덮치는 파도: 예고 뒤 한쪽 난간에서 큰 파도가 넘어와 반대편까지 쓸고 간다.
+   파도가 오는 쪽에 컨테이너·벽이 바짝 있거나 갑판실 안이면 안 휩쓸린다. 시각은 R.clock 으로만 정해져 멀티에서도 같다 ===== */
+/* 기울기 두 번에 한 번, 평온한 구간에만 온다 (첫 파도 36초 예고) */
+var WAVE_P=TILT_P*2,WAVE_AT=TILT_P+8,WAVE_WARN=3.5,WAVE_DUR=2.2,WAVE_COVER=80,WAVE_BAND=80;
+/* st: 0=평온 · 1=예고 · 2=덮치는 중. sd: 파도가 넘어오는 쪽 (-1 위 난간, 1 아래 난간) */
+function waveInfo(){
+  var i=Math.floor(R.clock/WAVE_P),p=R.clock%WAVE_P,hit=WAVE_AT+WAVE_WARN,sd=(i+R.ship.flip)%2?1:-1;
+  var st=p>=hit&&p<hit+WAVE_DUR?2:p>=WAVE_AT&&p<hit?1:0,m=H/2-140,v=m*2/WAVE_DUR;
+  return {i:i,st:st,sd:sd,left:hit-p,v:v,front:H/2+sd*(m-v*(p-hit))};
+}
+/* 파도가 sd 쪽에서 올 때 e 가 가려져 있는가 */
+function waveCover(e,sd){
+  var i,b,s;
+  for(i=0;i<blds.length;i++){b=blds[i];if(e.x>b.x&&e.x<b.x+b.w&&e.y>b.y&&e.y<b.y+b.h)return true}
+  for(i=0;i<solids.length;i++){s=solids[i];
+    if(s.kind==='sea'||s.kind==='barrier')continue; /* 낮은 방벽은 파도가 넘는다 */
+    if(s.x>e.x+e.r*.6||s.x+s.w<e.x-e.r*.6)continue;
+    var gap=sd<0?e.y-(s.y+s.h):s.y-e.y;
+    if(gap>=-2&&gap<=e.r+WAVE_COVER)return true}
+  return false;
+}
+function updWave(dt){
+  var S=R.ship,W0=waveInfo();
+  if(W0.st===1&&S.wvWarn!==W0.i){S.wvWarn=W0.i;sfxTick(90,.8,.18,'sawtooth');toast((W0.sd<0?'위':'아래')+'쪽 난간에 큰 파도 · 컨테이너 뒤에 숨으세요','#6fc3ff')}
+  if(W0.st!==2){if(S.wet.length||S.dry.length){S.wet=[];S.dry=[]}return}
+  if(S.wvHit!==W0.i){S.wvHit=W0.i;S.wet=[];S.dry=[];sfxTick(50,1.2,.22,'sawtooth')}
+  if(!inHold(P.x,P.y))shake=Math.max(shake,3);
+  var list=[],k;
+  if(state==='raid'&&!R.spec&&!P.downed&&!inHold(P.x,P.y))list.push(P);
+  for(k=0;k<scavs.length;k++){var s=scavs[k];if(!(s.dead||s.cage||s.dummy||inHold(s.x,s.y)||(R.mpAll&&window.MPG&&MPG.zFollow(s))))list.push(s)}
+  for(k=0;k<list.length;k++){var e=list[k];
+    if(S.dry.indexOf(e)>=0)continue;
+    if(S.wet.indexOf(e)<0){
+      var d=W0.sd*(e.y-W0.front);if(d<0||d>WAVE_BAND)continue; /* 아직 안 닿았거나 이미 지나감 */
+      if(waveCover(e,W0.sd)){S.dry.push(e);if(e===P)addFloater(P.x,P.y-20,'버텼다','#5fd0a8');continue}
+      S.wet.push(e);if(e===P){P.hurt=Math.max(P.hurt,.3);toast('파도에 휩쓸렸습니다','#6fc3ff')}else e.path=null;
+    }
+    /* 떠밀림: 벽을 뚫지 않게 잘게 나눠 옮기고, 무언가에 걸리면 거기서 멈춘다 */
+    var rest=W0.v*dt;
+    while(rest>0){var step=Math.min(8,rest),oy=e.y;rest-=step;moveEnt(e,0,-W0.sd*step);
+      if((oy-e.y)*W0.sd<step*.3){S.wet.splice(S.wet.indexOf(e),1);S.dry.push(e);break}}
+  }
+}
+function drawWave(now){
+  var w=waveInfo();if(!w.st)return;
+  var cy=H/2,x0=shipX(100),x1=shipX(4300),i,x,N=60;
+  ctx.save();
+  if(w.st===1){ /* 예고: 파도가 올 난간 밖으로 물이 솟는다 */
+    var grow=1-w.left/WAVE_WARN;
+    ctx.strokeStyle='rgba(200,232,255,'+(.35+.45*Math.abs(Math.sin(now*7)))+')';ctx.lineWidth=18+50*grow;ctx.lineCap='round';ctx.beginPath();
+    for(i=0;i<=N;i++){x=x0+(x1-x0)*i/N;var y=cy+w.sd*(hullHalf(Math.min(x,x1))+60-30*grow)+Math.sin(now*6+i)*8;ctx[i?'lineTo':'moveTo'](x,y)}
+    ctx.stroke();
+  }else{ /* 갑판을 가로지르는 물벽 */
+    hullPath(ctx,1,0);ctx.clip();
+    var f=w.front,tail=f+w.sd*240,gr=ctx.createLinearGradient(0,f,0,tail);
+    gr.addColorStop(0,'rgba(235,248,255,.85)');gr.addColorStop(.25,'rgba(90,170,225,.6)');gr.addColorStop(1,'rgba(40,110,170,0)');
+    ctx.fillStyle=gr;ctx.fillRect(x0,Math.min(f,tail),x1-x0,240);
+    ctx.fillStyle='rgba(255,255,255,.75)';
+    for(x=x0;x<x1;x+=46){ctx.beginPath();ctx.arc(x,f+Math.sin(now*9+x*.07)*10,14+6*Math.sin(x*.13),0,TAU);ctx.fill()}
+  }
+  ctx.restore();
+  if(inHold(P.x,P.y)||R.spec)return;
+  ctx.save();ctx.font='900 15px "Noto Sans KR",sans-serif';ctx.textAlign='center';
+  var safe=waveCover(P,w.sd);
+  ctx.fillStyle=safe?'#5fd0a8':'#ff6a3a';
+  ctx.fillText((w.sd<0?'▼ ':'▲ ')+(w.st===2?'파도':'파도 '+Math.ceil(w.left)+'초')+' · '+(safe?'엄폐됨':'노출'),P.x,P.y-60);
+  ctx.restore();
 }
 function drawCargo(r,now){
   ctx.fillStyle=r.col;ctx.fillRect(r.x,r.y,r.w,r.h);
@@ -184,6 +253,7 @@ function drawShip(now,vx,vy,vw,vh){
   if(T.st){ctx.font='900 15px "Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.fillStyle='#ffd050';
     ctx.fillText((T.dir>0?'▼ ':'▲ ')+(T.st===2?'기울어짐':'곧 기울어짐')+' '+Math.ceil(T.left)+'초',P.x,P.y-42)}
   ctx.restore();
+  drawWave(now);
 }
 /* ===== v403 해적 승선: 중반에 고속정이 붙고 해적이 난간을 넘어온다. 선원 스캐브(g)와 해적(r)은 서로 싸운다 ===== */
 var PIR_AT=240,PIR_LEAD=20,PIR_GAP=.35,PIR_EVERY=180,PIR_N={n:24,c:28,t:32},PIR_N2={n:10,c:12,t:14},PIR_TIER={n:[2,3],c:[3,4],t:[4,5]};
