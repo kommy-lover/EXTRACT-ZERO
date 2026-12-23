@@ -34,14 +34,14 @@ function buildRef(){
     if(F.oils.some(function(q){return dist(q.x,q.y,ox,oy)<q.r+r-20}))continue;
     F.oils.push({x:ox,y:oy,r:r,burn:0,done:false,fuse:0,tk:0});
   }
-  /* 통제실 금고: 3등급 상자 4개 + 고가 물품 */
+  /* 통제실: 금고 1개(고급 드랍) + 보관함 2개(일반 2등급), 촉매 카트리지는 25% */
   var n=0;
-  for(tr=0;tr<300&&n<4;tr++){
+  for(tr=0;tr<300&&n<3;tr++){
     var cx=rnd(b.x+b.t+40,b.x+b.w-b.t-40),cy=rnd(b.y+b.t+40,b.y+b.h-b.t-40);
     if(!pointFree(cx,cy,22)||conts.some(function(c){return dist(c.x,c.y,cx,cy)<56})||b.doors.some(function(d){return dist(d.cx,d.cy,cx,cy)<90}))continue;
-    rollVault=true;addContainer(cx,cy,3);rollVault=false;
+    rollVault=!n;addContainer(cx,cy,n?2:3);rollVault=false;
     var c=conts[conts.length-1];c.name=n?'통제실 보관함':'통제실 금고';
-    if(!n)c.items.push({k:'val',name:'정유소 촉매 백금 카트리지',r:6,v:Math.round(VAL_PRICE[6]*rnd(.9,1.15)),n:1});
+    if(!n&&Math.random()<.25)c.items.push({k:'val',name:'정유소 촉매 백금 카트리지',r:6,v:Math.round(VAL_PRICE[6]*rnd(.9,1.15)),n:1});
     n++;
   }
   /* 차단 밸브: 통제실에서 떨어진 곳 */
