@@ -166,7 +166,7 @@ function relief(){
 function unitSell(it){return Math.round(itemValue(Object.assign({},it,{n:1}))*SELL)}
 function shopPrice(it){return Math.max(10,Math.round(itemValue(it)*BUY/10)*10)}
 function equippedCal(){var ids=['w0','w1','w2'],it=null;for(var i=0;i<ids.length;i++){var u=LD[ids[i]],q=u?stashFind(u):null;if(q&&q.k==='weapon'&&!WEAP[q.w.id].free){it=q;break}}return it?WEAP[it.w.id].cal:null}
-function shopWeaponGroup(w){if(w.gl)return 'gl';if(w.sec)return 'pistol';if(w.shell||w.cal==='g12'||w.cal==='g12s')return 'shotgun';if(w.mag>=80)return 'lmg';if(!w.auto&&w.mag<=8&&w.range>=850)return 'sniper';if(w.auto&&w.mag<=40&&w.range<=750)return 'smg';return 'rifle'}
+function shopWeaponGroup(w){if(w.bow)return 'bow';if(w.gl)return 'gl';if(w.sec)return 'pistol';if(w.shell||w.cal==='g12'||w.cal==='g12s')return 'shotgun';if(w.mag>=80)return 'lmg';if(!w.auto&&w.mag<=8&&w.range>=850)return 'sniper';if(w.auto&&w.mag<=40&&w.range<=750)return 'smg';return 'rifle'}
 function shopList(cat){
   var out=[],c;
   if(cat==='gear'){['helmet','armor','pack','rig'].forEach(function(t){for(c=1;c<=6;c++)out.push(gearItem(t,mkGear(t,c)))})}
@@ -395,8 +395,8 @@ function renderStash(){
   return h;
 }
 /* v302: 창고 — 검색, 상점처럼 종류별 묶음, 같은 아이템은 한 줄로 묶고 눌러서 펼쳐 하나 고르기 */
-var STASH_CATS=[['gear','방어구·배낭'],['rifle','소총'],['smg','기관단총'],['pistol','권총'],['shotgun','산탄총'],['sniper','저격총'],['lmg','기관총'],['gl','유탄발사기'],['melee','근접무기'],['ammo','탄약'],['thr','투척'],['med','의료'],['mine','지뢰·설치물'],['mat','재료·부품'],['pick','도구'],['val','물품']];
-var WGROUPS=[['rifle','소총'],['smg','기관단총'],['pistol','권총'],['shotgun','산탄총'],['sniper','저격총'],['lmg','기관총'],['gl','유탄발사기'],['melee','근접무기']];
+var STASH_CATS=[['gear','방어구·배낭'],['rifle','소총'],['smg','기관단총'],['pistol','권총'],['shotgun','산탄총'],['sniper','저격총'],['lmg','기관총'],['gl','유탄발사기'],['bow','활'],['melee','근접무기'],['ammo','탄약'],['thr','투척'],['med','의료'],['mine','지뢰·설치물'],['mat','재료·부품'],['pick','도구'],['val','물품']];
+var WGROUPS=[['rifle','소총'],['smg','기관단총'],['pistol','권총'],['shotgun','산탄총'],['sniper','저격총'],['lmg','기관총'],['gl','유탄발사기'],['bow','활'],['melee','근접무기']];
 function esc2(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function stashCatId(it){
   switch(it.k){case 'gear':return 'gear';case 'weapon':return shopWeaponGroup(WEAP[it.w.id]);case 'melee':return 'melee';case 'ammo':return 'ammo';case 'thr':return 'thr';case 'med':return 'med';case 'mine':return 'mine';case 'part':case 'mat':return 'mat';case 'pick':case 'tool':return 'pick';default:return 'val'}
@@ -508,7 +508,7 @@ function renderSell(){
   return h;
 }
 function renderShop(){
-  var cats=[['gear','방어구·배낭'],['gun:rifle','소총'],['gun:smg','기관단총'],['gun:pistol','권총'],['gun:shotgun','산탄총'],['gun:sniper','저격총'],['gun:lmg','기관총'],['gun:gl','유탄발사기'],['melee','근접무기'],['ammo','탄약'],['thr','투척'],['med','의료']];
+  var cats=[['gear','방어구·배낭'],['gun:rifle','소총'],['gun:smg','기관단총'],['gun:pistol','권총'],['gun:shotgun','산탄총'],['gun:sniper','저격총'],['gun:lmg','기관총'],['gun:gl','유탄발사기'],['gun:bow','활'],['melee','근접무기'],['ammo','탄약'],['thr','투척'],['med','의료']];
   var list=shopList(HUB.shop);
   var h='<div class="chips" style="margin-bottom:8px">'+cats.map(function(c){return chipHtml('shop','s',c[0],c[1],HUB.shop===c[0])}).join('')+'</div>';
   h+=stashWarn()+'<div class="rowbar"><span>보관함 '+SAVE.stash.length+' / '+stashCap()+'</span><span>구매가 시세 125% · 판매는 판매처(70%)</span></div>';

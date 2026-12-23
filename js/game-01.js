@@ -169,7 +169,12 @@ var WEAP={
   /* ===== v409 마취총 (보조무기) ===== */
   tranq:{name:'마취총',short:'마취총',cal:'cdart',mag:5,delay:.7,auto:false,spread:.012,rec:.012,reload:2,speed:800,mul:1,rar:3,range:650,noise:120,val:6000,len:16,sec:true,suppressed:true,snd:[3200,.04]},
   /* ===== v411 활 (주무기) ===== */
-  bow:{name:'컴파운드 보우',short:'활',cal:'carrow',mag:1,delay:.2,auto:false,spread:.006,rec:.004,reload:.9,speed:700,mul:1,rar:3,range:700,noise:60,val:7000,len:18,suppressed:true,bow:true,snd:[420,.09]},
+  bow1:{name:'나무 활',short:'나무활',cal:'carrow',mag:1,delay:0.3,auto:false,spread:0.016,rec:.004,reload:1.3,speed:520,mul:0.7,rar:1,range:460,noise:50,val:900,len:18,suppressed:true,bow:true,col:'#8a5a30',snd:[420,.09]},
+  bow2:{name:'사냥 리커브 보우',short:'리커브',cal:'carrow',mag:1,delay:0.25,auto:false,spread:0.01,rec:.004,reload:1.1,speed:620,mul:0.85,rar:2,range:580,noise:55,val:2800,len:18,suppressed:true,bow:true,col:'#a9743c',snd:[420,.09]},
+  bow:{name:'컴파운드 보우',short:'활',cal:'carrow',mag:1,delay:.2,auto:false,spread:.006,rec:.004,reload:.9,speed:700,mul:1,rar:3,range:700,noise:60,val:7000,len:18,suppressed:true,bow:true,snd:[420,.09],col:'#5f7a4a'},
+  bow4:{name:'전술 컴파운드 보우',short:'전술활',cal:'carrow',mag:1,delay:0.18,auto:false,spread:0.004,rec:.004,reload:0.75,speed:780,mul:1.15,rar:4,range:820,noise:45,val:16000,len:18,suppressed:true,bow:true,col:'#3f4a55',snd:[420,.09]},
+  bow5:{name:'저격 장궁',short:'장궁',cal:'carrow',mag:1,delay:0.3,auto:false,spread:0.001,rec:.004,reload:1.4,speed:950,mul:1.6,rar:5,range:1050,noise:50,val:30000,len:18,suppressed:true,bow:true,col:'#b23b3b',snd:[420,.09]},
+  bow6:{name:'카본 연발 보우',short:'연발활',cal:'carrow',mag:3,delay:0.28,auto:false,spread:0.004,rec:.004,reload:1.3,speed:820,mul:1.35,rar:6,range:880,noise:35,val:65000,len:18,suppressed:true,bow:true,col:'#d8b030',snd:[420,.09]},
   /* ===== 소이탄 보조무기 ===== */
   mkivinc:{name:'Mk IV 소이 소음 권총',short:'MkIV-I',cal:'c22i',mag:10,delay:.14,auto:false,spread:.022,rec:.01,reload:1.5,speed:900,mul:1,rar:2,range:500,noise:380,val:3200,len:14,sec:true,suppressed:true,snd:[2800,.04]},
   inc9:{name:'FP-9 소이 권총',short:'FP-9',cal:'c9i',mag:15,delay:.13,auto:false,spread:.026,rec:.018,reload:1.6,speed:880,mul:1,rar:3,range:550,noise:720,val:9500,len:13,sec:true,snd:[1900,.07]},
@@ -418,6 +423,7 @@ function stashWarn(){
   return left<=0?'<div class="rowbar" style="color:#fff;background:#8c2a22;border:1px solid #e0533f;padding:6px 8px;border-radius:4px">⚠ 창고가 가득 찼습니다. 새 물품을 가져와도 자동 판매됩니다. 정리하거나 확장하세요</div>'
    :'<div class="rowbar" style="color:#ffd9a0;background:#4a3515;border:1px solid #e8a33a;padding:6px 8px;border-radius:4px">⚠ 창고 남은 칸 '+left+'칸 (50칸 이하). 곧 가득 찹니다</div>'
 }
+var ARROW_GR=['','나무 화살','돌촉 화살','철촉 화살','강철촉 화살','카본 화살','티타늄 화살'];
 var TRANQ_T=[0,8,12,16,22,28,35]; /* 마취 다트 등급별 기절 시간(초) · 보스·대장은 절반 */
 var QTY={cdart:[0,5,10,15,20,30],carrow:[0,5,10,15,20,30],g40:[0,2,4,6,9,12,18],c556:[0,30,60,90,120,180,240],c762:[0,20,40,60,100,140],g12:[0,8,16,24,32,48],a50:[0,14,28,42,56],c9:[0,30,60,90,120,180,240],c45:[0,25,50,75,100,150],c545:[0,30,60,90,120,180,240]};
 /* v103: 유탄은 3종(표준·고폭·열압력 = 내부 등급 2·4·6)으로 통일. 1발 가격은 고정값(GL_PRICE), 출격 수량 단계도 소량 */
@@ -814,7 +820,7 @@ function itemInfo(it){
   if(it.k==='melee'&&it.cw)cwMelReg(it);
   switch(it.k){
     case 'gear':{var g=GEAR[it.t];return {name:g.name+' '+ROMAN[it.c]+'급',sub:it.max?('내구 '+Math.ceil(it.dur)+'/'+it.max):(g.slots[it.c]+'칸'),ico:g.ico}}
-    case 'ammo':return {name:isGL(it.cal)?'40mm '+GL_GR[glC(it.c)]+' 유탄':CAL[it.cal].name+' '+ROMAN[it.c]+'급',sub:(it.cal==='cdart'?'기절 '+TRANQ_T[it.c]+'초':'피해 '+Math.round(calDmg(it.cal,it.c)))+(CAL[it.cal].note?' · '+CAL[it.cal].note:''),ico:'탄약'};
+    case 'ammo':return {name:isGL(it.cal)?'40mm '+GL_GR[glC(it.c)]+' 유탄':(it.cal==='carrow'?ARROW_GR[it.c]:CAL[it.cal].name)+' '+ROMAN[it.c]+'급',sub:(it.cal==='cdart'?'기절 '+TRANQ_T[it.c]+'초':'피해 '+Math.round(calDmg(it.cal,it.c)))+(CAL[it.cal].note?' · '+CAL[it.cal].note:''),ico:'탄약'};
     case 'melee':{var mm=MELEE[it.id];return {name:mm.name,sub:meleeBrief(mm),ico:'근접',det:meleeBrief(mm)+' · '+mm.desc+' · 들고 간 채 죽으면 잃음'}}
     case 'med':{var md=MEDS[it.id];return {name:md.name,sub:medDesc(md),ico:'의료'}}
     case 'mine':{var mk0=mkey(it),mt0=mkTy(mk0),mx0=mt0&&MTY[mt0]?THR[MTY[mt0]].name:'';if(mt0===BARR_TY)return {name:mineLabel(mk0),sub:'설치형 엄폐물 · G 설치 · E 회수',ico:'엄폐',det:'접이식 바리케이드 · G 를 누르고 있다가 떼면 설치되고 '+BARR_ARM+'초 뒤 펴져 총알(내 것 포함)을 막음 · 내구 '+mkPw(mk0)+'/10 (총알·폭발로 깎임, 폭발은 2배) · E 로 회수 · 파손/손상은 제작소에서 수리 · ₩'+fmt(it.v)};if(mt0===C4_TY)return {name:mineLabel(mk0),sub:'살포 드론 · 소형 지뢰 '+DROP_N+'개 · B 로 투하',ico:'C4',det:'지뢰 살포 드론 · G 로 전개하면 마우스를 따라다니며 주변 시야 확보 · B 를 누를 때마다 드론 아래에 소형 지뢰(위력 '+dropPw(mk0)+', 반경 '+mineBlast(dropPw(mk0))+', 중심 '+mineDmg(dropPw(mk0))+' 피해)를 투하 · '+DROP_N+'개 · 스캐브가 밟아야 터짐 · 60초 · ₩'+fmt(it.v)};return {name:mineLabel(mk0),sub:mt0?'설치형 · '+mx0+' 효과 동반':'설치형 · G 즉시 설치',ico:'지뢰',det:'설치형 무기 · 스캐브가 밟으면 폭발(반경 '+mineBlast(mk0)+', 중심 '+mineDmg(mk0)+' 피해)'+(mt0?' + '+mx0+' 효과 발동':'')+' · G 즉시 설치 · E 회수 · ₩'+fmt(it.v)}}

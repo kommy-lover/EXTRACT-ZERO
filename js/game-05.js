@@ -880,10 +880,10 @@ function updDarts(dt){
     R.darts.splice(i,1);addFloater(P.x,P.y-20,(d.cal==='carrow'?'화살':'다트')+' 회수 '+ROMAN[d.c]+'급',d.cal==='carrow'?'#e8c46a':'#b58cff');sfxTick(700,.05,.05,'triangle');
   }
 }
-function drawArrow(x,y,a){
+function drawArrow(x,y,a,c){
   ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.lineCap='round';
   ctx.strokeStyle='#c9a46a';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-13,0);ctx.lineTo(9,0);ctx.stroke();
-  ctx.fillStyle='#dfe5e9';ctx.beginPath();ctx.moveTo(15,0);ctx.lineTo(7,-4);ctx.lineTo(7,4);ctx.closePath();ctx.fill();
+  ctx.fillStyle=RC[clamp(c|0,1,6)];ctx.beginPath();ctx.moveTo(15,0);ctx.lineTo(7,-4);ctx.lineTo(7,4);ctx.closePath();ctx.fill();
   ctx.strokeStyle='#e0533f';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-8,0);ctx.lineTo(-13,-4);ctx.moveTo(-8,0);ctx.lineTo(-13,4);ctx.stroke();
   ctx.restore();
 }
@@ -892,7 +892,7 @@ function drawDarts(now){
   ctx.save();ctx.lineCap='round';
   for(var i=0;i<R.darts.length;i++){var d=R.darts[i],ar=d.cal==='carrow',g=.25+.15*Math.sin(now*4+i);
     ctx.fillStyle=(ar?'rgba(232,196,106,':'rgba(181,140,255,')+g+')';ctx.beginPath();ctx.arc(d.x,d.y,11,0,TAU);ctx.fill();
-    if(ar){drawArrow(d.x,d.y,d.a);continue}
+    if(ar){drawArrow(d.x,d.y,d.a,d.c);continue}
     ctx.strokeStyle='#e8e2f5';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(d.x-6,d.y+4);ctx.lineTo(d.x+6,d.y-4);ctx.stroke();
     ctx.strokeStyle='#b58cff';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(d.x-7,d.y+4.7);ctx.lineTo(d.x-3,d.y+2);ctx.stroke()}
   ctx.restore();
@@ -901,10 +901,10 @@ function drawDarts(now){
 function drawBow(w){
   ctx.save();ctx.translate(P.x,P.y);ctx.rotate(P.ang);ctx.lineCap='round';
   var loaded=w.mag.n>0&&!P.rel,pull=loaded?8:17;
-  ctx.strokeStyle='#8a5a30';ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(8,3,15,-1.15,1.15);ctx.stroke();
+  ctx.strokeStyle=WEAP[w.id].col||'#8a5a30';ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(8,3,15,-1.15,1.15);ctx.stroke();
   ctx.strokeStyle='#e8e4d8';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(14.1,-10.7);ctx.lineTo(pull,3);ctx.lineTo(14.1,16.7);ctx.stroke();
   ctx.restore();
-  if(loaded)drawArrow(P.x+Math.cos(P.ang)*21-Math.sin(P.ang)*3,P.y+Math.sin(P.ang)*21+Math.cos(P.ang)*3,P.ang);
+  if(loaded)drawArrow(P.x+Math.cos(P.ang)*21-Math.sin(P.ang)*3,P.y+Math.sin(P.ang)*21+Math.cos(P.ang)*3,P.ang,w.mag.cls);
 }
 var MEL_STAND=33,MEL_R=36; /* v146: 타격 사거리는 예전 그대로 36, 근접 스캐브는 그 사거리 끝(33)에서 멈춰 때린다 — 몸을 밀어붙이지 않음 */
 function hurtPlayer(dmg,cls,fromAng,melee,hx,hy,fx,zf){
