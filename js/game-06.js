@@ -1011,7 +1011,7 @@ function render(){
     if(s.dummy||s.tutFoe){var dcol=s.dummy?'#e8a33a':'#e0533f';ctx.strokeStyle=dcol;ctx.lineWidth=2;ctx.beginPath();ctx.arc(s.x,s.y,19,0,TAU);ctx.stroke();ctx.fillStyle=dcol;ctx.font='700 11px "Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.fillText(s.dummy?s.dlabel:'연습 적',s.x,s.y-44)}
     if(s.guardian){ctx.strokeStyle='#c27cf0';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(s.x,s.y,24,0,TAU);ctx.stroke();ctx.fillStyle='#c27cf0';ctx.font='700 11px "Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.fillText('수호자',s.x,s.y-44)}
     if(s.captain){ctx.strokeStyle='#4fd1c5';ctx.lineWidth=2;ctx.beginPath();ctx.arc(s.x,s.y,19,0,TAU);ctx.stroke();ctx.fillStyle='#4fd1c5';ctx.font='700 11px "Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.fillText('경비대장',s.x,s.y-44)}
-    if(s.stunT>0){ctx.fillStyle='#e8a33a';ctx.font='900 13px sans-serif';ctx.textAlign='center';ctx.fillText('기절 '+s.stunT.toFixed(1),s.x,s.y-30)}
+    if(s.stunT>0){ctx.fillStyle='#e8a33a';ctx.font='900 13px sans-serif';ctx.textAlign='center';ctx.fillText((s.tq?'마취 ':'기절 ')+s.stunT.toFixed(1),s.x,s.y-30)}
     else if(s.dummy){}
     else if(s.state==='combat'){ctx.fillStyle='#e0533f';ctx.font='900 16px sans-serif';ctx.textAlign='center';ctx.fillText('!',s.x,s.y-30)}
     else if(s.state==='search'){ctx.fillStyle='#e8a33a';ctx.font='900 16px sans-serif';ctx.textAlign='center';ctx.fillText('?',s.x,s.y-30)}}

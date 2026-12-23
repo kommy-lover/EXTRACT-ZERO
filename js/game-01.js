@@ -74,7 +74,9 @@ var CAL={
   c45r:{name:'.45 RIP',dmg:28,step:2,pel:1,rv:.25,fx:'rip',sp:1,note:'RIP'},
   g12r:{name:'12게이지 RIP',dmg:9,step:1.5,pel:7,rv:.8,fx:'rip',sh:1,sp:1,note:'RIP'},
   /* v78: 40mm 유탄 — 맞은 곳(벽·적·조준 지점)에서 폭발 · 반경 피해 + 벽 철거 · 상점 전용 */
-  g40:{name:'40mm 유탄',dmg:45,step:17.5,pel:1,rv:5,gl:1,sp:1,note:'폭발'}
+  g40:{name:'40mm 유탄',dmg:45,step:17.5,pel:1,rv:5,gl:1,sp:1,note:'폭발'},
+  /* v409 마취 다트: 피해 없음 · 탄 등급이 곧 기절 시간(TRANQ_T). 상점 전용 */
+  cdart:{name:'마취 다트',dmg:0,step:0,pel:1,rv:1,q:1,fx:'tranq',sp:1,note:'마취'}
 };
 var AMMO_PRICE_MULT=19.25; /* 모든 탄약 가격 배율 (탄 1발 가치 = 등급별 기본값 × 탄종 배율 rv × 이 값). 19.25 → 3급 rv1 탄 가치 616 · 6급 rv1 탄 가치 2,079 */
 var ROUND_VAL=[0,14,21,32,48,72,108].map(function(v){return v*AMMO_PRICE_MULT}); /* 등급 간 약 1.5배 (3급 기준 고정) */
@@ -162,6 +164,8 @@ var WEAP={
   brkar:{name:'BR-5 파쇄 돌격소총',short:'BR-5',cal:'c556b',mag:30,delay:.09,auto:true,spread:.032,rec:.0055,reload:2.2,speed:1100,mul:1,rar:4,range:1050,noise:950,val:17000,len:26,snd:[1900,.1]},
   brkdmr:{name:'BM-7 파쇄 배틀라이플',short:'BM-7',cal:'c762b',mag:20,delay:.14,auto:false,spread:.014,rec:.009,reload:2.6,speed:1250,mul:1.05,rar:4,range:1250,noise:1050,val:21000,len:28,snd:[1400,.13]},
   brkmg:{name:'BL-7 파쇄 기관총',short:'BL-7',cal:'c762b',mag:100,delay:.09,auto:true,spread:.06,rec:.009,reload:5.5,speed:1150,mul:.95,rar:5,range:1100,noise:1100,val:42000,len:34,slow:.1,snd:[1600,.11]},
+  /* ===== v409 마취총 (보조무기) ===== */
+  tranq:{name:'마취총',short:'마취총',cal:'cdart',mag:5,delay:.7,auto:false,spread:.012,rec:.012,reload:2,speed:800,mul:1,rar:3,range:650,noise:120,val:6000,len:16,sec:true,suppressed:true,snd:[3200,.04]},
   /* ===== 소이탄 보조무기 ===== */
   mkivinc:{name:'Mk IV 소이 소음 권총',short:'MkIV-I',cal:'c22i',mag:10,delay:.14,auto:false,spread:.022,rec:.01,reload:1.5,speed:900,mul:1,rar:2,range:500,noise:380,val:3200,len:14,sec:true,suppressed:true,snd:[2800,.04]},
   inc9:{name:'FP-9 소이 권총',short:'FP-9',cal:'c9i',mag:15,delay:.13,auto:false,spread:.026,rec:.018,reload:1.6,speed:880,mul:1,rar:3,range:550,noise:720,val:9500,len:13,sec:true,snd:[1900,.07]},
@@ -410,7 +414,8 @@ function stashWarn(){
   return left<=0?'<div class="rowbar" style="color:#fff;background:#8c2a22;border:1px solid #e0533f;padding:6px 8px;border-radius:4px">⚠ 창고가 가득 찼습니다. 새 물품을 가져와도 자동 판매됩니다. 정리하거나 확장하세요</div>'
    :'<div class="rowbar" style="color:#ffd9a0;background:#4a3515;border:1px solid #e8a33a;padding:6px 8px;border-radius:4px">⚠ 창고 남은 칸 '+left+'칸 (50칸 이하). 곧 가득 찹니다</div>'
 }
-var QTY={g40:[0,2,4,6,9,12,18],c556:[0,30,60,90,120,180,240],c762:[0,20,40,60,100,140],g12:[0,8,16,24,32,48],a50:[0,14,28,42,56],c9:[0,30,60,90,120,180,240],c45:[0,25,50,75,100,150],c545:[0,30,60,90,120,180,240]};
+var TRANQ_T=[0,8,12,16,22,28,35]; /* 마취 다트 등급별 기절 시간(초) · 보스·대장은 절반 */
+var QTY={cdart:[0,5,10,15,20,30],g40:[0,2,4,6,9,12,18],c556:[0,30,60,90,120,180,240],c762:[0,20,40,60,100,140],g12:[0,8,16,24,32,48],a50:[0,14,28,42,56],c9:[0,30,60,90,120,180,240],c45:[0,25,50,75,100,150],c545:[0,30,60,90,120,180,240]};
 /* v103: 유탄은 3종(표준·고폭·열압력 = 내부 등급 2·4·6)으로 통일. 1발 가격은 고정값(GL_PRICE), 출격 수량 단계도 소량 */
 var GL_GR={2:'표준',4:'고폭',6:'열압력'},GL_PRICE={2:6600,4:9900,6:14850};
 function glC(c){return c<=2?2:c<=4?4:6}
@@ -743,10 +748,10 @@ function pelOf(d){return d.pel||CAL[d.cal].pel}
 function weapIds(){return Object.keys(WEAP).filter(function(id){return !WEAP[id].cw})}
 function cwTxt(s,max){return String(s==null?'':s).replace(/[^\u3131-\u318E\uAC00-\uD7A3A-Za-z0-9 ._\-+·×]/g,'').replace(/\s+/g,' ').trim().slice(0,max)}
 function cwNum(v,lo,hi,dv,dec){v=+v;if(!isFinite(v))v=dv;v=Math.max(lo,Math.min(hi,v));return dec?Math.round(v*dec)/dec:Math.round(v)}
-function cwCals(){return Object.keys(CAL).filter(function(c){return !CAL[c].gl})}
+function cwCals(){return Object.keys(CAL).filter(function(c){return !CAL[c].gl&&c!=='cdart'})}
 function cwClamp(o){
   o=o&&typeof o==='object'?o:{};
-  var c=CAL[o.c]&&!CAL[o.c].gl?o.c:'c556',pm=cwNum(o.m,1,300,30),t=o.t==='p'?'p':'m',pp=cwNum(o.p,1,40,CAL[c].pel);
+  var c=CAL[o.c]&&!CAL[o.c].gl&&o.c!=='cdart'?o.c:'c556',pm=cwNum(o.m,1,300,30),t=o.t==='p'?'p':'m',pp=cwNum(o.p,1,40,CAL[c].pel);
   if(pp>2&&!/^g12/.test(c))c='g12'; /* v338/v339: 산탄(펠릿 3발 이상)은 12게이지 계열만. 펠릿 2발은 아무 탄종 — 대신 한 번 쏠 때 탄창에서 2발씩 나간다 */
   return {n:cwTxt(o.n,16)||'커스텀 총',c:c,p:pp,d:cwNum(o.d,10,500,100),r:cwNum(o.r,30,3000,600),a:o.a?1:0,
     s:cwNum(o.s,0,.3,.03,1000),k:cwNum(o.k,0,.08,.006,1000),v:cwNum(o.v,300,3000,1100),g:cwNum(o.g,15,250,90),
@@ -805,7 +810,7 @@ function itemInfo(it){
   if(it.k==='melee'&&it.cw)cwMelReg(it);
   switch(it.k){
     case 'gear':{var g=GEAR[it.t];return {name:g.name+' '+ROMAN[it.c]+'급',sub:it.max?('내구 '+Math.ceil(it.dur)+'/'+it.max):(g.slots[it.c]+'칸'),ico:g.ico}}
-    case 'ammo':return {name:isGL(it.cal)?'40mm '+GL_GR[glC(it.c)]+' 유탄':CAL[it.cal].name+' '+ROMAN[it.c]+'급',sub:'피해 '+Math.round(calDmg(it.cal,it.c))+(CAL[it.cal].note?' · '+CAL[it.cal].note:''),ico:'탄약'};
+    case 'ammo':return {name:isGL(it.cal)?'40mm '+GL_GR[glC(it.c)]+' 유탄':CAL[it.cal].name+' '+ROMAN[it.c]+'급',sub:(it.cal==='cdart'?'기절 '+TRANQ_T[it.c]+'초':'피해 '+Math.round(calDmg(it.cal,it.c)))+(CAL[it.cal].note?' · '+CAL[it.cal].note:''),ico:'탄약'};
     case 'melee':{var mm=MELEE[it.id];return {name:mm.name,sub:meleeBrief(mm),ico:'근접',det:meleeBrief(mm)+' · '+mm.desc+' · 들고 간 채 죽으면 잃음'}}
     case 'med':{var md=MEDS[it.id];return {name:md.name,sub:medDesc(md),ico:'의료'}}
     case 'mine':{var mk0=mkey(it),mt0=mkTy(mk0),mx0=mt0&&MTY[mt0]?THR[MTY[mt0]].name:'';if(mt0===BARR_TY)return {name:mineLabel(mk0),sub:'설치형 엄폐물 · G 설치 · E 회수',ico:'엄폐',det:'접이식 바리케이드 · G 를 누르고 있다가 떼면 설치되고 '+BARR_ARM+'초 뒤 펴져 총알(내 것 포함)을 막음 · 내구 '+mkPw(mk0)+'/10 (총알·폭발로 깎임, 폭발은 2배) · E 로 회수 · 파손/손상은 제작소에서 수리 · ₩'+fmt(it.v)};if(mt0===C4_TY)return {name:mineLabel(mk0),sub:'살포 드론 · 소형 지뢰 '+DROP_N+'개 · B 로 투하',ico:'C4',det:'지뢰 살포 드론 · G 로 전개하면 마우스를 따라다니며 주변 시야 확보 · B 를 누를 때마다 드론 아래에 소형 지뢰(위력 '+dropPw(mk0)+', 반경 '+mineBlast(dropPw(mk0))+', 중심 '+mineDmg(dropPw(mk0))+' 피해)를 투하 · '+DROP_N+'개 · 스캐브가 밟아야 터짐 · 60초 · ₩'+fmt(it.v)};return {name:mineLabel(mk0),sub:mt0?'설치형 · '+mx0+' 효과 동반':'설치형 · G 즉시 설치',ico:'지뢰',det:'설치형 무기 · 스캐브가 밟으면 폭발(반경 '+mineBlast(mk0)+', 중심 '+mineDmg(mk0)+' 피해)'+(mt0?' + '+mx0+' 효과 발동':'')+' · G 즉시 설치 · E 회수 · ₩'+fmt(it.v)}}
@@ -814,7 +819,7 @@ function itemInfo(it){
     case 'part':return {name:'지뢰 부품',sub:'제작소 재료 · ₩'+fmt(it.v),ico:'부품',det:'지뢰 해체로 얻는 부품 · 메인 메뉴 제작소에서 부품 n개로 위력 n 지뢰 제작'};
     case 'tool':{var tl=TOOLS[it.id];return {name:tl.name,sub:it.id==='shield'?'내구 '+(it.hp||SHIELD_HP)+'/'+SHIELD_HP:'특수 장비',ico:tl.ico,det:tl.desc+(it.id==='shield'?' · 내구 '+(it.hp||SHIELD_HP)+'/'+SHIELD_HP:'')+' · ₩'+fmt(it.v)}}
     case 'pick':return {name:'락픽',sub:'설치형 · 잠긴 보안문을 10초 후 개방',ico:'락픽',det:'잠긴 보안문에서 E를 눌러 설치 · 10초 후 문 개방 · 출격 시 원하는 만큼 휴대'};
-    case 'weapon':{var d=WEAP[it.w.id],pl=pelOf(d);return {name:d.name,sub:d.free?'탄약 불필요':it.w.mag.n+'/'+d.mag,ico:'총',det:(d.free?'탄약 불필요':CAL[d.cal].name)+' · 피해 '+Math.round(calDmg(d.cal,it.w.sel||1)*d.mul)+(pl>1?'×'+pl:'')+' · '+Math.round(60/d.delay)+'RPM · '+(d.free?'탄창 없음':'탄창 '+it.w.mag.n+'/'+d.mag)+(CAL[d.cal].note?' · '+CAL[d.cal].note+'탄':'')+(d.slow?' · 이동 −'+Math.round(d.slow*100)+'%':'')+(d.use>1?' · 한 번에 탄창 '+d.use+'발 소모':'')+(d.cw?' · 커스텀 · '+(d.shell?'펌프식 (한 번에 '+(d.ins||1)+'발)':'탄창식')+' · 제작: '+d.by:'')}}
+    case 'weapon':{var d=WEAP[it.w.id],pl=pelOf(d);return {name:d.name,sub:d.free?'탄약 불필요':it.w.mag.n+'/'+d.mag,ico:'총',det:(d.free?'탄약 불필요':CAL[d.cal].name)+(d.cal==='cdart'?' · 피해 없음 · 기절 '+TRANQ_T[it.w.sel||1]+'초':' · 피해 '+Math.round(calDmg(d.cal,it.w.sel||1)*d.mul)+(pl>1?'×'+pl:''))+' · '+Math.round(60/d.delay)+'RPM · '+(d.free?'탄창 없음':'탄창 '+it.w.mag.n+'/'+d.mag)+(CAL[d.cal].note?' · '+CAL[d.cal].note+'탄':'')+(d.slow?' · 이동 −'+Math.round(d.slow*100)+'%':'')+(d.use>1?' · 한 번에 탄창 '+d.use+'발 소모':'')+(d.cw?' · 커스텀 · '+(d.shell?'펌프식 (한 번에 '+(d.ins||1)+'발)':'탄창식')+' · 제작: '+d.by:'')}}
     default:return it.pkx?{name:it.name,sub:'락픽실 전용 · ₩'+fmt(it.v),ico:'물품',det:'이 맵의 락픽 전용 방에서만 나오는 고유 물품 · ₩'+fmt(it.v)}:{name:it.name,sub:'₩'+fmt(it.v),ico:'물품'};
   }
 }
@@ -859,7 +864,7 @@ function genItem(r,inCrate){
   var cat=wpick([['gear',20],['ammo',26],['med',14],['weapon',8],['val',32]]);
   if(cat==='gear'){var t=pick(['helmet','armor','pack','rig']);var g=mkGear(t,r);return gearItem(t,g)}
   if(cat==='ammo'){
-    var amN=function(c){return CAL[c].sh?ri(6,16):CAL[c].hv?ri(5,15):ri(20,60)};
+    var amN=function(c){return c==='cdart'?ri(3,8):CAL[c].sh?ri(6,16):CAL[c].hv?ri(5,15):ri(20,60)};
     /* 상자 탄약은 원래 뽑힌 등급을 유지하고, 30% 확률로 출격 시 가져간 탄종으로 바꿉니다. */
     /* 특수탄(sp)은 기본 탄약 후보에서 제외하지만, 직접 가져온 탄종이면 대체 탄약으로 나올 수 있습니다. */
     var cal=wpick(Object.keys(CAL).filter(function(k){return !CAL[k].sp}).map(function(k){return [k,CAL[k].hv?1:3]}));

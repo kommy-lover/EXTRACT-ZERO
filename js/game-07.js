@@ -199,7 +199,7 @@ function doBuy(i){
   if(!stashAdd(c)){hubMsg('보관함이 가득 찼습니다. 판매처에서 물품을 판매하세요','#e0533f');return}
   SAVE.cash-=p;persist();hubMsg(itemInfo(it).name+' 구매 −₩'+fmt(p),'#79b665');
 }
-function ammoBundle(cal){return CAL[cal].gl?2:CAL[cal].sh?16:CAL[cal].hv?10:30}
+function ammoBundle(cal){return cal==='cdart'?5:CAL[cal].gl?2:CAL[cal].sh?16:CAL[cal].hv?10:30}
 function ammoBuyItem(cal,mult){return {k:'ammo',cal:cal,c:CAL[cal].gl?glC(HUB.ammoGrade):HUB.ammoGrade,n:ammoBundle(cal)*mult}}
 function buyAmmo(cal,mult){
   if(!CAL[cal]||!(mult>0))return;

@@ -805,6 +805,7 @@ function hitScav(s,dmg,cls,zoneForce,src,hx,hy,rear,fx,suppressed,by){
   var zf9=!!(R.mpAll&&window.MPG&&MPG.zFollow(s));
   if(zf9&&src==='remote'){spark(s.x,s.y,'#b8362a',4);return} /* 다른 사람의 탄은 대표 기기가 계산한다 */
   var ap=(by&&window.MPG&&MPG.zPos(by))||P;
+  if(fx==='tranq'){tranqScav(s,cls,src,zf9);return}
   var zone=zoneForce||hitZone(s,hx,hy);
   if(s.dummy&&TP){if(src==='knife')TP.c.kh++;else{TP.c.hits++;if(zone==='head')TP.c.head++}}
   var r=resolveHit(dmg,cls,zone,s.helmet,s.armor,fx);
@@ -818,6 +819,15 @@ function hitScav(s,dmg,cls,zoneForce,src,hx,hy,rear,fx,suppressed,by){
   if(fx==='inc'&&s.hp>0){if(!(s.burn>0))addFloater(s.x,s.y-34,'화상','#ff8a3a');s.burn=BURN_T;if(!(s.burnT>0))s.burnT=0}
   if(src==='bullet')mouse.hitm=.15;
   if(s.hp<=0)killScav(s,src==='remote'?'r':undefined);else if(zf9)MPG.zFlush(s);
+}
+/* v409 마취: 피해 없이 다트 등급만큼 재운다. 일반 기절 면역(깨어난 직후 2초)은 무시하고, 원래 기절이 안 통하는 적만 제외 */
+function tranqScav(s,cls,src,zf){
+  if(src==='bullet')mouse.hitm=.15;
+  if(s.stunImm>1000){addFloater(s.x,s.y-34,'마취 안 통함','#9aa293');return}
+  var t=TRANQ_T[clamp(cls|0,1,6)]*(s.boss||s.warden||s.captain||s.pcap?.5:1);
+  s.stunT=Math.max(s.stunT||0,t);s.tq=true;s.burst=0;s.spd=0;s.aimT=0;
+  addFloater(s.x,s.y-34,'마취 '+Math.round(t)+'초','#b58cff');spark(s.x,s.y,'#b58cff',6);sfxTick(900,.12,.07,'triangle');
+  if(zf)MPG.zFlush(s,1);
 }
 var MEL_STAND=33,MEL_R=36; /* v146: 타격 사거리는 예전 그대로 36, 근접 스캐브는 그 사거리 끝(33)에서 멈춰 때린다 — 몸을 밀어붙이지 않음 */
 function hurtPlayer(dmg,cls,fromAng,melee,hx,hy,fx,zf){
@@ -1119,7 +1129,7 @@ function updScav(s,dt){
   s.stepT-=dt;if(s.spd>40&&s.stepT<=0){s.stepT=.4;scavSound(s,s.x,s.y,s.spd>110?420:s.spd>60?260:150,.5)}
   if(s.relT>0){s.relT-=dt;if(s.relT<=0){var n=Math.min(wd.mag,s.ammo);s.w.mag.n=n;s.ammo-=n}}
   if(s.stunImm>0)s.stunImm-=dt;
-  if(s.stunT>0){s.stunT-=dt;s.spd=0;s.aimT=0;s.exposed=false;if(s.stunT<=0){s.stunT=0;s.stunImm=STUN_IMM;s.react=s.reactT}return}
+  if(s.stunT>0){s.stunT-=dt;s.spd=0;s.aimT=0;s.exposed=false;if(s.stunT<=0){s.stunT=0;s.tq=false;s.stunImm=STUN_IMM;s.react=s.reactT}return}
   var toP=Math.atan2(dy,dx),clear=los(s.x,s.y,T.x,T.y)&&!(thrZ.length&&smokeBlock(s.x,s.y,T.x,T.y));
   /* 시야: 정면 부채꼴만. 뒤쪽은 볼 수 없고 소리로만 감지(살금걸음 C 로 회피) */
   var vr=s.vis*(T.sneak?.65:T.sprint?1.15:1)*R.bk*(R.map.lab&&!labLit(T.x,T.y)?.75:1)*(R.map.port&&!portLit(T.x,T.y)?.8:1);

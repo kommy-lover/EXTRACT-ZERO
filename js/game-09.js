@@ -227,10 +227,10 @@ function zShot(s,list){if(!zOn()||zAuth()!==me)return;
 function zMelee(to,d,a){out({t:'zm',id:me,to:to,d:Math.round(d),a:Math.round(a*100)/100})}
 function zAlert(x,y,rad){if(!zOn()||state!=='raid'||zAuth()===me)return;var n=performance.now();if(n-ZAL<150&&rad<900)return;ZAL=n;out({t:'za',id:me,x:Math.round(x),y:Math.round(y),r:Math.round(rad)})}
 /* 따라가는 기기에서 내 공격(총·칼·폭발·장판)이 깎은 체력과 상태이상을 대표에게 보낸다 */
-function zFlush(s){
+function zFlush(s,tq){
   if(s.dead||!s.wasF)return;
   var d=s.lhp-s.hp,st=s.stunT>s.bs?s.stunT:0,bn=s.burn>s.bb?s.burn:0,fr=s.frostT>s.bf?s.frostT:0;
-  if(d>0||st||bn||fr)out({t:'zd',id:me,k:s.sk,d:Math.max(0,Math.round(d*10)/10),st:st,bn:bn,fr:fr});
+  if(d>0||st||bn||fr)out({t:'zd',id:me,k:s.sk,d:Math.max(0,Math.round(d*10)/10),st:st,bn:bn,fr:fr,tq:tq||0});
   zBase(s);
 }
 function zBase(s){s.lhp=s.hp;s.bs=s.stunT||0;s.bb=s.burn||0;s.bf=s.frostT||0}
@@ -307,7 +307,8 @@ function zRecv(o,r){
     var d=Math.max(0,+o.d||0);e.hp-=d;
     if(d){e.hpShow=2.5;spark(e.x,e.y,'#b8362a',4)}
     if(o.st)e.stunT=+o.st;if(o.bn)e.burn=+o.bn;if(o.fr)e.frostT=+o.fr;
-    if(e.state!=='combat'&&r){e.state='combat';e.react=9;e.lostT=0;e.lastKnown={x:r.tx,y:r.ty};e.tid=r.id}
+    if(o.tq)e.tq=true;
+    if(!o.tq&&e.state!=='combat'&&r){e.state='combat';e.react=9;e.lostT=0;e.lastKnown={x:r.tx,y:r.ty};e.tid=r.id}
     if(e.hp<=0)killScav(e,'r')}
 }
 /* 방장이 확정한 물건을 실제로 내 가방에 넣는다. 못 넣는 몫은 상자에 되돌린다 */
@@ -646,7 +647,7 @@ function rgInfo(){
   var d=WEAP[RGC.gun],c=CAL[d.cal];
   $('rgDv').textContent=RGC.dist+'m';
   var ms=RGC.mel==='knife'?KNIFE_STAT:MELEE[RGC.mel];$('rgInfo2').textContent=meleeBrief(ms)+(ms.desc?' · '+ms.desc:'');
-  $('rgInfo').textContent=c.name+' · 기본 피해 '+Math.round(calDmg(d.cal,RGC.cls)*d.mul)+(c.pel>1?' ×'+c.pel:'')+' · 사거리 '+Math.round(d.range/RG_M)+'m';
+  $('rgInfo').textContent=c.name+(d.cal==='cdart'?' · 기절 '+TRANQ_T[RGC.cls]+'초':' · 기본 피해 '+Math.round(calDmg(d.cal,RGC.cls)*d.mul))+(c.pel>1?' ×'+c.pel:'')+' · 사거리 '+Math.round(d.range/RG_M)+'m';
 }
 function rgDpsText(){
   var b=RG.burst;if(!b)return '<br>DPS -';
