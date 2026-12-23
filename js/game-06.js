@@ -397,6 +397,7 @@ function bankRaid(){
 function endRaid(kind){if(R&&R.range&&state==='raid'){if(kind==='quit'||kind==='extract')rangeFinish();else rangeDown();return}
   if(R&&R.tut&&state==='raid'){tutFinish(kind);return}
   if(kind!=='extract'&&kind!=='quit'&&kind!=='mia'&&admOn('god')){P.hp=P.maxhp;return}
+  if(kind!=='extract'&&kind!=='quit'&&kind!=='mia'&&trySelfRevive())return;
   if(state==='raid'&&(kind==='dead'||kind==='gas'||kind==='mine'||kind==='rad'||kind==='steam'||kind==='crane'||kind==='reactor'||kind==='drum')&&tryAllyRescue(kind))return;
   if(state!=='raid')return;
   if(R.mpAll&&window.MPG)MPG.ended(kind);
@@ -444,7 +445,7 @@ function update(dt){
   if(paused)return;
   admTick();
   R.time-=dt;if(R.time<=0){R.time=0;endRaid('mia');return}
-  R.clock+=dt;updEnv(dt);updThrow(dt);if(R.range)rangeTick(dt);else if(R.tut)tutTick(dt);
+  R.clock+=dt;toolTick(dt);updEnv(dt);updThrow(dt);if(R.range)rangeTick(dt);else if(R.tut)tutTick(dt);
   if(R.pickJobs)for(var pj=R.pickJobs.length-1;pj>=0;pj--){var job=R.pickJobs[pj];job.t-=dt;if(job.target)job.target.pickT=Math.max(0,job.t);if(job.t<=0){openLock(job.target||{cell:job.cell},'락픽 완료');R.pickJobs.splice(pj,1)}}
   var i;
   /* aim & camera */
@@ -642,6 +643,7 @@ function updBullets(dt){
       b.x=nx;b.y=ny;b.dist+=len;continue;
     }
     if(rtgt){spark(sx+ux*tHit,sy+uy*tHit,'#b8362a',5);bullets.splice(i,1);continue} /* 다른 플레이어: 피해는 맞은 사람 기기에서 계산 */
+    if(target===P&&b.src==='r'&&shieldBlock(b)){spark(sx+ux*tHit,sy+uy*tHit,'#cfe3ff',6);bullets.splice(i,1);continue}
     if(target===P&&b.src==='r'){
       var dmgR=b.dmg*(1-b.fall*clamp((b.dist+tHit)/(b.rng||b.maxD),0,1)*.5),hzR=hitZoneRay(P,sx,sy,ux,uy,tHit),hp0=P.hp;
       R.mpHitBy=b.owner;R.mpHitT=R.clock;
@@ -649,6 +651,7 @@ function updBullets(dt){
       MPG.hit(b.owner,hp0-P.hp,hzR==='head');
       bullets.splice(i,1);if(state!=='raid')return;continue;
     }
+    if(target===P&&shieldBlock(b)){spark(sx+ux*tHit,sy+uy*tHit,'#cfe3ff',6);bullets.splice(i,1);continue}
     if(target){
       var dmg=b.dmg*(1-b.fall*clamp((b.dist+tHit)/(b.rng||b.maxD),0,1)*.5);
       var hx=sx+ux*tHit,hy=sy+uy*tHit,hz=target.drone?null:hitZoneRay(target,sx,sy,ux,uy,tHit);
@@ -1011,6 +1014,7 @@ function render(){
     if(P.downed){ctx.save();ctx.translate(P.x,P.y);ctx.rotate(P.ang+(P.spd>1?Math.sin(now*7)*.1:0));lyingBody('#cfd3c0',phc,false);ctx.restore()}
     else {var ksw=P.knifeAnim>0?1-P.knifeAnim/(P.kdur||KNIFE_T):-1;drawHuman(P.x,P.y,P.ang,'#cfd3c0',phc,wl,P.flash>0?1:0,true,'me',ksw);if(ksw>=0){var mst=meleeStats();knifeFx2D(P.x,P.y,P.ang,ksw,mst.range-2,mst.arc,mst.col,mst.lw+.6)}}}
   if(P.cur===3&&!R.spec&&!P.downed&&!(P.knifeAnim>0)){ctx.save();ctx.translate(P.x,P.y);ctx.rotate(P.ang);var mh=meleeStats();ctx.strokeStyle=mh.col;ctx.lineWidth=mh.lw;ctx.beginPath();ctx.moveTo(10,6);ctx.lineTo(24+(mh.range-64)*.5,6);ctx.stroke();ctx.restore()}
+  if(!R.spec){drawShield();drawToolFx()}
   if(P.hitT>0&&!R.spec){ctx.strokeStyle='rgba(224,83,63,'+clamp(P.hitT,0,1)+')';ctx.lineWidth=5;ctx.beginPath();ctx.arc(P.x,P.y,34,P.hitDir-.5,P.hitDir+.5);ctx.stroke()}
   /* particles */
   for(i=0;i<parts.length;i++){var pp=parts[i];ctx.fillStyle=pp.col;ctx.globalAlpha=clamp(1-pp.t/pp.life,0,1);

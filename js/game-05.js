@@ -621,6 +621,7 @@ function newPlayer(sp){
   P=p;
   var pkN=Math.max(0,Math.floor(+LD.pick)||0);
   for(var pi=0;pi<SAVE.stash.length&&pkN>0;){var ps=SAVE.stash[pi];if(ps.k!=='pick'){pi++;continue}var pc=Math.min(ps.n||1,pkN);for(var pq=0;pq<pc;pq++)p.inv.push({k:'pick',n:1,r:ps.r,v:ps.v,uid:nid()});pkN-=pc;if((ps.n||1)<=pc)SAVE.stash.splice(pi,1);else{ps.n-=pc;pi++}}
+  toolsTake(p);
   var need={};p.w.forEach(function(w){if(w&&!WEAP[w.id].free)need[WEAP[w.id].cal]=true});
   p.ga={};
   Object.keys(need).forEach(function(cal){

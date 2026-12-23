@@ -315,6 +315,101 @@ function matItem(id,n){return {k:'mat',id:id,n:n,r:MATS[id].rar,v:MATS[id].val}}
 var CRAFTS=[{id:'antiGel',mat:'sample',n:2},{id:'fastInj',mat:'sample',n:3},{id:'regen',mat:'sample',n:6},{id:'sprintA',mat:'gold',n:3},{id:'sprintB',mat:'gold',n:6},{id:'visA',mat:'key',n:3},{id:'visB',mat:'key',n:6},{id:'herbK',mat:'herb',n:2},{id:'armU',mat:'rebar',n:3},{id:'guardP',mat:'stamp',n:3},{id:'helI',mat:'steel',n:4},{id:'bodyW',mat:'relic',n:5},{id:'serumP',mat:'serum',n:3},{id:'nanoK',mat:'serum',n:6},{id:'fieldK',mat:'relay',n:2},{id:'scoutV',mat:'relay',n:3},{id:'rescueI',mat:'relay',n:6},{id:'bladeP',mat:'blade',n:4},{id:'powM',mat:'powder',n:2},{id:'catM',mat:'cata',n:2},{id:'frostM',mat:'frost',n:2},{id:'sealM',mat:'seal',n:3},{id:'vest',mat:'chip',n:4}];
 var CRAFT_THR=['tScout','tCombat','tCover','tGas','tRad','tFrost','tFlash','tSmoke','tHeal','tHealX','tDrone','tDroneX','tCluster','tClusterX','tSample','tHerb','tRelic','tSerum','tKey','tRelay','tDcore','tRebar','tSteel'];
 var PICK_RECIPE={mat:'cuff',n:2,val:4000,rar:4};
+/* v382 특수 장비(k:'tool'): 제작으로만 얻고 가방 1칸씩. med=재료가 의료품 · mat=맵 재료 · max=출격당 휴대 상한 */
+var SHIELD_HP=5,SHIELD_ARC=1.15,HOOK_NEAR=50,HOOK_FAR=260,REVIVE_HP=.5,REVIVE_INV=3;
+var TOOLS={
+  revive:{name:'자가 소생 주사',ico:'소생',med:'serumP',n:2,val:20000,rar:5,max:1,desc:'한 판에 한 번, 쓰러지면 스스로 일어남 (체력 '+Math.round(REVIVE_HP*100)+'% · '+REVIVE_INV+'초 무적)'},
+  shield:{name:'휴대용 방패',ico:'방패',mat:'steel',n:4,val:14000,rar:4,max:2,desc:'들고 있는 것만으로 앞에서 오는 총알 '+SHIELD_HP+'발을 막고 부서짐'},
+  hook:{name:'갈고리 로프',ico:'갈고리',mat:'blade',n:3,val:9000,rar:4,max:3,desc:'벽 앞에서 벽 쪽을 조준하고 Space · 벽 하나를 한 번 넘어감'}
+};
+var TOOL_IDS=Object.keys(TOOLS);
+function toolItem(id,n,hp){var t=TOOLS[id],it={k:'tool',id:id,n:n||1,r:t.rar,v:t.val};if(id==='shield'){it.hp=hp>0?Math.min(SHIELD_HP,hp):SHIELD_HP;it.v=Math.round(t.val*it.hp/SHIELD_HP)}return it}
+function stashToolCount(id){var n=0;SAVE.stash.forEach(function(s){if(s.k==='tool'&&s.id===id)n+=s.n||1});return n}
+function toolMatHave(id){var t=TOOLS[id];return t.med?stashMedCount(t.med):stashMatCount(t.mat)}
+function toolMatName(id){var t=TOOLS[id];return t.med?MEDS[t.med].name:MATS[t.mat].name}
+function ldToolCount(id){return Math.max(0,Math.floor(+(LD.tl&&LD.tl[id])||0))}
+function ldToolMax(id){return Math.min(TOOLS[id].max,stashToolCount(id))}
+function toolSetLD(id,n){if(!TOOLS[id])return;if(!LD.tl)LD.tl={};LD.tl[id]=Math.max(0,Math.min(Math.floor(+n)||0,ldToolMax(id)))}
+/* 출격: 보관함에서 꺼내 가방에 담는다 (방패는 성한 것부터) */
+function toolsTake(p){
+  TOOL_IDS.forEach(function(id){var need=ldToolCount(id);
+    while(need>0){var bi=-1;SAVE.stash.forEach(function(s,i){if(s.k==='tool'&&s.id===id&&(bi<0||(s.hp||0)>(SAVE.stash[bi].hp||0)))bi=i});
+      if(bi<0)break;var s=SAVE.stash[bi],it=toolItem(id,1,s.hp);it.uid=nid();p.inv.push(it);need--;
+      if((s.n||1)<=1)SAVE.stash.splice(bi,1);else s.n--}
+  });
+}
+function invTool(id){for(var i=0;i<P.inv.length;i++)if(P.inv[i].k==='tool'&&P.inv[i].id===id)return i;return -1}
+function invToolCount(id){var n=0;P.inv.forEach(function(s){if(s.k==='tool'&&s.id===id)n+=s.n||1});return n}
+function toolUse(i){var it=P.inv[i];if((it.n||1)>1)it.n--;else P.inv.splice(i,1);if(!$('inv').hidden)renderInv()}
+/* 자가 소생: endRaid 가 사망 처리하기 직전에 부른다. true 면 살아남 */
+function trySelfRevive(){
+  if(state!=='raid'||!P||R.spec)return false;
+  if(P.invT>0){P.hp=Math.max(P.hp,Math.round(P.maxhp*REVIVE_HP));return true}
+  if(R.revived)return false;
+  var i=invTool('revive');if(i<0)return false;
+  R.revived=true;toolUse(i);
+  P.hp=Math.round(P.maxhp*REVIVE_HP);P.invT=REVIVE_INV;P.downed=false;P.noRescue=false;P.burn=0;P.tox=0;P.rad=0;if(P.temp!=null)P.temp=100;P.heal=null;P.rel=null;
+  toast('자가 소생 주사 작동! 다시 일어섭니다 · '+REVIVE_INV+'초 무적','#79b665');addFloater(P.x,P.y-30,'소생','#79b665');sfxTick(660,.15,.1,'triangle');sfxTick(990,.2,.1,'triangle');
+  return true;
+}
+/* 방패: (vx,vy) 로 날아오는 총알이 앞쪽이면 막는다 */
+function shieldBlock(b){
+  if(P.downed||P.inHatch)return false;
+  var i=invTool('shield');if(i<0)return false;
+  if(Math.abs(angDiff(Math.atan2(-b.vy,-b.vx),P.ang))>SHIELD_ARC)return false;
+  var it=P.inv[i];if(!(it.hp>0))it.hp=SHIELD_HP;
+  it.hp--;it.v=Math.round(TOOLS.shield.val*it.hp/SHIELD_HP);
+  addFloater(P.x,P.y-20,it.hp>0?'방패 '+it.hp:'방패 파손',it.hp>0?'#8fb4d9':'#e8a33a');sfxTick(it.hp>0?900:220,.08,.1,'square');
+  if(it.hp<=0){toolUse(i);toast('휴대용 방패가 부서졌습니다','#e8a33a')}else if(!$('inv').hidden)renderInv();
+  return true;
+}
+function drawShield(){
+  if(!P||P.downed||P.inHatch||invTool('shield')<0)return;
+  ctx.save();ctx.strokeStyle='#9fb8c8';ctx.lineWidth=4;ctx.beginPath();ctx.arc(P.x,P.y,P.r+9,P.ang-.75,P.ang+.75);ctx.stroke();ctx.restore();
+}
+/* 갈고리: 착지점에서 걸어서 탈출구까지 갈 수 있어야 한다 (잠긴 방·금고·막힌 틈으로는 못 넘어감) */
+function hookReaches(x,y){
+  var C=20,cw=Math.ceil(W/C),ch=Math.ceil(H/C),blk=new Uint8Array(cw*ch),m=P.r-3;
+  solids.forEach(function(r){
+    var x0=Math.max(0,Math.ceil((r.x-m)/C-.5)),x1=Math.min(cw-1,Math.floor((r.x+r.w+m)/C-.5)),y0=Math.max(0,Math.ceil((r.y-m)/C-.5)),y1=Math.min(ch-1,Math.floor((r.y+r.h+m)/C-.5));
+    for(var j=y0;j<=y1;j++)for(var i=x0;i<=x1;i++)blk[j*cw+i]=1});
+  var s=clamp(Math.floor(y/C),0,ch-1)*cw+clamp(Math.floor(x/C),0,cw-1),q=[s],h=0;blk[s]=1;
+  while(h<q.length){var c=q[h++],cx=c%cw,cy=(c-cx)/cw,px=(cx+.5)*C,py=(cy+.5)*C;
+    for(var e=0;e<extracts.length;e++){var z=extracts[e];if(z.w!=null?(px>=z.x-C&&px<=z.x+z.w+C&&py>=z.y-C&&py<=z.y+z.h+C):dist(px,py,z.x,z.y)<(z.r||60))return true}
+    if(cx>0&&!blk[c-1]){blk[c-1]=1;q.push(c-1)}if(cx<cw-1&&!blk[c+1]){blk[c+1]=1;q.push(c+1)}
+    if(cy>0&&!blk[c-cw]){blk[c-cw]=1;q.push(c-cw)}if(cy<ch-1&&!blk[c+cw]){blk[c+cw]=1;q.push(c+cw)}
+  }
+  return false;
+}
+/* 조준 방향의 벽 너머 착지점. 반환: {x,y} 또는 {why} */
+function hookTarget(){
+  var ux=Math.cos(P.ang),uy=Math.sin(P.ang),m=P.r,hit=false,d;
+  function over(x,y){return solids.filter(function(r){var cx=clamp(x,r.x,r.x+r.w),cy=clamp(y,r.y,r.y+r.h);return (x-cx)*(x-cx)+(y-cy)*(y-cy)<m*m-.5})}
+  for(d=2;d<=HOOK_FAR;d+=4){
+    var x=P.x+ux*d,y=P.y+uy*d;
+    if(x<m+4||y<m+4||x>W-m-4||y>H-m-4)break;
+    var o=over(x,y);
+    if(o.length){
+      if(!hit&&d>HOOK_NEAR)break;
+      if(o.some(function(r){return r.kind==='lock'||r.svc||r.riv||r.kind==='water'}))return {why:'갈고리를 걸 수 없는 곳입니다 (잠긴 문·물)'};
+      hit=true;
+    }else if(hit){return hookReaches(x,y)?{x:x,y:y}:{why:'넘어가면 빠져나올 수 없는 곳입니다'}}
+  }
+  return {why:hit?'벽이 너무 두껍습니다':'벽 바로 앞에서 벽 쪽을 조준해야 합니다'};
+}
+function useHook(){
+  if(!P||state!=='raid'||R.spec||P.downed||P.inHatch)return;
+  var i=invTool('hook');if(i<0){toast('갈고리 로프가 없습니다 · 제작소에서 만드세요');return}
+  var t=hookTarget();if(t.why){toast(t.why,'#e8a33a');sfxTick(180,.12,.08,'square');return}
+  toolUse(i);P.hookFx={x:P.x,y:P.y,t:.35};P.x=t.x;P.y=t.y;P.heal=null;
+  toast('갈고리 로프로 벽을 넘었습니다','#79b665');sfxTick(520,.1,.1,'triangle');
+}
+function toolTick(dt){if(P.invT>0)P.invT-=dt;if(P.hookFx){P.hookFx.t-=dt;if(P.hookFx.t<=0)P.hookFx=null}}
+function drawToolFx(){
+  if(P.hookFx){ctx.save();ctx.strokeStyle='rgba(216,200,160,'+clamp(P.hookFx.t*3,0,1)+')';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(P.hookFx.x,P.hookFx.y);ctx.lineTo(P.x,P.y);ctx.stroke();ctx.restore()}
+  if(P.invT>0){ctx.save();ctx.strokeStyle='rgba(121,182,101,.8)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(P.x,P.y,P.r+6,0,Math.PI*2);ctx.stroke();ctx.restore()}
+}
+function toolHud(){var a=[],sh=invTool('shield');if(invToolCount('revive')&&!R.revived)a.push('소생 1');if(sh>=0)a.push('방패 '+(P.inv[sh].hp||SHIELD_HP));if(invToolCount('hook'))a.push('갈고리 '+invToolCount('hook')+'(Space)');return a.length?' · '+a.join(' · '):''}
 /* 특수 지뢰: 대인지뢰 + 투척류 → 터질 때 투척 효과가 함께 발동 (폭발 피해는 MTY_DMG 배). 지뢰 종류 키 = 위력 + 100×종류번호 (0 = 일반) */
 var MTY=[null,'tGas','tRad','tFrost','tFlash','tSmoke','tScout'],MTY_NAME=['대인지뢰','독가스 지뢰','방사 지뢰','빙결 지뢰','섬광 지뢰','연막 지뢰','지뢰 살포 드론'],MTY_DMG=.6,C4_TY=6,C4_VIS=300,C4_HOVER=34;
 /* v105: 접이식 바리케이드 = 지뢰 종류 7번. 위력(pw) 자리에 내구(1~10)를 넣어 지뢰 보관·장비·선택(X)·설치(G) 시스템을 그대로 쓴다. 내구 1 이하 = 파손(수리 필요) */
@@ -528,7 +623,7 @@ function stashTakePart(n){
 }
 function stashAdd(it){
   normAmmo(it);
-  if(it.k==='ammo'||it.k==='med'||it.k==='mine'||it.k==='part'||it.k==='mat'||it.k==='thr'||it.k==='pick'){for(var i=0;i<SAVE.stash.length;i++){var s=SAVE.stash[i];if(sameStack(s,it)){s.n+=it.n;return true}}}
+  if(it.k==='ammo'||it.k==='med'||it.k==='mine'||it.k==='part'||it.k==='mat'||it.k==='thr'||it.k==='pick'||it.k==='tool'){for(var i=0;i<SAVE.stash.length;i++){var s=SAVE.stash[i];if(sameStack(s,it)){s.n+=it.n;return true}}}
   if(SAVE.stash.length>=stashCap())return false;
   if(it.k==='weapon'){if(!it.w.uid)it.w.uid=nid();it.uid=it.w.uid}else if(!it.uid)it.uid=nid();
   SAVE.stash.push(it);return true;
@@ -656,7 +751,7 @@ function cwMelParse(t){
   try{var o=JSON.parse(t.slice(i,j+1));return o&&typeof o==='object'?cwMelClamp(o):null}catch(e){return null}
 }
 function meleeBrief(m){var sp=Math.round((m.spd-1)*100);return '사거리 '+Math.round(m.range/12)+'m · 공격력 '+m.dmg+' · 딜레이 '+m.delay+'초 · 스태미너 -'+(m.sta||10)+' · 이동속도 '+(sp>0?'+':'')+sp+'%'}
-var LD={helmet:0,armor:0,pack:0,rig:0,w0:0,w1:0,w2:0,mel:0,ammo:{},med:{},mine:0,mp:{},tp:{},pick:0};MEDNAMES.forEach(function(m){LD.med[m]=0});
+var LD={helmet:0,armor:0,pack:0,rig:0,w0:0,w1:0,w2:0,mel:0,ammo:{},med:{},mine:0,mp:{},tp:{},pick:0,tl:{}};MEDNAMES.forEach(function(m){LD.med[m]=0});
 Object.keys(CAL).forEach(function(c){LD.ammo[c]={c:3,n:0}});
 var freshLD=!(SAVE.ld&&typeof SAVE.ld==='object');
 if(!freshLD){
@@ -664,6 +759,7 @@ if(!freshLD){
   Object.keys(CAL).forEach(function(c){if(SAVE.ld.ammo&&SAVE.ld.ammo[c])LD.ammo[c]={c:clamp(+SAVE.ld.ammo[c].c||1,1,6),n:+SAVE.ld.ammo[c].n||0}});
   MEDNAMES.forEach(function(m){if(SAVE.ld.med&&typeof SAVE.ld.med[m]==='number')LD.med[m]=SAVE.ld.med[m]});
   LD.pick=Math.max(0,Math.floor(+SAVE.ld.pick)||0);
+  LD.tl={};TOOL_IDS.forEach(function(id){var n=Math.floor(+(SAVE.ld.tl&&SAVE.ld.tl[id]))||0;if(n>0)LD.tl[id]=n});
   LD.tp={};if(SAVE.ld.tp&&typeof SAVE.ld.tp==='object'){Object.keys(THR).forEach(function(id){var n=Math.floor(+SAVE.ld.tp[id])||0;if(n>0)LD.tp[id]=n})}
   LD.mp={};
   if(SAVE.ld.mp&&typeof SAVE.ld.mp==='object'){Object.keys(SAVE.ld.mp).forEach(function(k){var n=Math.floor(+SAVE.ld.mp[k])||0;if(n>0)LD.mp[k]=n})}
@@ -755,13 +851,14 @@ function itemInfo(it){
     case 'thr':{var tt=THR[it.id];return {name:tt.name,sub:tt.desc,ico:'투척',det:tt.desc+' · Q 로 조준, 좌클릭으로 투척 (Q·우클릭 취소) · Z 종류 변경 · ₩'+fmt(it.v)}}
     case 'mat':{var mt=MATS[it.id];return {name:mt.name,sub:mt.src+' 전용 · ₩'+fmt(it.v),ico:'재료',det:mt.src+'에서만 얻는 제작 재료 · 메인 메뉴 제작소에서 소모품으로 제작'}}
     case 'part':return {name:'지뢰 부품',sub:'제작소 재료 · ₩'+fmt(it.v),ico:'부품',det:'지뢰 해체로 얻는 부품 · 메인 메뉴 제작소에서 부품 n개로 위력 n 지뢰 제작'};
+    case 'tool':{var tl=TOOLS[it.id];return {name:tl.name,sub:it.id==='shield'?'내구 '+(it.hp||SHIELD_HP)+'/'+SHIELD_HP:'특수 장비',ico:tl.ico,det:tl.desc+(it.id==='shield'?' · 내구 '+(it.hp||SHIELD_HP)+'/'+SHIELD_HP:'')+' · ₩'+fmt(it.v)}}
     case 'pick':return {name:'락픽',sub:'설치형 · 잠긴 보안문을 10초 후 개방',ico:'락픽',det:'잠긴 보안문에서 E를 눌러 설치 · 10초 후 문 개방 · 출격 시 원하는 만큼 휴대'};
     case 'weapon':{var d=WEAP[it.w.id],pl=pelOf(d);return {name:d.name,sub:d.free?'탄약 불필요':it.w.mag.n+'/'+d.mag,ico:'총',det:(d.free?'탄약 불필요':CAL[d.cal].name)+' · 피해 '+Math.round(calDmg(d.cal,it.w.sel||1)*d.mul)+(pl>1?'×'+pl:'')+' · '+Math.round(60/d.delay)+'RPM · '+(d.free?'탄창 없음':'탄창 '+it.w.mag.n+'/'+d.mag)+(CAL[d.cal].note?' · '+CAL[d.cal].note+'탄':'')+(d.slow?' · 이동 −'+Math.round(d.slow*100)+'%':'')+(d.use>1?' · 한 번에 탄창 '+d.use+'발 소모':'')+(d.cw?' · 커스텀 · '+(d.shell?'펌프식 (한 번에 '+(d.ins||1)+'발)':'탄창식')+' · 제작: '+d.by:'')}}
     default:return it.pkx?{name:it.name,sub:'락픽실 전용 · ₩'+fmt(it.v),ico:'물품',det:'이 맵의 락픽 전용 방에서만 나오는 고유 물품 · ₩'+fmt(it.v)}:{name:it.name,sub:'₩'+fmt(it.v),ico:'물품'};
   }
 }
 function maxStack(it){return it.k==='ammo'?60:it.k==='med'?MEDS[it.id].stack:it.k==='mine'?MINE_STACK:it.k==='part'?PART_STACK:it.k==='mat'?MAT_STACK:it.k==='thr'?THR_STACK:1}
-function sameStack(a,b){return a.k===b.k&&((a.k==='ammo'&&a.cal===b.cal&&a.c===b.c)||(a.k==='med'&&a.id===b.id)||(a.k==='mine'&&mkey(a)===mkey(b))||a.k==='part'||(a.k==='mat'&&a.id===b.id)||(a.k==='thr'&&a.id===b.id)||a.k==='pick')}
+function sameStack(a,b){return a.k===b.k&&((a.k==='ammo'&&a.cal===b.cal&&a.c===b.c)||(a.k==='med'&&a.id===b.id)||(a.k==='mine'&&mkey(a)===mkey(b))||a.k==='part'||(a.k==='mat'&&a.id===b.id)||(a.k==='thr'&&a.id===b.id)||a.k==='pick'||(a.k==='tool'&&a.id===b.id&&(a.hp||0)===(b.hp||0)))}
 function rollRarity(tier){
   var w=TIERW[tier],m=rollVault?VAULT_MUL:(R&&R.mode)?R.mode.rmul:null,s=0,i,ww=[];
   for(i=0;i<6;i++){ww[i]=w[i]*(m?m[i]:1);s+=ww[i]}
