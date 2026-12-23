@@ -473,7 +473,7 @@ function poolBuild(){
   if(R.map.prison&&R.prison){var sq=(m.id==='n'?3:m.id==='c'?4:5)*2+2;
     for(i=0;i<sq;i++)park(mkGuard(W/2,H/2,m.id==='n'?4:5,'riot'),'riot')}
   if(R.map.bank&&R.bank)for(i=0;i<R.bank.maxW*3;i++)park(spawnScav(W/2,H/2,m.id==='n'?3:m.id==='c'?4:5),'bank');
-  if(R.ship)for(i=0;i<=pirCount();i++)park(mkPirate(i),'pir');
+  if(R.ship)for(i=0;i<pirTotal();i++)park(mkPirate(i),'pir');
   if(R.alt)R.alt.forEach(function(c,ai){var n=m.id==='n'?2:m.id==='c'?3:4;
     for(k=0;k<n;k++)park(mkGuardian(c,W/2,H/2),'g'+ai)});
 }
