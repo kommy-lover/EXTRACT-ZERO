@@ -868,13 +868,15 @@ function genMap(){
 
   /* containers: loot points with rarity 1-6 items */
   blds.forEach(function(b){
-    var vt=!!b.vault,n=vt?ri(3,4):ri(2,4)+(b.hall?Math.round(b.w*b.h/150000):0)+(R.map.terrain?Math.round(b.w*b.h/2500000):0)+(b.bank?3:0);rollVault=vt;
+    var vt=!!b.vault,pv=vt&&!!MP.port,n=pv?2:vt?ri(3,4):ri(2,4)+(b.hall?Math.round(b.w*b.h/150000):0)+(R.map.terrain?Math.round(b.w*b.h/2500000):0)+(b.bank?3:0);rollVault=vt;
+    /* v389: 항구 보안실은 고급 드랍 상자 1개 + 일반 2등급 상자 1개 */
     for(var j=0;j<n;j++){
       for(var a=0;a<14;a++){
         var x=rnd(b.x+t+34,b.x+b.w-t-34),y=rnd(b.y+t+30,b.y+b.h-t-30);
         if(b.doors.some(function(d){return dist(d.cx,d.cy,x,y)<80}))continue;
         if(!pointFree(x,y,20))continue;
-        addContainer(x,y,vt?3:b.bank?wpick([[2,50],[3,50]]):wpick(R.mode.bld));break;
+        if(pv)rollVault=!j;
+        addContainer(x,y,pv&&j?2:vt?3:b.bank?wpick([[2,50],[3,50]]):wpick(R.mode.bld));break;
       }
     }
   });
