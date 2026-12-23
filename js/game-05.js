@@ -836,20 +836,43 @@ function tranqScav(s,cls,src,zf){
    R.darts=바닥 · R.stuck=적에게 꽂힌 것. 내 다트만 내 기기에서 관리한다 */
 function isKeep(fx){return fx==='tranq'||fx==='arrow'} /* 다시 주워 쓸 수 있는 탄 */
 function fxCal(fx){return fx==='arrow'?'carrow':'cdart'}
+/* v412: (x,y) 에서 가장 가까우면서 내가 실제로 걸어갈 수 있는 자리. 내 위치에서 격자로 번져 나가며 찾으므로
+   바다·벽 속뿐 아니라 잠긴 방처럼 빈 곳이어도 갈 수 없으면 걸러진다. 이미 주울 수 있는 자리면 그대로 둔다 */
+var REACH_G=12;
+function reachSpot(x,y){
+  var ox=P.x,oy=P.y;
+  if(R.ship&&inHold(x,y)!==inHold(P.x,P.y)){ /* 화물칸과 갑판은 해치로 이어져 있다 (침수로 잠기기 전까지) */
+    if(holdLevel()<1){var q0=inHold(x,y)?ladderPos():hatchPos();ox=q0.x;oy=q0.y}}
+  else if(!sameFl(x,P.x))return {x:x,y:y}; /* 다른 층은 계단으로 가므로 건드리지 않는다 */
+  var G=REACH_G,nx=Math.ceil(W/G),ny=Math.ceil(H/G),seen=new Uint8Array(nx*ny),q=new Int32Array(nx*ny),head=0,tail=0,m=P.r-3,i,a,b;
+  for(i=0;i<solids.length;i++){var r=solids[i];if(r.svc)continue; /* 정비 통로는 나만 지나갈 수 있다 */
+    var a0=Math.max(0,Math.ceil((r.x-m)/G-.5)),a1=Math.min(nx-1,Math.floor((r.x+r.w+m)/G-.5)),
+        b0=Math.max(0,Math.ceil((r.y-m)/G-.5)),b1=Math.min(ny-1,Math.floor((r.y+r.h+m)/G-.5));
+    for(b=b0;b<=b1;b++)for(a=a0;a<=a1;a++)seen[b*nx+a]=1}
+  var sa=clamp(ox/G|0,0,nx-1),sb=clamp(oy/G|0,0,ny-1),best=null,bd=1e18,edge=P.r+4;
+  function push(a,b){var k=b*nx+a;if(a<0||b<0||a>=nx||b>=ny||seen[k])return;var cx=(a+.5)*G,cy=(b+.5)*G;if(cx<edge||cy<edge||cx>W-edge||cy>H-edge)return;seen[k]=1;q[tail++]=k}
+  seen[sb*nx+sa]=0;q[tail++]=sb*nx+sa;seen[sb*nx+sa]=1;
+  while(head<tail){var k=q[head++];a=k%nx;b=(k-a)/nx;
+    var px=(a+.5)*G,py=(b+.5)*G,d2=(px-x)*(px-x)+(py-y)*(py-y);
+    if(d2<bd){bd=d2;best={x:px,y:py};if(d2<=G*G)break}
+    push(a+1,b);push(a-1,b);push(a,b+1);push(a,b-1)}
+  /* 조금만 떨어져 있고 사이가 막히지 않았으면 (몸이 닿아 주울 수 있으면) 원래 자리 */
+  if(!best||(bd<22*22&&los(best.x,best.y,x,y)&&pointFree(x,y,2)))return {x:x,y:y};
+  return best;
+}
 function dartDrop(x,y,c,vx,vy,cal){
-  var l=Math.hypot(vx||0,vy||0),i;
-  /* 바다·벽 속에 떨어지면 날아온 쪽으로 되돌려 주울 수 있는 곳에 놓는다 */
-  if(l>0)for(i=0;i<150&&!pointFree(x,y,8);i++){x-=vx/l*8;y-=vy/l*8}
-  (R.darts||(R.darts=[])).push({x:clamp(x,12,W-12),y:clamp(y,12,H-12),c:clamp(c|0,1,6),cal:cal||'cdart',a:vx||vy?Math.atan2(vy,vx):rnd(0,TAU)});
+  var at=reachSpot(x,y);
+  (R.darts||(R.darts=[])).push({x:at.x,y:at.y,c:clamp(c|0,1,6),cal:cal||'cdart',a:vx||vy?Math.atan2(vy,vx):rnd(0,TAU)});
 }
 function updDarts(dt){
   var i,d;
   if(R.stuck)for(i=R.stuck.length-1;i>=0;i--){d=R.stuck[i];d.t+=dt;
     /* 1.5초 여유: 멀티에서 방 대표가 기절을 확인하기 전에 떨어지지 않게 */
     /* 다트는 죽거나 깨어날 때, 화살은 죽을 때만 떨어진다 */
-    if(d.s.dead||(d.cal==='cdart'&&d.t>1.5&&!(d.s.stunT>0))){R.stuck.splice(i,1);dartDrop(d.s.x+rnd(-10,10),d.s.y+rnd(-10,10),d.c,0,0,d.cal);
-      if(!pointFree(d.s.x,d.s.y,8)){var last=R.darts[R.darts.length-1];last.x=d.s.x;last.y=d.s.y}}}
+    if(d.s.dead||(d.cal==='cdart'&&d.t>1.5&&!(d.s.stunT>0))){R.stuck.splice(i,1);dartDrop(d.s.x+rnd(-10,10),d.s.y+rnd(-10,10),d.c,0,0,d.cal)}}
   if(!R.darts||state!=='raid'||R.spec||P.downed)return;
+  R.dartChk=(R.dartChk||0)+dt;
+  if(R.dartChk>1){R.dartChk=0;for(i=0;i<R.darts.length;i++){d=R.darts[i];if(!pointFree(d.x,d.y,2)){var at=reachSpot(d.x,d.y);d.x=at.x;d.y=at.y}}}
   for(i=R.darts.length-1;i>=0;i--){d=R.darts[i];
     if(dist(P.x,P.y,d.x,d.y)>P.r+14||!los(P.x,P.y,d.x,d.y))continue;
     var it={k:'ammo',cal:d.cal,c:d.c,n:1};
