@@ -34,6 +34,26 @@ function buildRef(){
     if(F.oils.some(function(q){return dist(q.x,q.y,ox,oy)<q.r+r-20}))continue;
     F.oils.push({x:ox,y:oy,r:r,burn:0,done:false,fuse:0,tk:0});
   }
+  /* v387: 주요 길목 기름 — 통제실 진입로 → 건물 사이 통로 → 건물 문 앞 (무작위 22개와 별도로 최대 18개) */
+  var base=F.oils.length;
+  function addOil(x,y,r){
+    if(F.oils.length>=base+18||x<180||y<180||x>W-180||y>H-180)return false;
+    if(nearReserved({x:x-r,y:y-r,w:r*2,h:r*2},30)||!pointFree(x,y,24))return false;
+    if(F.oils.some(function(q){return dist(q.x,q.y,x,y)<q.r+r+20}))return false;
+    F.oils.push({x:x,y:y,r:r,burn:0,done:false,fuse:0,tk:0});return true;
+  }
+  /* 문 바깥쪽으로 90 떨어진 지점 */
+  function atDoor(d){var dx=d.ox-d.cx,dy=d.oy-d.cy,l=Math.hypot(dx,dy)||1;addOil(Math.round(d.ox+dx/l*90),Math.round(d.oy+dy/l*90),ri(60,72))}
+  b.doors.forEach(atDoor);
+  var gaps=[];
+  blds.forEach(function(p1){blds.forEach(function(p2){
+    var gx=p2.x-(p1.x+p1.w),lo=Math.max(p1.y,p2.y),hi=Math.min(p1.y+p1.h,p2.y+p2.h);
+    if(gx>=100&&gx<=300&&hi-lo>=80)gaps.push({x:Math.round(p1.x+p1.w+gx/2),y:Math.round((lo+hi)/2)});
+    var gy=p2.y-(p1.y+p1.h),l2=Math.max(p1.x,p2.x),h2=Math.min(p1.x+p1.w,p2.x+p2.w);
+    if(gy>=100&&gy<=300&&h2-l2>=80)gaps.push({x:Math.round((l2+h2)/2),y:Math.round(p1.y+p1.h+gy/2)});
+  })});
+  gaps.xzShuf().slice(0,10).forEach(function(g){addOil(g.x,g.y,ri(55,70))});
+  doors.xzShuf().forEach(atDoor);
   /* 통제실: 금고 1개(고급 드랍) + 보관함 2개(일반 2등급), 촉매 카트리지는 25% */
   var n=0;
   for(tr=0;tr<300&&n<3;tr++){
