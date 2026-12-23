@@ -612,7 +612,7 @@ function updBullets(dt){
     for(j=0;j<solids.length;j++){var r=solids[j];
       if(r.riv||r.x>maxx||r.x+r.w<minx||r.y>maxy||r.y+r.h<miny)continue;
       var t=rayRect(sx,sy,ux,uy,r,tHit);if(t<tHit){tHit=t;hitRect=true;hr=r}}
-    if(R.ref)refBullet(sx,sy,ux,uy,tHit);
+    if(R.ref&&(b.src==='p'||b.src==='r'||b.src==='a'))refBullet(sx,sy,ux,uy,tHit);
     if(R.mines.length&&b.src==='p'&&!b.gl){var bm=bulletMine(sx,sy,ux,uy,tHit);if(bm){bullets.splice(i,1);explodeMine(bm,'b');continue}}
     var target=null,rtgt=null,slotT=null;
     if(b.src==='p'||b.src==='a'||b.src==='r'||b.src==='t'){
@@ -661,7 +661,7 @@ function updBullets(dt){
       else hitScav(target,dmg,b.cls,hz,b.src==='a'?'ally':b.src==='r'?'remote':'bullet',hx,hy,angDiff(Math.atan2(b.vy,b.vx),target.ang)<Math.PI/2,b.fx,b.suppressed,b.src==='r'?b.owner:null);
       incImpact(b,hx,hy);bullets.splice(i,1);continue;
     }
-    if(hitRect){incImpact(b,sx+ux*(tHit-6),sy+uy*(tHit-6));spark(sx+ux*tHit,sy+uy*tHit,'#d9c27a',4);if(slotT&&b.src==='p')slotHit(slotT,b.dmg);if(hr&&hr.kind==='barr')barrHit(hr,b.dmg,b.src);if(hr&&hr.kind==='drum')drumHit(hr,b);if(hr&&hr.kind==='tank')tankHit(hr,b);if(hr&&hr.rock&&R.sh&&R.sh.f&&(b.src==='p'||b.src==='r'||b.src==='a'))shaftChip(sx+ux*(tHit+4),sy+uy*(tHit+4),b.dmg,18);bullets.splice(i,1);continue}
+    if(hitRect){incImpact(b,sx+ux*(tHit-6),sy+uy*(tHit-6));spark(sx+ux*tHit,sy+uy*tHit,'#d9c27a',4);if(slotT&&b.src==='p')slotHit(slotT,b.dmg);if(hr&&hr.kind==='barr')barrHit(hr,b.dmg,b.src);if(hr&&hr.kind==='drum')drumHit(hr,b);if(hr&&hr.kind==='tank'&&(b.src==='p'||b.src==='r'||b.src==='a'))tankHit(hr,b);if(hr&&hr.rock&&R.sh&&R.sh.f&&(b.src==='p'||b.src==='r'||b.src==='a'))shaftChip(sx+ux*(tHit+4),sy+uy*(tHit+4),b.dmg,18);bullets.splice(i,1);continue}
     b.x=nx;b.y=ny;b.dist+=len;
     if(b.dist>b.maxD){incImpact(b,b.x,b.y);bullets.splice(i,1)}
   }

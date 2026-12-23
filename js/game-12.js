@@ -164,7 +164,7 @@ function updRef(dt){
     if(st===2&&j.st!==2){j.tk=0;if(d<700)sfxShot(700,.9,.09*clamp(1-d/700,0,1))}
     j.st=st;if(st!==2)continue;
     j.tk-=dt;if(j.tk>0)continue;j.tk=.5;
-    burnScavs(j.x,j.y,j.r);
+    /* v397: 분사는 스캐브를 태우지 않는다 (가만히 있어도 전멸했음) */
     if(alive&&dist(j.x,j.y,P.x,P.y)<j.r){burnMe(JET_DMG);if(state!=='raid')return;alive=!P.downed}
   }
   for(i=0;i<F.tanks.length;i++){var t=F.tanks[i];if(t.dead)continue;
