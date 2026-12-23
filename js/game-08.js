@@ -68,7 +68,6 @@ function onKey(code){
     case 'KeyU':cycleHealItem();break;
     case 'KeyF':autoLoot();break;
     case 'KeyT':cycleAmmo();break;
-    case 'Space':useHook();break;
     case 'KeyM':SET.snd.all=SET.snd.all?0:1;saveSet();toast(SET.snd.all?'소리 켬':'소리 끔');break;
   }
 }
@@ -231,7 +230,6 @@ var TDEF=[
 ['K','','📍','수색지시','left:8px;bottom:196px;width:64px','cmd'],
 ['Y','KeyY','Y','팀원치료','left:80px;bottom:10px;width:64px','tap'],
 ['U','KeyU','치료템','-','left:80px;bottom:72px;width:64px','tap'],
-['J','Space','🪝','갈고리','left:80px;bottom:134px;width:64px','tap'],
 ['I','Tab','🎒','가방','left:8px;top:8px;width:56px','tap'],
 ['P','Escape','⏸','정지','left:70px;top:8px;width:56px','tap']
 ];
@@ -397,7 +395,6 @@ function tuiFrame(){
   tBtns.K.hidden=!hasA;
   /* v114: 지금 쓸 수 없는 버튼은 숨김 (누르고 있는 버튼은 손을 뗄 때까지 유지) */
   for(var bid in av){var bb=tBtns[bid];if(!bb)continue;bb.hidden=!av[bid]&&!bb.classList.contains('press')}
-  if(tBtns.J)tBtns.J.hidden=!invToolCount('hook');
 }
 function tuiCanHeal(){
   if(R.da)return true;

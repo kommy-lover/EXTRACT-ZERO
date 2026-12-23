@@ -752,9 +752,9 @@ function doUnmake(uid,mode){
   persist();hubMsg('위력 '+pw+' 지뢰 ×'+cnt+' 분해 → 부품 +'+parts,'#79b665');
 }
 function craftMedHtml(){
-  var th0='<div class="sub" style="margin:14px 0 6px">특수 장비 제작 · 위기 탈출용</div><div class="rows">';
+  var th0='<div class="sub" style="margin:14px 0 6px">특수 장비 제작</div><div class="rows">';
   TOOL_IDS.forEach(function(id){var t=TOOLS[id],have=toolMatHave(id),mx=Math.floor(have/t.n);
-    th0+='<div class="sr" style="--rc:'+RC[t.rar]+'"><span class="t">'+t.ico+'</span><span class="n">'+t.name+'<small>'+t.desc+'</small><small>'+toolMatName(id)+' ×'+t.n+' (보유 '+have+(t.med?' · 병원 재료로 먼저 제작':' · '+MATS[t.mat].src+' 전용')+') · 완성품 '+stashToolCount(id)+'개</small></span><span class="btns"><button type="button" class="btn sm primary" data-act="craftTool" data-k="'+id+'" data-v="1"'+(mx<1?' disabled':'')+'>제작</button><button type="button" class="btn sm primary" data-act="craftTool" data-k="'+id+'" data-v="'+mx+'"'+(mx<1?' disabled':'')+'>최대 ×'+mx+'</button></span></div>';
+    th0+='<div class="sr" style="--rc:'+RC[t.rar]+'"><span class="t">'+t.ico+'</span><span class="n">'+t.name+'<small>'+t.desc+'</small><small>'+toolMatName(id)+' ×'+t.n+' (보유 '+have+' · '+MATS[t.mat].src+' 전용'+') · 완성품 '+stashToolCount(id)+'개</small></span><span class="btns"><button type="button" class="btn sm primary" data-act="craftTool" data-k="'+id+'" data-v="1"'+(mx<1?' disabled':'')+'>제작</button><button type="button" class="btn sm primary" data-act="craftTool" data-k="'+id+'" data-v="'+mx+'"'+(mx<1?' disabled':'')+'>최대 ×'+mx+'</button></span></div>';
   });
   th0+='</div>';
   var ph=stashMatCount(PICK_RECIPE.mat),h='<div class="sub" style="margin:14px 0 6px">락픽 제작 · 잠긴 보안문에 설치하면 10초 뒤 개방</div><div class="rows"><div class="sr" style="--rc:'+RC[PICK_RECIPE.rar]+'"><span class="t">락픽</span><span class="n">락픽<small>설치 후 10초 · 잠긴 보안문 개방</small><small>'+MATS[PICK_RECIPE.mat].name+' ×'+PICK_RECIPE.n+' (보유 '+ph+' · '+MATS[PICK_RECIPE.mat].src+' 전용)</small></span><span class="btns"><button type="button" class="btn sm primary" data-act="craftPick" data-v="1"'+(ph<PICK_RECIPE.n?' disabled':'')+'>제작</button><button type="button" class="btn sm primary" data-act="craftPick" data-v="'+Math.floor(ph/PICK_RECIPE.n)+'"'+(ph<PICK_RECIPE.n?' disabled':'')+'>최대 ×'+Math.floor(ph/PICK_RECIPE.n)+'</button></span></div></div><div class="sub" style="margin:14px 0 6px">소모품 제작 · 맵 고유 재료로 만드는 범용 소모품 (어느 맵에서나 사용)</div><div class="rows">';
@@ -779,8 +779,7 @@ function doCraftTool(id,q){
   var t=TOOLS[id];if(!t)return;q=Math.max(1,Math.floor(q)||1);var need=t.n*q;
   if(toolMatHave(id)<need){hubMsg('재료가 부족합니다 ('+toolMatName(id)+' '+need+'개 필요)','#e0533f');return}
   var before=JSON.stringify(SAVE.stash);
-  if(t.med){var left=need;SAVE.stash.forEach(function(s){if(left>0&&s.k==='med'&&s.id===t.med){var m=Math.min(s.n,left);s.n-=m;left-=m}});SAVE.stash=SAVE.stash.filter(function(s){return !(s.k==='med'&&s.n<=0)})}
-  else stashTakeMat(t.mat,need);
+  stashTakeMat(t.mat,need);
   if(!stashAdd(toolItem(id,q))){SAVE.stash=JSON.parse(before);hubMsg('보관함이 가득 찼습니다. 판매처에서 물품을 판매하세요','#e0533f');return}
   persist();hubMsg(t.name+' ×'+q+' 제작 ('+toolMatName(id)+' −'+need+')','#79b665');
 }

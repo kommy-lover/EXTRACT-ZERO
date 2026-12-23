@@ -316,17 +316,22 @@ var CRAFTS=[{id:'antiGel',mat:'sample',n:2},{id:'fastInj',mat:'sample',n:3},{id:
 var CRAFT_THR=['tScout','tCombat','tCover','tGas','tRad','tFrost','tFlash','tSmoke','tHeal','tHealX','tDrone','tDroneX','tCluster','tClusterX','tSample','tHerb','tRelic','tSerum','tKey','tRelay','tDcore','tRebar','tSteel'];
 var PICK_RECIPE={mat:'cuff',n:2,val:4000,rar:4};
 /* v382 특수 장비(k:'tool'): 제작으로만 얻고 가방 1칸씩. med=재료가 의료품 · mat=맵 재료 · max=출격당 휴대 상한 */
-var SHIELD_HP=5,SHIELD_ARC=1.15,HOOK_NEAR=50,HOOK_FAR=260,REVIVE_HP=.5,REVIVE_INV=3;
+var SHIELD_HP=5,SHIELD_ARC=1.15;
 var TOOLS={
-  revive:{name:'자가 소생 주사',ico:'소생',med:'serumP',n:2,val:20000,rar:5,max:1,desc:'한 판에 한 번, 쓰러지면 스스로 일어남 (체력 '+Math.round(REVIVE_HP*100)+'% · '+REVIVE_INV+'초 무적)'},
-  shield:{name:'휴대용 방패',ico:'방패',mat:'steel',n:4,val:14000,rar:4,max:2,desc:'들고 있는 것만으로 앞에서 오는 총알 '+SHIELD_HP+'발을 막고 부서짐'},
-  hook:{name:'갈고리 로프',ico:'갈고리',mat:'blade',n:3,val:9000,rar:4,max:3,desc:'벽 앞에서 벽 쪽을 조준하고 Space · 벽 하나를 한 번 넘어감'}
+  shield:{name:'휴대용 방패',ico:'방패',mat:'steel',n:4,val:14000,rar:4,max:2,desc:'들고 있는 것만으로 앞에서 오는 총알 '+SHIELD_HP+'발을 막고 부서짐'}
 };
 var TOOL_IDS=Object.keys(TOOLS);
 function toolItem(id,n,hp){var t=TOOLS[id],it={k:'tool',id:id,n:n||1,r:t.rar,v:t.val};if(id==='shield'){it.hp=hp>0?Math.min(SHIELD_HP,hp):SHIELD_HP;it.v=Math.round(t.val*it.hp/SHIELD_HP)}return it}
 function stashToolCount(id){var n=0;SAVE.stash.forEach(function(s){if(s.k==='tool'&&s.id===id)n+=s.n||1});return n}
-function toolMatHave(id){var t=TOOLS[id];return t.med?stashMedCount(t.med):stashMatCount(t.mat)}
-function toolMatName(id){var t=TOOLS[id];return t.med?MEDS[t.med].name:MATS[t.mat].name}
+function toolMatHave(id){return stashMatCount(TOOLS[id].mat)}
+function toolMatName(id){return MATS[TOOLS[id].mat].name}
+/* v383: 없어진 특수 장비(자가 소생 주사·갈고리 로프)를 이미 만든 사람에게는 재료를 돌려준다 */
+var TOOL_GONE={revive:{k:'med',id:'serumP',n:2},hook:{k:'mat',id:'blade',n:3}};
+function toolsRefund(){
+  if(!SAVE.stash||!SAVE.stash.some(function(s){return s.k==='tool'&&TOOL_GONE[s.id]}))return;
+  var back=[];SAVE.stash=SAVE.stash.filter(function(s){var g=s.k==='tool'&&TOOL_GONE[s.id];if(!g)return true;var n=g.n*(s.n||1);back.push(g.k==='mat'?matItem(g.id,n):{k:'med',id:g.id,n:n});return false});
+  back.forEach(function(it){if(!stashAdd(it)){it.uid=nid();SAVE.stash.push(it)}});
+}
 function ldToolCount(id){return Math.max(0,Math.floor(+(LD.tl&&LD.tl[id])||0))}
 function ldToolMax(id){return Math.min(TOOLS[id].max,stashToolCount(id))}
 function toolSetLD(id,n){if(!TOOLS[id])return;if(!LD.tl)LD.tl={};LD.tl[id]=Math.max(0,Math.min(Math.floor(+n)||0,ldToolMax(id)))}
@@ -341,17 +346,6 @@ function toolsTake(p){
 function invTool(id){for(var i=0;i<P.inv.length;i++)if(P.inv[i].k==='tool'&&P.inv[i].id===id)return i;return -1}
 function invToolCount(id){var n=0;P.inv.forEach(function(s){if(s.k==='tool'&&s.id===id)n+=s.n||1});return n}
 function toolUse(i){var it=P.inv[i];if((it.n||1)>1)it.n--;else P.inv.splice(i,1);if(!$('inv').hidden)renderInv()}
-/* 자가 소생: endRaid 가 사망 처리하기 직전에 부른다. true 면 살아남 */
-function trySelfRevive(){
-  if(state!=='raid'||!P||R.spec)return false;
-  if(P.invT>0){P.hp=Math.max(P.hp,Math.round(P.maxhp*REVIVE_HP));return true}
-  if(R.revived)return false;
-  var i=invTool('revive');if(i<0)return false;
-  R.revived=true;toolUse(i);
-  P.hp=Math.round(P.maxhp*REVIVE_HP);P.invT=REVIVE_INV;P.downed=false;P.noRescue=false;P.burn=0;P.tox=0;P.rad=0;if(P.temp!=null)P.temp=100;P.heal=null;P.rel=null;
-  toast('자가 소생 주사 작동! 다시 일어섭니다 · '+REVIVE_INV+'초 무적','#79b665');addFloater(P.x,P.y-30,'소생','#79b665');sfxTick(660,.15,.1,'triangle');sfxTick(990,.2,.1,'triangle');
-  return true;
-}
 /* 방패: (vx,vy) 로 날아오는 총알이 앞쪽이면 막는다 */
 function shieldBlock(b){
   if(P.downed||P.inHatch)return false;
@@ -367,49 +361,7 @@ function drawShield(){
   if(!P||P.downed||P.inHatch||invTool('shield')<0)return;
   ctx.save();ctx.strokeStyle='#9fb8c8';ctx.lineWidth=4;ctx.beginPath();ctx.arc(P.x,P.y,P.r+9,P.ang-.75,P.ang+.75);ctx.stroke();ctx.restore();
 }
-/* 갈고리: 착지점에서 걸어서 탈출구까지 갈 수 있어야 한다 (잠긴 방·금고·막힌 틈으로는 못 넘어감) */
-function hookReaches(x,y){
-  var C=20,cw=Math.ceil(W/C),ch=Math.ceil(H/C),blk=new Uint8Array(cw*ch),m=P.r-3;
-  solids.forEach(function(r){
-    var x0=Math.max(0,Math.ceil((r.x-m)/C-.5)),x1=Math.min(cw-1,Math.floor((r.x+r.w+m)/C-.5)),y0=Math.max(0,Math.ceil((r.y-m)/C-.5)),y1=Math.min(ch-1,Math.floor((r.y+r.h+m)/C-.5));
-    for(var j=y0;j<=y1;j++)for(var i=x0;i<=x1;i++)blk[j*cw+i]=1});
-  var s=clamp(Math.floor(y/C),0,ch-1)*cw+clamp(Math.floor(x/C),0,cw-1),q=[s],h=0;blk[s]=1;
-  while(h<q.length){var c=q[h++],cx=c%cw,cy=(c-cx)/cw,px=(cx+.5)*C,py=(cy+.5)*C;
-    for(var e=0;e<extracts.length;e++){var z=extracts[e];if(z.w!=null?(px>=z.x-C&&px<=z.x+z.w+C&&py>=z.y-C&&py<=z.y+z.h+C):dist(px,py,z.x,z.y)<(z.r||60))return true}
-    if(cx>0&&!blk[c-1]){blk[c-1]=1;q.push(c-1)}if(cx<cw-1&&!blk[c+1]){blk[c+1]=1;q.push(c+1)}
-    if(cy>0&&!blk[c-cw]){blk[c-cw]=1;q.push(c-cw)}if(cy<ch-1&&!blk[c+cw]){blk[c+cw]=1;q.push(c+cw)}
-  }
-  return false;
-}
-/* 조준 방향의 벽 너머 착지점. 반환: {x,y} 또는 {why} */
-function hookTarget(){
-  var ux=Math.cos(P.ang),uy=Math.sin(P.ang),m=P.r,hit=false,d;
-  function over(x,y){return solids.filter(function(r){var cx=clamp(x,r.x,r.x+r.w),cy=clamp(y,r.y,r.y+r.h);return (x-cx)*(x-cx)+(y-cy)*(y-cy)<m*m-.5})}
-  for(d=2;d<=HOOK_FAR;d+=4){
-    var x=P.x+ux*d,y=P.y+uy*d;
-    if(x<m+4||y<m+4||x>W-m-4||y>H-m-4)break;
-    var o=over(x,y);
-    if(o.length){
-      if(!hit&&d>HOOK_NEAR)break;
-      if(o.some(function(r){return r.kind==='lock'||r.svc||r.riv||r.kind==='water'}))return {why:'갈고리를 걸 수 없는 곳입니다 (잠긴 문·물)'};
-      hit=true;
-    }else if(hit){return hookReaches(x,y)?{x:x,y:y}:{why:'넘어가면 빠져나올 수 없는 곳입니다'}}
-  }
-  return {why:hit?'벽이 너무 두껍습니다':'벽 바로 앞에서 벽 쪽을 조준해야 합니다'};
-}
-function useHook(){
-  if(!P||state!=='raid'||R.spec||P.downed||P.inHatch)return;
-  var i=invTool('hook');if(i<0){toast('갈고리 로프가 없습니다 · 제작소에서 만드세요');return}
-  var t=hookTarget();if(t.why){toast(t.why,'#e8a33a');sfxTick(180,.12,.08,'square');return}
-  toolUse(i);P.hookFx={x:P.x,y:P.y,t:.35};P.x=t.x;P.y=t.y;P.heal=null;
-  toast('갈고리 로프로 벽을 넘었습니다','#79b665');sfxTick(520,.1,.1,'triangle');
-}
-function toolTick(dt){if(P.invT>0)P.invT-=dt;if(P.hookFx){P.hookFx.t-=dt;if(P.hookFx.t<=0)P.hookFx=null}}
-function drawToolFx(){
-  if(P.hookFx){ctx.save();ctx.strokeStyle='rgba(216,200,160,'+clamp(P.hookFx.t*3,0,1)+')';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(P.hookFx.x,P.hookFx.y);ctx.lineTo(P.x,P.y);ctx.stroke();ctx.restore()}
-  if(P.invT>0){ctx.save();ctx.strokeStyle='rgba(121,182,101,.8)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(P.x,P.y,P.r+6,0,Math.PI*2);ctx.stroke();ctx.restore()}
-}
-function toolHud(){var a=[],sh=invTool('shield');if(invToolCount('revive')&&!R.revived)a.push('소생 1');if(sh>=0)a.push('방패 '+(P.inv[sh].hp||SHIELD_HP));if(invToolCount('hook'))a.push('갈고리 '+invToolCount('hook')+'(Space)');return a.length?' · '+a.join(' · '):''}
+function toolHud(){var sh=invTool('shield');return sh>=0?' · 방패 '+(P.inv[sh].hp||SHIELD_HP):''}
 /* 특수 지뢰: 대인지뢰 + 투척류 → 터질 때 투척 효과가 함께 발동 (폭발 피해는 MTY_DMG 배). 지뢰 종류 키 = 위력 + 100×종류번호 (0 = 일반) */
 var MTY=[null,'tGas','tRad','tFrost','tFlash','tSmoke','tScout'],MTY_NAME=['대인지뢰','독가스 지뢰','방사 지뢰','빙결 지뢰','섬광 지뢰','연막 지뢰','지뢰 살포 드론'],MTY_DMG=.6,C4_TY=6,C4_VIS=300,C4_HOVER=34;
 /* v105: 접이식 바리케이드 = 지뢰 종류 7번. 위력(pw) 자리에 내구(1~10)를 넣어 지뢰 보관·장비·선택(X)·설치(G) 시스템을 그대로 쓴다. 내구 1 이하 = 파손(수리 필요) */
@@ -470,7 +422,7 @@ try{
   if(sv&&typeof sv==='object'){for(var k0 in sv)SAVE[k0]=sv[k0]}
   else{var o1=JSON.parse(LS.getItem('xz.save.v1')||'null');if(o1&&typeof o1==='object')['raids','ext','dead','best','total'].forEach(function(k){if(typeof o1[k]==='number')SAVE[k]=o1[k]})}
 }catch(e){}
-function normSave(){try{(SAVE.stash||[]).forEach(normAmmo);if(typeof LD!=='undefined'&&LD&&LD.ammo)Object.keys(LD.ammo).forEach(function(c){if(isGL(c)&&LD.ammo[c])LD.ammo[c].c=glC(LD.ammo[c].c||2)})}catch(e){}}
+function normSave(){try{toolsRefund();(SAVE.stash||[]).forEach(normAmmo);if(typeof LD!=='undefined'&&LD&&LD.ammo)Object.keys(LD.ammo).forEach(function(c){if(isGL(c)&&LD.ammo[c])LD.ammo[c].c=glC(LD.ammo[c].c||2)})}catch(e){}}
 function persist(){if(window.__noPersist)return;try{capCash()}catch(e){}try{LS.setItem('xz.save.v2',JSON.stringify(SAVE));if(window.XZC)XZC.queue()}catch(e){}}
 function nid(){return SAVE.uid++}
 
