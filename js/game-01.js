@@ -180,6 +180,10 @@ var WEAP={
   bow4:{name:'전술 컴파운드 보우',short:'전술활',cal:'carrow',mag:1,delay:0.18,auto:false,spread:0.004,rec:.004,reload:0.75,speed:780,mul:1.15,rar:4,range:820,noise:45,val:16000,len:18,suppressed:true,bow:true,col:'#3f4a55',snd:[420,.09]},
   bow5:{name:'저격 장궁',short:'장궁',cal:'carrow',mag:1,delay:0.3,auto:false,spread:0.001,rec:.004,reload:1.4,speed:950,mul:1.6,rar:5,range:1050,noise:50,val:30000,len:18,suppressed:true,bow:true,col:'#b23b3b',snd:[420,.09]},
   bow6:{name:'카본 연발 보우',short:'연발활',cal:'carrow',mag:3,delay:0.28,auto:false,spread:0.004,rec:.004,reload:1.3,speed:820,mul:1.35,rar:6,range:880,noise:35,val:65000,len:18,suppressed:true,bow:true,col:'#d8b030',snd:[420,.09]},
+  /* ===== v418 석궁 (보조무기): 활과 같은 화살을 쓰고, 보조무기 칸에 낍니다 ===== */
+  xbow1:{name:'간이 손석궁',short:'손석궁',cal:'carrow',mag:1,delay:.3,auto:false,spread:.024,rec:.006,reload:1.5,speed:560,mul:.55,rar:1,range:380,noise:60,val:1200,len:14,sec:true,suppressed:true,bow:true,xbow:true,col:'#8a5a30',snd:[520,.08]},
+  xbow2:{name:'권총 석궁',short:'석궁',cal:'carrow',mag:1,delay:.25,auto:false,spread:.012,rec:.006,reload:1.2,speed:700,mul:.75,rar:3,range:550,noise:60,val:6500,len:14,sec:true,suppressed:true,bow:true,xbow:true,col:'#3f4a55',snd:[520,.08]},
+  xbow3:{name:'연발 손석궁',short:'연발석궁',cal:'carrow',mag:4,delay:.3,auto:false,spread:.016,rec:.006,reload:2,speed:720,mul:.85,rar:5,range:600,noise:50,val:28000,len:14,sec:true,suppressed:true,bow:true,xbow:true,col:'#b23b3b',snd:[520,.08]},
   /* ===== 소이탄 보조무기 ===== */
   mkivinc:{name:'Mk IV 소이 소음 권총',short:'MkIV-I',cal:'c22i',mag:10,delay:.14,auto:false,spread:.022,rec:.01,reload:1.5,speed:900,mul:1,rar:2,range:500,noise:380,val:3200,len:14,sec:true,suppressed:true,snd:[2800,.04]},
   inc9:{name:'FP-9 소이 권총',short:'FP-9',cal:'c9i',mag:15,delay:.13,auto:false,spread:.026,rec:.018,reload:1.6,speed:880,mul:1,rar:3,range:550,noise:720,val:9500,len:13,sec:true,snd:[1900,.07]},

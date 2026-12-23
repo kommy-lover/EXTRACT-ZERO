@@ -555,7 +555,7 @@ function unloadBow(w){
 }
 function cycleArrow(){
   var w=curW();
-  if(!w||!WEAP[w.id].bow){toast('활을 들고 있을 때만 화살을 바꿀 수 있습니다');return}
+  if(!w||!WEAP[w.id].bow){toast('활·석궁을 들고 있을 때만 화살을 바꿀 수 있습니다');return}
   if(P.downed||P.heal)return;
   var cur=ARROW_CALS.indexOf(WEAP[w.id].cal),i,c;
   for(i=1;i<ARROW_CALS.length;i++){c=ARROW_CALS[(cur+i)%ARROW_CALS.length];if(arrowStock(c)>0){setArrow(w,c);if(!$('inv').hidden)renderInv();return}}
@@ -937,6 +937,14 @@ function drawDarts(now){
 function drawBow(w){
   ctx.save();ctx.translate(P.x,P.y);ctx.rotate(P.ang);ctx.lineCap='round';
   var loaded=w.mag.n>0&&!P.rel,pull=loaded?8:17;
+  if(WEAP[w.id].xbow){ /* v418 석궁: 몸통 + 짧은 활대 */
+    ctx.strokeStyle='#5a4030';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(4,3);ctx.lineTo(24,3);ctx.stroke();
+    ctx.strokeStyle=WEAP[w.id].col;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(17,-9);ctx.quadraticCurveTo(28,3,17,15);ctx.stroke();
+    var sx=loaded?10:19;ctx.strokeStyle='#e8e4d8';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(17,-9);ctx.lineTo(sx,3);ctx.lineTo(17,15);ctx.stroke();
+    ctx.restore();
+    if(loaded)drawArrow(P.x+Math.cos(P.ang)*23-Math.sin(P.ang)*3,P.y+Math.sin(P.ang)*23+Math.cos(P.ang)*3,P.ang,w.mag.cls,WEAP[w.id].cal);
+    return;
+  }
   ctx.strokeStyle=WEAP[w.id].col||'#8a5a30';ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(8,3,15,-1.15,1.15);ctx.stroke();
   ctx.strokeStyle='#e8e4d8';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(14.1,-10.7);ctx.lineTo(pull,3);ctx.lineTo(14.1,16.7);ctx.stroke();
   ctx.restore();
