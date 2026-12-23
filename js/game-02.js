@@ -793,7 +793,7 @@ function pkrTry(w,h,margins){
       var ix=x+t,iy=y+t,iw=w-2*t,ih=h-2*t,pts=[];
       if(side==='t'||side==='b'){var fy=side==='t'?iy+ih-24:iy+24;[-60,0,60].forEach(function(o){pts.push([cx+o,fy])})}
       else{var fx=side==='l'?ix+iw-24:ix+24;[-50,0,50].forEach(function(o){pts.push([fx,cy+o])})}
-      pts.forEach(function(p,k){addContainer(p[0],p[1],3);var c=conts[conts.length-1];if(!R.map.port)rebuildBoost(c);/* v390: 항구는 락픽 방 등급 상향·추가 6등급 없음 */if(R.map.port){ /* v391: 항구 락픽 방은 5·6등급이 확률로만 — 가운데 6등급 40%(아니면 5등급 50%) + 추가 6등급 20%, 양옆 5등급 50% */
+      pts.forEach(function(p,k){addContainer(p[0],p[1],3);var c=conts[conts.length-1];if(!R.map.port)rebuildBoost(c);/* v390: 항구는 락픽 방 등급 상향·추가 6등급 없음 */if(R.map.port||R.map.alt){ /* v394: 황무지도 같은 확률 · v391: 항구 락픽 방은 5·6등급이 확률로만 — 가운데 6등급 40%(아니면 5등급 50%) + 추가 6등급 20%, 양옆 5등급 50% */
           if(k===1){if(Math.random()<.4)c.items.push(pkrLoot(6));else if(Math.random()<.5)c.items.push(pkrLoot(5));if(Math.random()<.2)c.items.push(genItem(6,true))}
           else if(Math.random()<.5)c.items.push(Math.random()<.6?pkrLoot(5):genItem(5,true))
         }else{c.items.push(k===1?(Math.random()<.6?pkrLoot(6):pkrLoot(5)):(Math.random()<.6?pkrLoot(5):genItem(5,true)));if(k===1)c.items.push(genItem(6,true))}c.name=pick(['락픽 보관 금고','은닉 금고','잠금 보관함'])});

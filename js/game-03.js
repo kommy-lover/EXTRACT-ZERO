@@ -309,7 +309,10 @@ function altCheck(c){
   for(var i=0;i<scavs.length;i++)if(scavs[i].altRef===c&&!scavs[i].dead)return;
   c.cleared=true;
   solids=solids.filter(function(q){return q!==c.gate});wallDirty=true;
-  var items=[matItem('relic',ri(3,5)),genItem(Math.random()<.5?6:5,true),genItem(5,true)];
+  var items=[]; /* v394: 황무지는 확정 드랍 없음 */
+  if(Math.random()<.7)items.push(matItem('relic',ri(3,5)));
+  if(Math.random()<.5)items.push(genItem(Math.random()<.5?6:5,true));
+  if(Math.random()<.5)items.push(genItem(5,true));
   if(Math.random()<.5)items.push(genItem(rollRarity(3),true));
   if(Math.random()<.05)items.push({k:'val',name:pick(VALS[7]),r:7,v:Math.round(VAL_PRICE[7]*rnd(.85,1.2)),n:1});
   conts.push({x:c.x+54,y:c.y,w:40,h:26,tier:3,name:'유물 상자',items:items,opened:false,ph:Math.random()*6});
@@ -318,10 +321,11 @@ function altCheck(c){
   sfxTick(660,.15,.1,'triangle');sfxTick(990,.18,.1,'triangle');
   altFinalCheck();
 }
-/* v392: 제단 4곳을 모두 깨면 맵 중앙에 최종 보상 — 7등급 30% · 6등급 50% (각각 판정) + 유물 재료 */
+/* v392: 제단 4곳을 모두 깨면 맵 중앙에 최종 보상 — 7등급 30% · 6등급 50% · 유물 재료 70% (각각 판정) */
 function altFinalCheck(){
   if(R.altFinal||!R.alt.every(function(c){return c.cleared}))return;
-  var items=[matItem('relic',ri(6,8))];
+  var items=[];
+  if(Math.random()<.7)items.push(matItem('relic',ri(6,8)));
   if(Math.random()<.3)items.push({k:'val',name:pick(VALS[7]),r:7,v:Math.round(VAL_PRICE[7]*rnd(.85,1.2)),n:1});
   if(Math.random()<.5)items.push(genItem(6,true));
   var box={x:W/2,y:H/2,w:48,h:32,tier:3,name:'황무지 최종 보상',items:items,opened:false,ph:0};
