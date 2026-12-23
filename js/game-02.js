@@ -936,7 +936,8 @@ function genMap(){
   if(MP.fac)wps=wps.filter(function(w){return !inVent(w.x,w.y,30)&&!R.fac.cranes.some(function(c){return dist(w.x,w.y,c.pad.x,c.pad.y)<c.pad.r+20})});
   if(MP.indoor||MP.terrain)finishIndoor();
   if(MP.lab)finishLab();
-  placePickRoom();
+  /* v378: 황무지는 스캐브가 없어 상자가 공짜 돈이 된다 — 제단만 남기고 일반 상자·락픽 방은 두지 않는다 */
+  if(MP.alt)conts=conts.filter(function(c){return c.alt});else placePickRoom();
   if(R.map.snow){buildLakeLoot();buildDrums();buildAvalLoot()}
 }
 /* ===== v135 공단 기믹: 컨베이어 벨트 · 증기 배관 분출 · 크레인 화물 투하 ===== */
