@@ -318,10 +318,12 @@ function altCheck(c){
   sfxTick(660,.15,.1,'triangle');sfxTick(990,.18,.1,'triangle');
   altFinalCheck();
 }
-/* v392: 제단 4곳을 모두 깨면 맵 중앙에 최종 보상 — 7등급 1개 + 6등급 1개 + 유물 재료 */
+/* v392: 제단 4곳을 모두 깨면 맵 중앙에 최종 보상 — 7등급 30% · 6등급 50% (각각 판정) + 유물 재료 */
 function altFinalCheck(){
   if(R.altFinal||!R.alt.every(function(c){return c.cleared}))return;
-  var items=[{k:'val',name:pick(VALS[7]),r:7,v:Math.round(VAL_PRICE[7]*rnd(.85,1.2)),n:1},genItem(6,true),matItem('relic',ri(6,8))];
+  var items=[matItem('relic',ri(6,8))];
+  if(Math.random()<.3)items.push({k:'val',name:pick(VALS[7]),r:7,v:Math.round(VAL_PRICE[7]*rnd(.85,1.2)),n:1});
+  if(Math.random()<.5)items.push(genItem(6,true));
   var box={x:W/2,y:H/2,w:48,h:32,tier:3,name:'황무지 최종 보상',items:items,opened:false,ph:0};
   conts.push(box);R.altFinal=box;
   if(window.MPG)MPG.boxLate('late:alt:final',box);
