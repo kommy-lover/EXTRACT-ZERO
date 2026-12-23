@@ -543,6 +543,8 @@ function mpWorld(o){
     riotNews(rb,o.l.length,freed);buildMiniStatic();return}
   if(o.k==='vlt'){if(B&&B.vault&&B.vault.vlt){useVault(B.vault,true);buildMiniStatic()}return}
   if(o.k==='wave'){if(B&&o.n>B.wave){B.wave=o.n;B.wt=18;toast('경찰 증원 '+B.wave+'/'+B.maxW+' · 외곽에서 정예 스캐브 접근','#e0533f')}return}
+  if(o.k==='fv'){var fvv=R.ref&&R.ref.valve;if(fvv)useFireValve(fvv,true);return}
+  if(o.k==='oil'){var ol=R.ref&&R.ref.oils[o.i|0];if(ol)igniteOil(ol,true);return}
   if(o.k==='tank'){releaseTanks(o.i);return}
   if(o.k==='brk'){var bkc=R.port&&R.port.brk[o.i|0];if(bkc)useBreaker(bkc,true);return}
   if(o.k==='drm'){var drd=R.drm&&R.drm[o.i|0];if(drd)drumPop(drd,false);return}
@@ -840,6 +842,7 @@ function genMap(){
     }
   }
   if(MP.bank)placeBank(t);
+  if(MP.fire)buildRefPre(t);
   if(MP.fac)buildFacLayout(t);
   while(!MP.indoor&&!MP.fac&&blds.length<MP.bn&&tries++<8000){
     var bw=ri(MP.bw[0],MP.bw[1]),bh=ri(MP.bh[0],MP.bh[1]),bx=ri(190,W-190-bw),by=ri(190,H-190-bh),rc={x:bx,y:by,w:bw,h:bh};
@@ -928,6 +931,7 @@ function genMap(){
   }
   if(MP.fac)buildFactory(AR);
   if(MP.mines)buildMines();
+  if(MP.fire)buildRef();
   if(MP.rad)buildRad();if(MP.port)buildPortLights();if(MP.turret)buildTurrets();
   /* patrol waypoints */
   if(MP.indoor)indoorWps.forEach(function(p){if(p.x>150&&p.x<W-150&&p.y>150&&p.y<H-150&&pointFree(p.x,p.y,18)&&!inGas(p.x,p.y,50)&&!inRad(p.x,p.y,60))wps.push({x:p.x,y:p.y})});
@@ -936,6 +940,7 @@ function genMap(){
   if(MP.fac)wps=wps.filter(function(w){return !inVent(w.x,w.y,30)&&!R.fac.cranes.some(function(c){return dist(w.x,w.y,c.pad.x,c.pad.y)<c.pad.r+20})});
   if(MP.indoor||MP.terrain)finishIndoor();
   if(MP.lab)finishLab();
+  if(MP.fire)wps=wps.filter(function(w){return !inJet(w.x,w.y,30)&&!R.ref.oils.some(function(o){return dist(w.x,w.y,o.x,o.y)<o.r+20})});
   /* v379: 황무지는 스캐브가 없어 일반 상자가 공짜 돈이 된다 — 제단과 락픽 방만 남긴다 */
   if(MP.alt)conts=conts.filter(function(c){return c.alt});
   placePickRoom();

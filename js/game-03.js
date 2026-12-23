@@ -409,7 +409,7 @@ function drawSubject(s,now){
   if(s.flash>0){ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.arc(0,0,15,0,TAU);ctx.fill()}
   ctx.restore();
 }
-function useGen(c){if(c.slot){c.safe?useSafe(c):useSlot(c);return}if(c.hg){useHospGen(c);return}if(c.rv){useValve(c);return}if(c.alt){useAlt(c);return}if(c.crn){useCrane(c);return}if(c.vlt){useVault(c);return}if(c.ctl){useCtl(c);return}if(c.brk){useBreaker(c);return}if(c.trt){useTurretCtl(c);return}
+function useGen(c){if(c.fv){useFireValve(c);return}if(c.slot){c.safe?useSafe(c):useSlot(c);return}if(c.hg){useHospGen(c);return}if(c.rv){useValve(c);return}if(c.alt){useAlt(c);return}if(c.crn){useCrane(c);return}if(c.vlt){useVault(c);return}if(c.ctl){useCtl(c);return}if(c.brk){useBreaker(c);return}if(c.trt){useTurretCtl(c);return}
   if(c.on){toast(c.name+' 가동 중','#e8a33a');return}
   var L=R.lab;c.on=true;c.nt=0;c.noiseT=60;L.n++;
   c.lights.forEach(function(ix){L.cells[ix].on=true});
@@ -423,7 +423,7 @@ function useGen(c){if(c.slot){c.safe?useSafe(c):useSlot(c);return}if(c.hg){useHo
     alertScavs(c.x,c.y,2600);
   }
 }
-function drawGen(c,now){if(c.slot){drawSlot(c,now);return}if(c.hg){drawHospGen(c,now);return}if(c.rxc){drawReactor(c,now);return}if(c.rv){drawValve(c,now);return}if(c.alt){drawAlt(c,now);return}if(c.sw){drawSwitch(c,now);return}if(c.crn){drawCrane(c,now);return}if(c.vlt){drawVaultObj(c,now);return}if(c.ctl){drawCtl(c,now);return}if(c.brk){drawBrk(c,now);return}if(c.trt){drawTurretCtl(c,now);return}
+function drawGen(c,now){if(c.fv){drawFireValve(c,now);return}if(c.slot){drawSlot(c,now);return}if(c.hg){drawHospGen(c,now);return}if(c.rxc){drawReactor(c,now);return}if(c.rv){drawValve(c,now);return}if(c.alt){drawAlt(c,now);return}if(c.sw){drawSwitch(c,now);return}if(c.crn){drawCrane(c,now);return}if(c.vlt){drawVaultObj(c,now);return}if(c.ctl){drawCtl(c,now);return}if(c.brk){drawBrk(c,now);return}if(c.trt){drawTurretCtl(c,now);return}
   var on=c.on,pl=.5+.5*Math.sin(now*(on?9:2)+c.x);
   ctx.fillStyle='#3a3f3a';ctx.fillRect(c.x-19,c.y-14,38,28);
   ctx.strokeStyle=on?'rgba(121,182,101,'+(.6+.4*pl)+')':'rgba(224,83,63,'+(.4+.5*pl)+')';ctx.lineWidth=2;ctx.strokeRect(c.x-19,c.y-14,38,28);
@@ -1451,6 +1451,7 @@ function addContainer(x,y,tier){
   for(var i=0;i<n;i++)items.push(genItem(rollRarity(tier),true));
   if(tier>=2&&Math.random()<(tier===3?.6:.3)){var rx=rollRarity(3);if(rx>=4)items.push({k:'val',name:pick(VALS[rx]),r:rx,v:Math.round(VAL_PRICE[rx]*rnd(.85,1.2)),n:1})}
   if(R&&R.map){
+    if(R.map.fire&&Math.random()<(tier>=2?.45:.3))items.push({k:'med',id:'burnk',n:ri(1,2)});
     if(R.map.id==='c'&&Math.random()<(inGas(x,y,0)?.85:tier===3?.55:tier===2?.45:.4))items.push(matItem('cata',inGas(x,y,0)?ri(2,4):ri(1,2)));
     if(R.map.id==='r'&&Math.random()<(tier>=2?.6:.5))items.push(matItem('ura',tier>=2?ri(2,3):ri(1,2)));
     if(R.map.snow&&Math.random()<(tier===3?.6:tier===2?.45:.4))items.push(matItem('frost',tier===3?ri(2,4):ri(1,2)));

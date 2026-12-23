@@ -829,7 +829,7 @@ function hurtPlayer(dmg,cls,fromAng,melee,hx,hy,fx,zf){
   sfxTick(150,.12,.12,'sawtooth');
   var g=zone==='head'?P.eq.helmet:P.eq.armor;
   if(g&&g.dur<=0&&!g.warned){g.warned=true;toast((zone==='head'?'헬멧':'방탄복')+' 파손','#e0533f')}
-  if(fx==='inc'&&P.hp>0){if(!(P.burn>0))toast('화상! 치료로 진화','#e8a33a');P.burn=3.5;P.burnT=0}
+  if(fx==='inc'&&P.hp>0){P.burnSrc=null;if(!(P.burn>0))toast('화상! 치료로 진화','#e8a33a');P.burn=3.5;P.burnT=0}
   if(R.tut&&!R.range&&P.hp<20){P.hp=20}
   if(P.hp<=0){P.hp=0;endRaid('dead')}
 }
