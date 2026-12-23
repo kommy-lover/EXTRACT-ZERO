@@ -1477,8 +1477,7 @@ var SLOT_HOLD=.5,SLOT_CD=.8,SLOT_MIN=5000,SAFE_HOLD=3;
 function casinoFill(rooms,yN,yS,t){
   var C=R.casino={zones:[],mach:[],hot:false,spins:0,safeN:0,heat:0,net:0,best:0,hist:[]},i,a,x,y;
   /* 가운데 로비(3열째)를 뺀 바깥 방 8곳 중 4곳이 출입제한구역 */
-  var sp0=spawns[R.spIdx]; /* v377: 내가 출발하는 방은 제한구역으로 뽑지 않는다 */
-  var outer=[];rooms.forEach(function(rm,j){if((j>>1)!==2&&!(sp0.x>=rm.x&&sp0.x<=rm.x+rm.w&&sp0.y>=rm.y&&sp0.y<=rm.y+rm.h))outer.push(rm)});
+  var outer=[];rooms.forEach(function(rm,j){if((j>>1)!==2)outer.push(rm)});
   outer.xzShuf().slice(0,4).forEach(function(rm,k){
     C.zones.push({x:rm.x,y:rm.y,w:rm.w,h:rm.h,name:['VIP 금고실','직원 전용','카운팅룸','보안실'][k]});
     floors.push({x:rm.x,y:rm.y,w:rm.w,h:rm.h,col:'#4a2427'});
