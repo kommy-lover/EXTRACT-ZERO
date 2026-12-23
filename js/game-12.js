@@ -1,6 +1,6 @@
 'use strict';
 /* v385 불타는 정유소: 배관 화염 분사(주기) · 기름 웅덩이(총·폭발로 점화) · 중앙 통제실 금고(차단 밸브로 분사 정지) */
-var JET_P=9,JET_WARN=1.5,JET_BURST=2.5,JET_R=72,JET_DMG=6,OIL_T=15,OIL_SPREAD=.8,FV_HOLD=4,FV_OFF=40,FV_CD=100;
+var JET_P=9,JET_WARN=1.5,JET_BURST=2.5,JET_R=90,JET_DMG=6,OIL_T=15,OIL_SPREAD=.8,FV_HOLD=4,FV_OFF=40,FV_CD=100;
 /* 건물·엄폐물보다 먼저: 중앙 통제실과 굴뚝 */
 function buildRefPre(t){
   var bw=520,bh=400;
@@ -26,8 +26,8 @@ function buildRef(){
   b.doors.forEach(function(d){F.jets.push({x:d.ox,y:d.oy,r:JET_R+10,ph:rnd(0,JET_P),st:0,tk:0})});
   var doors=[];blds.forEach(function(q){if(q!==b)q.doors.forEach(function(d){doors.push(d)})});
   doors=doors.xzShuf();
-  for(i=0;i<doors.length&&F.jets.length<14;i++)addJet(doors[i].ox,doors[i].oy);
-  for(tr=0;tr<900&&F.jets.length<22;tr++){var x=rnd(200,W-200),y=rnd(200,H-200);if(pointFree(x,y,30))addJet(x,y)}
+  for(i=0;i<doors.length&&F.jets.length<20;i++)addJet(doors[i].ox,doors[i].oy);
+  for(tr=0;tr<1500&&F.jets.length<32;tr++){var x=rnd(200,W-200),y=rnd(200,H-200);if(pointFree(x,y,30))addJet(x,y)}
   for(tr=0;tr<1500&&F.oils.length<22;tr++){
     var ox=rnd(180,W-180),oy=rnd(180,H-180),r=Math.round(rnd(55,85));
     if(nearReserved({x:ox-r,y:oy-r,w:r*2,h:r*2},30)||!pointFree(ox,oy,24))continue;
