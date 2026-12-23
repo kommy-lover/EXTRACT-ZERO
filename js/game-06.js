@@ -35,10 +35,10 @@ function renderInv(){
     else h+='<div class="eq empty"><div class="l">'+labels[i]+'</div><div class="n">비어 있음</div><div class="s">&nbsp;</div></div>';
   }
   h+='<div class="eq'+(P.cur===3?' cur':'')+'" data-ws="3" style="--rc:'+RC[1]+'"><div class="l">근접 · 4</div><div class="n">'+meleeStats().name+'</div><div class="s">'+(P.mel?'지참 · 죽으면 분실':'기본 지급')+'</div></div></div>';
-  var gcs=Object.keys(P.ga||{}).filter(function(c){return P.w.some(function(w){return usesCal(w,c)})});
+  var gcs=Object.keys(P.ga||{}).filter(function(c){return P.w.some(function(w){return usesCal(w,c)})||(P.ga[c].n>0&&!!arrowSwapBow(c))});
   if(gcs.length){
     h+='<div class="sub">총 탄약 · 자동 장전 (가방 탄약 우선 소모) · 클릭: 등급 교체</div><div class="eqgrid">';
-    gcs.forEach(function(c){var g=P.ga[c];h+='<div class="eq gold" data-gc="'+c+'" style="--rc:'+RC[g.c]+';cursor:pointer" title="좌클릭: 가방의 다른 등급 탄으로 교체 · 우클릭: 가방으로 되돌리기"><div class="l">'+CAL[c].name+'</div><div class="n">'+ROMAN[g.c]+'급</div><div class="s">'+g.n+'발'+(g.n<=0?' · 소진':'')+'</div></div>'});
+    gcs.forEach(function(c){var g=P.ga[c];h+='<div class="eq gold" data-gc="'+c+'" style="--rc:'+RC[g.c]+';cursor:pointer" title="'+(arrowSwapBow(c)?'좌클릭: 활에 이 화살로 바꿔 끼기':'좌클릭: 가방의 다른 등급 탄으로 교체')+' · 우클릭: 가방으로 되돌리기"><div class="l">'+CAL[c].name+'</div><div class="n">'+ROMAN[g.c]+'급</div><div class="s">'+g.n+'발'+(g.n<=0?' · 소진':'')+(arrowSwapBow(c)?' · 눌러서 교체':'')+'</div></div>'});
     h+='</div>';
   }
   if(P.pouch){
@@ -145,6 +145,11 @@ function equipWeapon(idx){
   if(old)placeOrDrop({k:'weapon',w:old,r:WEAP[old.id].rar,n:1});
   P.rel=null;P.cur=slot;toast(d.name+' 장착');
 }
+/* v415: 지금 낀 것과 다른 종류의 화살이면 바꿔 낄 활을 돌려준다 (손에 든 활 우선) */
+function arrowSwapBow(cal){
+  if(!CAL[cal].arrow||P.w.some(function(w){return usesCal(w,cal)}))return null;
+  return [curW()].concat(P.w).filter(function(w){return w&&WEAP[w.id].bow})[0]||null;
+}
 function canGunSlot(cal){return !!P.ga&&P.w.some(function(w){return usesCal(w,cal)})}
 function setGunAmmo(cal,grade){
   var src=P.inv.filter(function(x){return x.k==='ammo'&&x.cal===cal&&x.c===grade});
@@ -187,7 +192,7 @@ function invClick(idx,right,shift){
   else if(it.k==='ammo'&&shift&&canGunSlot(it.cal)){setGunAmmo(it.cal,it.c)}
   else if(it.k==='ammo'){
     var bw=CAL[it.cal].arrow&&[curW()].concat(P.w).filter(function(w){return w&&WEAP[w.id].bow})[0];
-    if(bw&&WEAP[bw.id].cal!==it.cal){setArrow(bw,it.cal);bw.sel=it.c;renderInv();return}
+    if(bw&&WEAP[bw.id].cal!==it.cal){setArrow(bw,it.cal,false,it.c);renderInv();return}
     var found=false;
     Object.keys(WEAP).forEach(function(id){
       var d=WEAP[id];

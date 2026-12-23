@@ -103,7 +103,7 @@ cv.addEventListener('wheel',function(e){if(state==='raid'&&!paused){e.preventDef
 
 $('inv').addEventListener('click',function(e){if(e.target.closest('[data-x]')){closeLoot();$('inv').hidden=true;return}
   var pmc=e.target.closest('[data-pm]');if(pmc){startHeal(pmc.dataset.pm);renderInv();return}
-  var gc=e.target.closest('[data-gc]');if(gc){cycleGunAmmo(gc.dataset.gc);renderInv();return}
+  var gc=e.target.closest('[data-gc]');if(gc){var gk=gc.dataset.gc,sb=arrowSwapBow(gk);if(sb){if(!P.downed&&!P.heal)setArrow(sb,gk,false,P.ga[gk].c)}else cycleGunAmmo(gk);renderInv();return}
   var tsc=e.target.closest('[data-ts]');if(tsc){P.tSel=tsc.dataset.ts;toast('투척: '+THR[P.tSel].name,'#4fd1c5');renderInv();return}
   var msc=e.target.closest('[data-ms]');if(msc){P.mSel=+msc.dataset.ms;toast('설치 지뢰: '+mineLabel(P.mSel),'#4fd1c5');renderInv();return}
   var cell=e.target.closest('[data-i]');if(cell){invClick(+cell.dataset.i,false,e.shiftKey);return}

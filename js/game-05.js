@@ -536,11 +536,12 @@ function removeAmmo(cal,c,n){
 }
 /* v414 화살 종류 바꾸기: 걸린 화살은 가방으로 돌려놓고 총 id 를 그 종류의 변형으로 바꾼다 */
 function arrowStock(c){var n=0;for(var g=1;g<=6;g++)n+=ammoCount(c,g);return n}
-function setArrow(w,cal,quiet){
+function setArrow(w,cal,quiet,grade){
   var d=WEAP[w.id];if(!d.bow||d.cal===cal)return false;
   if(w.mag.n>0){var back={k:'ammo',cal:d.cal,c:w.mag.cls,n:w.mag.n};w.mag.n=0;if(!addToInv(back))dropItem(back)}
   w.id=cal==='carrow'?d.base:d.base+'~'+cal;
-  for(var g=6;g>=1;g--)if(ammoCount(cal,g)>0){w.sel=g;w.mag.cls=g;break}
+  if(grade&&ammoCount(cal,grade)>0){w.sel=grade;w.mag.cls=grade}
+  else for(var g=6;g>=1;g--)if(ammoCount(cal,g)>0){w.sel=g;w.mag.cls=g;break}
   if(quiet)return true;
   P.rel=null;toast(CAL[cal].name+' '+ROMAN[w.sel]+'급으로 교체','#e8c46a');sfxTick(520,.04,.06);
   if(curW()===w&&arrowStock(cal)>0)startReload();
