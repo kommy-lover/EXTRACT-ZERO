@@ -397,7 +397,7 @@ function bankRaid(){
 function endRaid(kind){if(R&&R.range&&state==='raid'){if(kind==='quit'||kind==='extract')rangeFinish();else rangeDown();return}
   if(R&&R.tut&&state==='raid'){tutFinish(kind);return}
   if(kind!=='extract'&&kind!=='quit'&&kind!=='mia'&&admOn('god')){P.hp=P.maxhp;return}
-  if(state==='raid'&&(kind==='dead'||kind==='gas'||kind==='mine'||kind==='rad'||kind==='steam'||kind==='crane'||kind==='reactor'||kind==='drum'||kind==='fire')&&tryAllyRescue(kind))return;
+  if(state==='raid'&&(kind==='dead'||kind==='gas'||kind==='mine'||kind==='rad'||kind==='steam'||kind==='crane'||kind==='reactor'||kind==='drum'||kind==='fire'||kind==='cargo')&&tryAllyRescue(kind))return;
   if(state!=='raid')return;
   if(R.mpAll&&window.MPG)MPG.ended(kind);
   state='result';closeLoot();$('inv').hidden=true;$('hud').hidden=true;
@@ -419,7 +419,7 @@ function endRaid(kind){if(R&&R.range&&state==='raid'){if(kind==='quit'||kind==='
       '<div class="btns"><button class="btn primary" id="again" type="button">보관함으로</button></div>';
   }else{
     SAVE.dead++;
-    var why=kind==='mia'?'제한 시간 안에 탈출하지 못해 실종(MIA) 처리되었습니다.':kind==='quit'?'작전을 포기했습니다.':kind==='gas'?'독가스에 중독되어 쓰러졌습니다.':kind==='mine'?'지뢰가 터져 쓰러졌습니다.':kind==='rad'?'방사선에 피폭되어 쓰러졌습니다.':kind==='steam'?'증기 분출에 휘말려 쓰러졌습니다.':kind==='cold'?'체온이 바닥나 얼어붙었습니다.':kind==='aval'?'눈사태에 휩쓸렸습니다.':kind==='fire'?'불길에 휩싸여 쓰러졌습니다.':kind==='drum'?'폭발 드럼통에 휘말려 쓰러졌습니다.':kind==='reactor'?'반응로 폭발에 휘말려 쓰러졌습니다.':kind==='crane'?'떨어지는 크레인 화물에 깔렸습니다.':R.mpKillBy?R.mpKillBy+'에게 쓰러졌습니다.':'스캐브에게 쓰러졌습니다.';
+    var why=kind==='mia'?'제한 시간 안에 탈출하지 못해 실종(MIA) 처리되었습니다.':kind==='quit'?'작전을 포기했습니다.':kind==='gas'?'독가스에 중독되어 쓰러졌습니다.':kind==='mine'?'지뢰가 터져 쓰러졌습니다.':kind==='rad'?'방사선에 피폭되어 쓰러졌습니다.':kind==='steam'?'증기 분출에 휘말려 쓰러졌습니다.':kind==='cold'?'체온이 바닥나 얼어붙었습니다.':kind==='aval'?'눈사태에 휩쓸렸습니다.':kind==='fire'?'불길에 휩싸여 쓰러졌습니다.':kind==='cargo'?'굴러온 컨테이너에 깔렸습니다.':kind==='drum'?'폭발 드럼통에 휘말려 쓰러졌습니다.':kind==='reactor'?'반응로 폭발에 휘말려 쓰러졌습니다.':kind==='crane'?'떨어지는 크레인 화물에 깔렸습니다.':R.mpKillBy?R.mpKillBy+'에게 쓰러졌습니다.':'스캐브에게 쓰러졌습니다.';
     h='<h2 class="bad">'+(kind==='mia'?'실종':kind==='quit'?'작전 포기':'사망')+'</h2><p class="why">'+why+' 가지고 있던 모든 무장과 아이템을 잃었습니다.</p>'+
       '<div class="sum"><span>맵</span><b>'+R.map.name+'</b><span>작전 모드</span><b style="color:'+m.col+'">'+m.name+'</b><span>생존 시간</span><b>'+tm+'</b><span>스캐브 처치</span><b>'+P.kills+'</b><span>잃은 장비 총가치</span><b style="color:#e0533f">−₩'+fmt(val)+'</b></div>'+
       '<div class="btns"><button class="btn primary" id="again" type="button">보관함으로</button></div>';
@@ -926,6 +926,7 @@ function render(){
   for(i=0;i<gasZ.length;i++){var gz=gasZ[i];if(gz.rect){drawGasRoom(gz,now,vx,vy,vw,vh);continue}if(gz.x+gz.r<vx||gz.x-gz.r>vx+vw||gz.y+gz.r<vy||gz.y-gz.r>vy+vh)continue;
     drawGasCloud(gz,now);}
   if(R.ref)drawRef(now,vx,vy,vw,vh);
+  if(R.ship)drawShip(now,vx,vy,vw,vh);
   if(R.fac)drawFactory(now,vx,vy,vw,vh);
   if(R.mines.length||blasts.length||(R.mtr&&R.mtr.length))drawMines(now,vx,vy,vw,vh);
   if((R.barr&&R.barr.length)||R.gb)drawBarr(now);
@@ -953,6 +954,7 @@ function render(){
     if(r.kind==='silo2')continue;
     if(r.kind==='silo'){var sr=r.sr,scx=r.cx,scy=r.cy;ctx.fillStyle='#4a5048';ctx.beginPath();ctx.arc(scx,scy,sr,0,TAU);ctx.fill();ctx.strokeStyle='#2a2e28';ctx.lineWidth=4;ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.08)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(scx,scy,sr*.62,0,TAU);ctx.stroke();ctx.fillStyle='#3a3f38';ctx.beginPath();ctx.arc(scx,scy,sr*.22,0,TAU);ctx.fill();continue}
     if(r.kind==='drum'){drawDrum(r,now);continue}
+    if(r.kind==='cargo'){drawCargo(r,now);continue}
     if(r.kind==='tank'){drawTank(r,now);continue}
     if(r.kind==='stack'){var kr=r.w/2;ctx.fillStyle='#2b2723';ctx.beginPath();ctx.arc(r.x+kr,r.y+kr,kr,0,TAU);ctx.fill();ctx.strokeStyle='#6a4a34';ctx.lineWidth=5;ctx.stroke();ctx.fillStyle='#0c0b0a';ctx.beginPath();ctx.arc(r.x+kr,r.y+kr,kr*.55,0,TAU);ctx.fill();
       for(var sk=0;sk<3;sk++){var so=(now*.35+sk/3)%1;ctx.fillStyle='rgba(120,115,108,'+(.28*(1-so))+')';ctx.beginPath();ctx.arc(r.x+kr+so*60,r.y+kr-so*40,kr*(.5+so*1.2),0,TAU);ctx.fill()}continue}

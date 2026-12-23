@@ -309,7 +309,7 @@ var MATS={sensor:{name:'정찰 센서 모듈',src:'지뢰밭 폐기지',val:2500
   /* 일반 맵 6곳 전용 재료 (외곽 부지~황무지) */
   chip:{name:'금장 칩',src:'카지노 호텔',val:3000,rar:3},
   powder:{name:'신호 화약',src:'외곽 부지',val:2000,rar:2},stamp:{name:'검문 인장',src:'국경 검문소',val:2500,rar:3},rebar:{name:'철근 다발',src:'폐허 도심',val:2500,rar:3},steel:{name:'정제 강철',src:'공단',val:3000,rar:3},herb:{name:'사막 약초',src:'사막 기지',val:2500,rar:3},relic:{name:'황무지 유물 파편',src:'황무지',val:4000,rar:4},blade:{name:'단련 칼날',src:'백병전 구역',val:2500,rar:3},relay:{name:'구조대 보급품',src:'구조 작전지',val:3500,rar:3},serum:{name:'의료 약품 앰풀',src:'병원',val:3000,rar:3},dcore:{name:'의료 드론 모듈',src:'병원',val:4500,rar:4}},MAT_STACK=20;
-var STD_MAT={m:'sensor',o:'powder',d:'stamp',u:'rebar',i:'steel',s:'herb',e:'relic',k:'blade',a:'relay',z:'chip'};
+var STD_MAT={m:'sensor',o:'powder',d:'stamp',u:'rebar',i:'steel',s:'herb',e:'relic',k:'blade',a:'relay',z:'chip',y:'steel'};
 function matItem(id,n){return {k:'mat',id:id,n:n,r:MATS[id].rar,v:MATS[id].val}}
 /* 제작 레시피: 맵 고유 재료 n개 → 범용 소모품 1개 */
 var CRAFTS=[{id:'antiGel',mat:'sample',n:2},{id:'fastInj',mat:'sample',n:3},{id:'regen',mat:'sample',n:6},{id:'sprintA',mat:'gold',n:3},{id:'sprintB',mat:'gold',n:6},{id:'visA',mat:'key',n:3},{id:'visB',mat:'key',n:6},{id:'herbK',mat:'herb',n:2},{id:'armU',mat:'rebar',n:3},{id:'guardP',mat:'stamp',n:3},{id:'helI',mat:'steel',n:4},{id:'bodyW',mat:'relic',n:5},{id:'serumP',mat:'serum',n:3},{id:'nanoK',mat:'serum',n:6},{id:'fieldK',mat:'relay',n:2},{id:'scoutV',mat:'relay',n:3},{id:'rescueI',mat:'relay',n:6},{id:'bladeP',mat:'blade',n:4},{id:'powM',mat:'powder',n:2},{id:'catM',mat:'cata',n:2},{id:'frostM',mat:'frost',n:2},{id:'sealM',mat:'seal',n:3},{id:'vest',mat:'chip',n:4}];
@@ -482,6 +482,9 @@ var MAPS={
   f:{id:'f',name:'불타는 정유소',col:'#ff7a2a',W:3600,H:2800,time:1380,sm:1.1,bn:18,bw:[220,380],bh:[190,300],gap:130,cv:80,ck:[['crate',35],['barrier',40],['car',25]],out:24,fire:1,
     g:'#2b211c',pc:['#241b17','#31251f','#201815','#372a22','#291f1a'],tf:'#453328',mg:'#1d1613',fc:['#40342d','#39302b','#463931'],
     desc:'배관 화염 분사 · 불붙는 기름 웅덩이(검은 연기) · 폭발하는 압력 탱크 · 중앙 통제실 금고(차단 밸브) · 화상 주의 · 23분'},
+  y:{id:'y',name:'폭풍 화물선',col:'#6f9fd8',W:4400,H:2400,time:1380,sm:1.1,bn:10,bw:[220,360],bh:[180,280],gap:150,cv:60,ck:[['crate',60],['barrier',40],['car',0]],out:24,ship:1,
+    g:'#2a3036',pc:['#262c32','#2f363d','#22272d','#343b42','#2a3137'],tf:'#3b444c',mg:'#161b20',fc:['#3b4248','#353c42','#41484f'],
+    desc:'배가 주기적으로 기울어 모두 미끄러짐 · 풀린 컨테이너에 깔림 주의(C로 버티기) · 선장실 금고 · 23분'},
   w:{id:'w',name:'설원 기지',col:'#9ad0e8',W:4000,H:3000,time:1380,sm:1.1,bn:18,bw:[240,400],bh:[200,320],gap:150,cv:84,ck:[['crate',35],['barrier',25],['car',40]],out:26,snow:1,
     g:'#8a97a1',pc:['#7f8d98','#94a1ab','#76848f','#9aa6af','#889590'],tf:'#b4c0c8',mg:'#4d5860',fc:['#586168','#525b62','#5e676d'],
     desc:'발자국 · 눈보라 · 체온 · 얼음 호수 · 눈사태 · 23분'},
@@ -826,6 +829,7 @@ function rollRarity(tier){
 }
 /* v62: 락픽 전용 방 전용 물품 — 맵마다 고유 3종(5등급 2 + 6등급 1). 다른 곳에서는 나오지 않는다 */
 var PKR_LOOT={
+  y:[['선장의 항해 일지 원본',5],['밀수 화물 적하 목록',5],['침몰선의 황금 키',6]],
   f:[['정유소 비밀 채굴 계약서',5],['고순도 촉매 표본함',5],['소장의 백금 라이터',6]],
   o:[['외곽 부지 측량 원본도',5],['폐쇄된 초소의 금고 열쇠함',5],['지휘관의 은제 나침반',6]],
   d:[['검문소 위조 여권 뭉치',5],['국경 통과 도장 원판',5],['밀수 두목의 금 인장',6]],

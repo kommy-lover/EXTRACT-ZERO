@@ -1366,6 +1366,7 @@ function updEnv(dt){
   updRad(dt);
   updBank(dt);if(R.hosp)updHosp(dt);
   if(R.ref)updRef(dt);
+  if(R.ship)updShip(dt);
   if(R.fac)updFactory(dt);
   if(R.alt)updAlt(dt);
 }

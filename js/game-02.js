@@ -847,6 +847,7 @@ function genMap(){
   }
   if(MP.bank)placeBank(t);
   if(MP.fire)buildRefPre(t);
+  if(MP.ship)buildShipPre(t);
   if(MP.fac)buildFacLayout(t);
   while(!MP.indoor&&!MP.fac&&blds.length<MP.bn&&tries++<8000){
     var bw=ri(MP.bw[0],MP.bw[1]),bh=ri(MP.bh[0],MP.bh[1]),bx=ri(190,W-190-bw),by=ri(190,H-190-bh),rc={x:bx,y:by,w:bw,h:bh};
@@ -939,6 +940,7 @@ function genMap(){
   if(MP.fac)buildFactory(AR);
   if(MP.mines)buildMines();
   if(MP.fire)buildRef();
+  if(MP.ship)buildShip();
   if(MP.rad)buildRad();if(MP.port)buildPortLights();if(MP.turret)buildTurrets();
   /* patrol waypoints */
   if(MP.indoor)indoorWps.forEach(function(p){if(p.x>150&&p.x<W-150&&p.y>150&&p.y<H-150&&pointFree(p.x,p.y,18)&&!inGas(p.x,p.y,50)&&!inRad(p.x,p.y,60))wps.push({x:p.x,y:p.y})});
