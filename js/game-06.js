@@ -391,7 +391,7 @@ function startRaid0(){
 function bankRaid(){
   var list=[];
   ['helmet','armor','pack','rig'].forEach(function(t){if(P.eq[t])list.push(gearItem(t,P.eq[t]))});
-  for(var i=0;i<3;i++)if(P.w[i])list.push({k:'weapon',w:P.w[i],r:WEAP[P.w[i].id].rar,n:1});
+  for(var i=0;i<3;i++)if(P.w[i]){var ua=unloadBow(P.w[i]);if(ua)list.push(ua);list.push({k:'weapon',w:P.w[i],r:WEAP[P.w[i].id].rar,n:1})} /* v417: 활은 화살을 빼서 반입 */
   if(P.mel)list.push(meleeItem(P.mel.id));
   list=list.concat(P.inv);
   Object.keys(P.ga||{}).forEach(function(c){var g=P.ga[c],left=g.n;while(left>0){var q=Math.min(60,left);list.push({k:'ammo',cal:c,c:g.c,n:q});left-=q}});

@@ -547,6 +547,12 @@ function setArrow(w,cal,quiet,grade){
   if(curW()===w&&arrowStock(cal)>0)startReload();
   return true;
 }
+/* v417: 활에 걸린 화살을 빼고 일반 활로 되돌린다. 빼낸 화살(없으면 null)을 돌려준다 */
+function unloadBow(w){
+  var d=w&&WEAP[w.id];if(!d||!d.bow)return null;
+  var back=w.mag.n>0?{k:'ammo',cal:d.cal,c:w.mag.cls,n:w.mag.n}:null;
+  w.mag.n=0;w.id=d.base;return back;
+}
 function cycleArrow(){
   var w=curW();
   if(!w||!WEAP[w.id].bow){toast('활을 들고 있을 때만 화살을 바꿀 수 있습니다');return}
@@ -640,6 +646,7 @@ function newPlayer(sp){
     var it=stashDel(LD[t]);if(it)p.eq[t]={c:it.c,dur:it.dur,max:it.max,uid:it.uid};
   });
   ['w0','w1','w2'].forEach(function(k,i){var it=stashDel(LD[k]);if(it)p.w[i]=it.w});
+  p.w.forEach(function(w){var a=unloadBow(w);if(a&&!stashAdd(a))SAVE.stash.push(Object.assign(a,{uid:nid()}))}); /* v417: 예전에 화살이 걸린 채 보관된 활 */
   p.mel=null;{var mit=LD.mel?stashDel(LD.mel):null;if(mit&&mit.k==='melee'&&MELEE[mit.id])p.mel={id:mit.id}}
   P=p;
   var pkN=Math.max(0,Math.floor(+LD.pick)||0);
