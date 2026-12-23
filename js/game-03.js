@@ -250,7 +250,8 @@ function labGenOn(i){return !!(R.lab&&R.lab.gens[i]&&R.lab.gens[i].on)}
 var ALT_HOLD=8,ALT_W=600,ALT_T=16,ALT_GATE=150;
 function altLeft(c){var n=0;for(var i=0;i<scavs.length;i++)if(scavs[i].altRef===c&&!scavs[i].dead)n++;return n+(c.spawnT>0?1:0)}
 function buildAltars(){
-  R.alt=[];
+  R.alt=[];R.altFinal=null;
+  reserved.push({x:W/2,y:H/2,r:130}); /* v392: 최종 보상 자리 비워 두기 */
   var w=ALT_W,t=ALT_T,g=ALT_GATE;
   /* 고정 4곳: 지도 4사분면, 입구는 맵 중앙을 향함 */
   var pts=[[.27,.29,3],[.73,.29,2],[.27,.71,3],[.73,.71,2]];
@@ -315,6 +316,18 @@ function altCheck(c){
   if(window.MPG)MPG.boxLate('late:alt:'+R.alt.indexOf(c),conts[conts.length-1]);
   toast('수호자 전멸 · 석실 입구가 열렸습니다 · 제단 옆에 유물 상자가 나타났습니다','#e8a33a');
   sfxTick(660,.15,.1,'triangle');sfxTick(990,.18,.1,'triangle');
+  altFinalCheck();
+}
+/* v392: 제단 4곳을 모두 깨면 맵 중앙에 최종 보상 — 7등급 1개 + 6등급 1개 + 유물 재료 */
+function altFinalCheck(){
+  if(R.altFinal||!R.alt.every(function(c){return c.cleared}))return;
+  var items=[{k:'val',name:pick(VALS[7]),r:7,v:Math.round(VAL_PRICE[7]*rnd(.85,1.2)),n:1},genItem(6,true),matItem('relic',ri(6,8))];
+  var box={x:W/2,y:H/2,w:48,h:32,tier:3,name:'황무지 최종 보상',items:items,opened:false,ph:0};
+  conts.push(box);R.altFinal=box;
+  if(window.MPG)MPG.boxLate('late:alt:final',box);
+  spark(box.x,box.y,'#ffd76a',40);shake=Math.min(shake+8,12);
+  toast('제단 4곳 모두 정복! 맵 중앙에 최종 보상이 나타났습니다','#ffd76a');
+  sfxTick(523,.2,.12,'triangle');sfxTick(784,.3,.12,'triangle');sfxTick(1046,.45,.12,'triangle');
 }
 function drawAlt(c,now){
   var x=c.x,y=c.y,on=c.on&&!c.cleared,dead=c.cleared,pl=.5+.5*Math.sin(now*(on?7:2.2)+c.x);
