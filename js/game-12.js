@@ -1,12 +1,14 @@
 'use strict';
 /* v385 불타는 정유소: 배관 화염 분사(주기) · 기름 웅덩이(총·폭발로 점화) · 중앙 통제실 금고(차단 밸브로 분사 정지) */
 var JET_P=9,JET_WARN=1.5,JET_BURST=2.5,JET_R=90,JET_DMG=6,OIL_T=15,OIL_SPREAD=.8,FV_HOLD=4,FV_OFF=40,FV_CD=100;
+/* v396 압력 저장탱크: 총·폭발·불길에 달궈지면 TANK_FUSE 초 뒤 폭발하며 불붙은 기름을 쏟는다 */
+var TANK_HP=160,TANK_FUSE=4,TANK_R=230,TANK_DMG=220,TANK_SELF=55,TANK_HEAT=8,OIL_SMOKE_R=1.1;
 /* 건물·엄폐물보다 먼저: 중앙 통제실과 굴뚝 */
 function buildRefPre(t){
   var bw=520,bh=400;
   makeBuilding(Math.round(W/2-bw/2),Math.round(H/2-bh/2),bw,bh,t);
   var b=blds[blds.length-1];b.ref=true;b.col='#3d2c24';
-  R.ref={bld:b,jets:[],oils:[],valve:null,offT:0,t:0};
+  R.ref={bld:b,jets:[],oils:[],tanks:[],valve:null,offT:0,t:0};
   var n=0,tr=0;
   while(n<10&&tr++<600){
     var s={x:ri(300,W-380),y:ri(300,H-380),w:80,h:80,kind:'stack'};
@@ -54,6 +56,17 @@ function buildRef(){
   })});
   gaps.xzShuf().slice(0,10).forEach(function(g){addOil(g.x,g.y,ri(55,70))});
   doors.xzShuf().forEach(atDoor);
+  /* v396 압력 저장탱크 8개 (멀티 확장 맵은 넓이만큼) */
+  var tn=Math.round(8*(R.map.mk||1));
+  for(tr=0;tr<2500&&F.tanks.length<tn;tr++){
+    var tx=Math.round(rnd(220,W-220)),ty=Math.round(rnd(220,H-220)),rc={x:tx-34,y:ty-34,w:68,h:68,kind:'tank'};
+    if(nearReserved(rc,90)||!pointFree(tx,ty,64))continue;
+    if(blds.some(function(q){return rectsOverlap(rc,q,40)||q.doors.some(function(d){return dist(d.ox,d.oy,tx,ty)<150})}))continue;
+    if(conts.some(function(c){return dist(c.x,c.y,tx,ty)<80})||F.jets.some(function(j){return dist(j.x,j.y,tx,ty)<j.r+50}))continue;
+    if(F.tanks.some(function(q){return dist(q.x,q.y,tx,ty)<(tr<1800?550:320)}))continue;
+    rc.ti=F.tanks.length;solids.push(rc);
+    F.tanks.push({x:tx,y:ty,rect:rc,hp:TANK_HP,fuse:0,hitT:0,tk:0,nt:0,dead:false});
+  }
   /* 통제실: 금고 1개(고급 드랍) + 보관함 2개(일반 2등급), 촉매 카트리지는 25% */
   var n=0;
   for(tr=0;tr<300&&n<3;tr++){
@@ -89,12 +102,49 @@ function igniteOil(o,remote){
   if(o.done||o.burn>0)return;
   if(!remote)mpEv({k:'oil',i:R.ref.oils.indexOf(o)});
   o.burn=OIL_T;o.fuse=0;
+  /* v396: 불타는 기름은 검은 연기를 뿜어 시야를 가린다 (연막과 같은 규칙) */
+  thrZ.push({kind:'smoke',id:'tSmoke',oil:true,x:o.x,y:o.y,r:o.r*OIL_SMOKE_R,t:0,dur:OIL_T+3,tick:0,col:THR.tSmoke.col,ph:rnd(0,6)});
   if(dist(o.x,o.y,P.x,P.y)<900)sfxShot(900,.6,.09);
 }
 /* 총알 경로가 기름을 스치면 점화 */
 function refBullet(sx,sy,ux,uy,len){
   var L=R.ref.oils;for(var i=0;i<L.length;i++){var o=L[i];if(o.done||o.burn>0)continue;
     if(rayCircle(sx,sy,ux,uy,o.x,o.y,o.r*.8,len)<len||dist(sx,sy,o.x,o.y)<o.r*.8)igniteOil(o)}
+}
+function armTank(i,fuse,remote){
+  var t=R.ref&&R.ref.tanks[i];if(!t||t.dead||t.fuse>0)return;
+  t.fuse=fuse||TANK_FUSE;t.nt=0;
+  if(!remote){mpEv({k:'ptk',i:i});if(dist(t.x,t.y,P.x,P.y)<700)toast('압력 탱크가 달아올랐습니다 · 곧 폭발합니다!','#ff7a2a')}
+}
+function tankHit(rc,b){
+  var t=R.ref&&R.ref.tanks[rc.ti];if(!t||t.dead||t.fuse>0)return;
+  t.hitT=.15;t.hp-=b.dmg;if(t.hp<=0)armTank(rc.ti);
+}
+function tankBlast(x,y,r){
+  var L=R.ref.tanks;for(var i=0;i<L.length;i++){var t=L[i];if(!t.dead&&!(t.fuse>0)&&dist(x,y,t.x,t.y)<r+34)armTank(i,1)}
+}
+function popTank(i){
+  var F=R.ref,t=F.tanks[i],k,x=t.x,y=t.y;if(t.dead)return;
+  t.dead=true;t.fuse=0;solids=solids.filter(function(q){return q!==t.rect});wallDirty=true;
+  blasts.push({x:x,y:y,t:0,r:TANK_R});spark(x,y,'#ffb347',30);spark(x,y,'#6b6258',14);
+  sfxTick(55,.7,.28,'square');sfxTick(200,.25,.14,'sawtooth');
+  var dp=dist(x,y,P.x,P.y);shake=Math.min(16,shake+clamp(15-dp/50,2,13));
+  for(k=0;k<scavs.length;k++){var s=scavs[k];if(s.dead||s.res||(R.mpAll&&window.MPG&&MPG.zFollow(s)))continue;
+    var ds=dist(x,y,s.x,s.y);if(ds>=TANK_R+s.r||(ds>50&&!los(x,y,s.x,s.y)))continue;
+    var sd=Math.round(TANK_DMG*(1-clamp(ds/TANK_R,0,1)*.6));
+    s.hp-=sd;s.hpShow=2.5;addFloater(s.x,s.y-18,'폭발 -'+sd,'#ffb347');
+    if(s.hp<=0)killScav(s,'env')}
+  barrBlast(x,y,TANK_R,TANK_DMG);
+  for(k=0;k<R.mines.length;k++){var m=R.mines[k];if(!m.dead&&!(m.fuse>=0)&&dist(m.x,m.y,x,y)<TANK_R*.7)m.fuse=.2+Math.random()*.2}
+  alertScavs(x,y,1600);
+  /* 불붙은 기름 세 갈래 (자리는 탱크마다 고정 → 멀티에서도 같다) */
+  for(k=0;k<3;k++){var a=i*1.3+k*TAU/3,ox=x+Math.cos(a)*120,oy=y+Math.sin(a)*120;
+    if(!pointFree(ox,oy,20)||!los(x,y,ox,oy))continue;
+    var o={x:ox,y:oy,r:58,burn:0,done:false,fuse:0,tk:0};F.oils.push(o);igniteOil(o,true)}
+  if(dp<TANK_R&&(dp<50||los(x,y,P.x,P.y))&&state==='raid'&&!R.spec&&!P.downed){
+    var pd=Math.round(TANK_SELF*(1-clamp(dp/TANK_R,0,1)*.6));
+    toast('압력 탱크 폭발에 휘말렸습니다','#e0533f');burnMe(pd);
+  }
 }
 function burnMe(dmg){
   if(!(P.burn>0))toast('화상! 화상 연고나 치료 아이템으로 끄세요','#e8a33a');
@@ -116,6 +166,15 @@ function updRef(dt){
     j.tk-=dt;if(j.tk>0)continue;j.tk=.5;
     burnScavs(j.x,j.y,j.r);
     if(alive&&dist(j.x,j.y,P.x,P.y)<j.r){burnMe(JET_DMG);if(state!=='raid')return;alive=!P.downed}
+  }
+  for(i=0;i<F.tanks.length;i++){var t=F.tanks[i];if(t.dead)continue;
+    if(t.hitT>0)t.hitT-=dt;
+    if(t.fuse>0){t.fuse-=dt;t.nt-=dt;
+      if(t.nt<=0){t.nt=Math.max(.15,t.fuse*.16);if(dist(t.x,t.y,P.x,P.y)<800)sfxTick(900,.07,.08,'square')}
+      if(t.fuse<=0){popTank(i);if(state!=='raid')return;alive=alive&&!P.downed}
+      continue}
+    t.tk-=dt;if(t.tk>0)continue;t.tk=.5;
+    if(F.oils.some(function(q){return q.burn>0&&dist(q.x,q.y,t.x,t.y)<q.r+40})){t.hp-=TANK_HEAT;t.hitT=.15;if(t.hp<=0)armTank(i)}
   }
   for(i=0;i<F.oils.length;i++){var o=F.oils[i];if(o.done)continue;
     if(o.burn<=0){
@@ -150,6 +209,18 @@ function drawRef(now,vx,vy,vw,vh){
     else if(st===2){for(k=0;k<16;k++){var a2=k*.8+now*3,q=((now*2.2+k*.13)%1);ctx.fillStyle='rgba(255,'+Math.round(200-150*q)+',40,'+(.85*(1-q))+')';ctx.beginPath();ctx.arc(j.x+Math.cos(a2)*j.r*q,j.y+Math.sin(a2)*j.r*q,7+14*q,0,TAU);ctx.fill()}}
   }
   ctx.restore();
+}
+function drawTank(r,now){
+  var t=R.ref&&R.ref.tanks[r.ti],cx=r.x+r.w/2,cy=r.y+r.h/2,rr=r.w/2;if(!t)return;
+  ctx.fillStyle='#8d6a52';ctx.beginPath();ctx.arc(cx,cy,rr,0,TAU);ctx.fill();
+  ctx.strokeStyle='#2a1a12';ctx.lineWidth=4;ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.22)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(cx,cy,rr-9,0,TAU);ctx.stroke();
+  ctx.fillStyle='#e8c23a';ctx.font='900 20px "Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.fillText('!',cx,cy+7);
+  if(t.fuse>0){ctx.globalAlpha=.35+.4*Math.abs(Math.sin(now*(14-t.fuse*2)));ctx.fillStyle='#ff4a2a';ctx.beginPath();ctx.arc(cx,cy,rr,0,TAU);ctx.fill();ctx.globalAlpha=1;
+    ctx.strokeStyle='rgba(255,80,40,.75)';ctx.lineWidth=3;ctx.setLineDash([10,8]);ctx.beginPath();ctx.arc(cx,cy,TANK_R,0,TAU);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#fff';ctx.font='900 15px "Noto Sans KR",sans-serif';ctx.fillText(Math.ceil(t.fuse)+'',cx,cy-rr-8)}
+  else{if(t.hitT>0){ctx.globalAlpha=.5;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(cx,cy,rr,0,TAU);ctx.fill();ctx.globalAlpha=1}
+    if(t.hp<TANK_HP){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(cx-26,cy-rr-10,52,6);ctx.fillStyle='#ff9a3c';ctx.fillRect(cx-25,cy-rr-9,50*Math.max(0,t.hp)/TANK_HP,4)}}
 }
 function drawFireValve(c,now){
   var col=c.on?'#6d7a7e':'#ffb347';

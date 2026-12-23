@@ -1346,6 +1346,7 @@ function barrBreak(b){
 }
 function barrBlast(x,y,r,dmg){
   if(R&&R.drm)drumBlast(x,y,r);
+  if(R&&R.ref)tankBlast(x,y,r);
   if(R&&R.casino)slotBlast(x,y,r,dmg);
   if(!R||!R.barr)return;
   for(var i=0;i<R.barr.length;i++){var b=R.barr[i];if(!b.up||b.wreck||b.rem)continue;var rc=b.rect,d=dist(x,y,clamp(x,rc.x,rc.x+rc.w),clamp(y,rc.y,rc.y+rc.h));

@@ -1322,7 +1322,7 @@ function drawThrow(now,vx,vy,vw,vh){
   var i,g;
   for(i=0;i<thrZ.length;i++){var z=thrZ[i];if(z.x+z.r<vx||z.x-z.r>vx+vw||z.y+z.r<vy||z.y-z.r>vy+vh)continue;
     var fade=clamp(Math.min((z.t+.25)/.6,(z.dur-z.t)/1.5),0,1);
-    if(z.kind==='gas')drawGasCloud({x:z.x,y:z.y,r:z.r*(.55+.45*fade),ph:z.ph},now);else drawCloud(z,now,fade);
+    if(z.kind==='gas')drawGasCloud({x:z.x,y:z.y,r:z.r*(.55+.45*fade),ph:z.ph},now);else drawCloud(z,now,z.oil?fade*.6:fade); /* 기름 연기는 옅게 그려 불길이 보이게 */
     if(z.kind==='rad'){var rp=.5+.5*Math.sin(now*4+z.ph);ctx.globalAlpha=.25*fade;ctx.strokeStyle='#5fe0c0';ctx.lineWidth=3;ctx.beginPath();ctx.arc(z.x,z.y,z.r*(.7+.3*rp),0,TAU);ctx.stroke();ctx.globalAlpha=fade;ctx.fillStyle='#e8c23a';ctx.beginPath();ctx.arc(z.x,z.y,12,0,TAU);ctx.fill();ctx.fillStyle='#1b1a10';for(var rk=0;rk<3;rk++){var ra=-Math.PI/2+rk*TAU/3+now*.8;ctx.beginPath();ctx.moveTo(z.x,z.y);ctx.arc(z.x,z.y,9,ra-.52,ra+.52);ctx.closePath();ctx.fill()}ctx.globalAlpha=1}
     if(z.kind==='heal'){ctx.fillStyle='rgba(210,255,225,'+(.6*fade)+')';ctx.font='900 18px sans-serif';ctx.textAlign='center';for(var hq=0;hq<7;hq++){var ha=hq*.9+z.ph,hd=z.r*(.2+.55*((hq*37)%10)/10),hy2=z.y+Math.sin(ha)*hd-((now*18+hq*23)%30);ctx.fillText('+',z.x+Math.cos(ha)*hd,hy2)}}
   }
