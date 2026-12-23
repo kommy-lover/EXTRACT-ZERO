@@ -151,12 +151,42 @@ function burnMe(dmg){
   P.burn=3.5;P.burnSrc='fire';if(!(P.burnT>0))P.burnT=0;
   if(dmg>0){P.hp-=dmg;P.hurt=Math.max(P.hurt,.4);addFloater(P.x,P.y-20,'화염 -'+dmg,'#ff8a3a');if(P.hp<=0){P.hp=0;endRaid('fire')}}
 }
+/* v398: 스캐브는 불을 피해 다닌다. 위험 = 예고·분사 중인 배관 + 타고 있는 기름 */
+function fireZones(x,y,m){
+  var F=R.ref,out=[],i;
+  for(i=0;i<F.jets.length;i++){var j=F.jets[i];if(dist(x,y,j.x,j.y)<j.r+m&&jetState(j)>0)out.push(j)}
+  for(i=0;i<F.oils.length;i++){var o=F.oils[i];if(o.burn>0&&dist(x,y,o.x,o.y)<o.r+m)out.push(o)}
+  return out;
+}
+/* 이동 방향 보정: 다음 걸음이 불 속이면 가장 덜 꺾이는 옆길로. 길이 없으면 null(제자리 대기) */
+function fireAvoid(s,ang,step){
+  var near=fireZones(s.x,s.y,step+60);if(!near.length)return ang;
+  function bad(a){var x=s.x+Math.cos(a)*(step+14),y=s.y+Math.sin(a)*(step+14);
+    return near.some(function(z){var d=dist(x,y,z.x,z.y);return d<z.r+18&&d<dist(s.x,s.y,z.x,z.y)})}
+  if(!bad(ang))return ang;
+  var side=s.fireSide||(s.fireSide=Math.random()<.5?1:-1),k,t;
+  for(k=1;k<=5;k++)for(t=0;t<2;t++){var a=ang+side*(t?-1:1)*k*.4;if(!bad(a)){s.fireSide=t?-side:side;return a}}
+  return null;
+}
+/* 이미 위험 범위 안이면 (서서 쏘는 중이어도) 바깥으로 뛰쳐나온다 */
+function fireFlee(dt){
+  for(var i=0;i<scavs.length;i++){var s=scavs[i];
+    if(s.dead||s.cage||s.dummy||s.noAI||s.stunT>0||(R.mpAll&&window.MPG&&MPG.zFollow(s)))continue;
+    var L=fireZones(s.x,s.y,14);if(!L.length)continue;
+    var vx=0,vy=0;L.forEach(function(z){var d=dist(s.x,s.y,z.x,z.y)||1,w=z.r+14-d;vx+=(s.x-z.x)/d*w;vy+=(s.y-z.y)/d*w});
+    var base=Math.hypot(vx,vy)>1?Math.atan2(vy,vx):s.ang,sp=220*dt*(s.frostT>0?.3:1);
+    /* 벽에 막히면 옆 방향을 차례로 시도 */
+    for(var k=0;k<7;k++){var a=base+(k%2?1:-1)*Math.ceil(k/2)*.8,px=s.x,py=s.y;moveEnt(s,Math.cos(a)*sp,Math.sin(a)*sp);if(dist(px,py,s.x,s.y)>sp*.5)break}
+    s.path=null;
+  }
+}
 function burnScavs(x,y,r){
   for(var i=0;i<scavs.length;i++){var s=scavs[i];if(s.dead||(R.mpAll&&window.MPG&&MPG.zFollow(s))||dist(s.x,s.y,x,y)>=r)continue;
     if(!(s.burn>0)){addFloater(s.x,s.y-34,'화상','#ff8a3a');s.burnT=0}s.burn=BURN_T}
 }
 function updRef(dt){
   var F=R.ref,i,k,alive=state==='raid'&&!R.spec&&!P.downed;
+  fireFlee(dt);
   if(F.offT>0){F.offT-=dt;if(F.offT<=0){F.offT=0;toast('화염 분사가 다시 시작됩니다','#e8a33a')}}
   var v=F.valve;if(v&&v.on){v.cdT-=dt;if(v.cdT<=0){v.on=false;v.cdT=0}}
   for(i=0;i<F.jets.length;i++){var j=F.jets[i],st=jetState(j),d=dist(j.x,j.y,P.x,P.y);
@@ -164,7 +194,7 @@ function updRef(dt){
     if(st===2&&j.st!==2){j.tk=0;if(d<700)sfxShot(700,.9,.09*clamp(1-d/700,0,1))}
     j.st=st;if(st!==2)continue;
     j.tk-=dt;if(j.tk>0)continue;j.tk=.5;
-    /* v397: 분사는 스캐브를 태우지 않는다 (가만히 있어도 전멸했음) */
+    burnScavs(j.x,j.y,j.r);
     if(alive&&dist(j.x,j.y,P.x,P.y)<j.r){burnMe(JET_DMG);if(state!=='raid')return;alive=!P.downed}
   }
   for(i=0;i<F.tanks.length;i++){var t=F.tanks[i];if(t.dead)continue;

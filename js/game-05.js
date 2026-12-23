@@ -1006,6 +1006,7 @@ function scavMove(s,tx,ty,speed,dt){
   var ang=Math.atan2(dy,dx);
   if(s.detourT>0){s.detourT-=dt;ang=s.detour}
   ang=mineAvoid(s,ang,speed*dt);
+  if(R.ref){ang=fireAvoid(s,ang,speed*dt);if(ang===null){s.spd=0;s.stuck=0;return d}}
   var vx=Math.cos(ang)*speed*dt,vy=Math.sin(ang)*speed*dt,px=s.x,py=s.y;
   moveEnt(s,vx,vy);
   var moved=dist(s.x,s.y,px,py);
