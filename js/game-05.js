@@ -1031,7 +1031,7 @@ function scavShoot(s,d,dist2){
   var aim=s.ang,n0=bullets.length;
   for(var i=0;i<cal.pel;i++){
     var a=aim+(Math.random()+Math.random()-1)*err*(cal.pel>1?1.3:1);
-    bullets.push({x:s.x+Math.cos(aim)*22,y:s.y+Math.sin(aim)*22,vx:Math.cos(a)*d.speed*.9,vy:Math.sin(a)*d.speed*.9,dmg:dmg,cls:s.w.mag.cls,dist:0,maxD:cal.pel>1?d.range:Math.max(d.range,VIS_R+250),rng:d.range,src:'s',fx:cal.fx,fall:cal.pel>1?.55:.18,fac:R.prison?s.faction:null,owner:s});
+    bullets.push({x:s.x+Math.cos(aim)*22,y:s.y+Math.sin(aim)*22,vx:Math.cos(a)*d.speed*.9,vy:Math.sin(a)*d.speed*.9,dmg:dmg,cls:s.w.mag.cls,dist:0,maxD:cal.pel>1?d.range:Math.max(d.range,VIS_R+250),rng:d.range,src:'s',fx:cal.fx,fall:cal.pel>1?.55:.18,fac:feud()?s.faction:null,owner:s});
   }
   s.flash=.05;
   if(R.mpAll&&s.sk!=null&&window.MPG)MPG.zShot(s,bullets.slice(n0));
@@ -1220,6 +1220,7 @@ function killScav(s,by){
   if(!R.map.melee&&!s.noGun)items.push({k:'weapon',w:s.w,r:WEAP[s.w.id].rar,n:1});
   if(s.boss){items.push({k:'val',name:'수감자 두목의 은닉 금품',r:5,v:Math.round(PR_BOSS[R.mode.id]*rnd(.9,1.1)),n:1});toast('수감자 두목 사망 · 시체에 은닉 금품이 있습니다','#ff6a3a')}
   if(s.warden){items.push(keyItem('소장실'));items.push(genItem(rollRarity(3)));toast('소장 사망 · 시체에서 소장실 카드키를 찾으세요','#4fd1c5')}
+  if(s.pcap){items.push({k:'val',name:'해적 대장의 약탈 금화',r:5,v:Math.round(PR_BOSS[R.mode.id]*rnd(.9,1.1)),n:1});items.push(genItem(rollRarity(3)));items.push(genItem(rollRarity(3)));toast('해적 대장 처치 · 시체에 약탈 금화가 있습니다','#ff6a3a')}
   if(s.captain){R.capKeys.forEach(function(id){items.push(keyItem(id))});items.push(genItem(rollRarity(3)));items.push(genItem(rollRarity(3)));toast('경비대장 처치 · 시체에서 카드키를 찾으세요','#4fd1c5');triggerAlarm(s.x,s.y,'경비대장이 쓰러졌습니다')}
   var am=(R.map.melee||s.noGun)?0:s.ammo;while(am>0){var q=Math.min(60,am);items.push({k:'ammo',cal:WEAP[s.w.id].cal,c:s.ac,n:q});am-=q}
   var nl=ri(1,3);for(var i=0;i<nl;i++)items.push(genItem(rollRarity(clamp(s.tier,1,3))));
@@ -1228,9 +1229,9 @@ function killScav(s,by){
   if(R.map.hosp&&Math.random()<.5)items.push({k:'med',id:pick(MED_POOL[clamp(s.tier,1,5)]),n:1});
   if(R.map.id==='v'&&s.captain)items.push(matItem('key',ri(5,8)));
   if(R.map.prison&&s.boss)items.push(matItem('cuff',ri(6,10))); /* v172: 소장은 수갑 열쇠 제외(소장실 카드키는 유지) */
-  var spn=s.boss?'수감자 두목':s.warden?'소장':s.captain?'경비대장':null;
-  conts.push({corpse:true,name:spn?spn+' 시체':'스캐브 시체',x:s.x,y:s.y,w:30,h:22,tier:0,items:items,ang:s.ang,sp:spn,spc:s.boss?'#ff6a3a':'#4fd1c5'});
+  var spn=s.pcap?'해적 대장':s.boss?'수감자 두목':s.warden?'소장':s.captain?'경비대장':null;
+  conts.push({corpse:true,name:spn?spn+' 시체':s.pirate?'해적 시체':'스캐브 시체',x:s.x,y:s.y,w:30,h:22,tier:0,items:items,ang:s.ang,sp:spn,spc:s.boss||s.pcap?'#ff6a3a':'#4fd1c5'});
   if(decals.length<90)decals.push({x:s.x,y:s.y,r:rnd(14,22)});
   if(R.mpAll&&window.MPG)MPG.scavDied(s,conts[conts.length-1]);
-  if(!by)toast('스캐브 처치','#79b665');
+  if(!by)toast(s.pirate?'해적 처치':'스캐브 처치','#79b665');
 }

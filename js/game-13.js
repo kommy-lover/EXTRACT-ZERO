@@ -30,7 +30,8 @@ function buildShipPre(t){
   house(shipX(640),cy-570*ky,320,220,'#465058');
   house(shipX(640),cy+350*ky,320,220,'#465058');
   house(shipX(3350),cy-130,280,260,'#465058');
-  R.ship={bld:bridge,boxes:[],bays:[],on:false,warn:false,dir:1,flip:ri(0,1),n:0};
+  R.ship={bld:bridge,boxes:[],bays:[],on:false,warn:false,dir:1,flip:ri(0,1),n:0,
+    pside:ri(0,1)?1:-1,pwarn:false,pon:false,pt:0,pn:0,boarded:false,ropes:[]};
   /* 굴뚝 */
   solids.push({x:Math.round(shipX(470)),y:Math.round(cy-65),w:130,h:130,kind:'stack'});
   /* 컨테이너 적재칸: 세로 줄 · 가운데는 통로 · 군데군데 비어 있음 */
@@ -82,6 +83,7 @@ function crushBy(bx,e){
 }
 function updShip(dt){
   var S=R.ship,T=tiltInfo(),i,k,alive=state==='raid'&&!R.spec&&!P.downed;
+  updPirates(dt);
   if(T.st===1&&!S.warn){S.warn=true;sfxTick(120,.5,.14,'sawtooth');toast('배가 곧 '+(T.dir>0?'아래':'위')+'로 기울어집니다 · 컨테이너를 피하세요','#e8a33a')}
   if(T.st===2&&!S.on){S.on=true;S.warn=false;S.dir=T.dir;S.n++;sfxTick(60,.9,.2,'square');for(i=0;i<S.boxes.length;i++){S.boxes[i].v=60;S.boxes[i].hit=[]}}
   if(T.st!==2){if(S.on){S.on=false;wallDirty=true}return}
@@ -151,6 +153,7 @@ function drawShipGround(now,vx,vy,vw,vh){
   R.ship.bays.forEach(function(bx){ctx.strokeRect(bx-8,cy-640*H/2000-8,196,640*H/2000-94);ctx.strokeRect(bx-8,cy+102,196,640*H/2000-94)});
   /* 뱃머리 닻줄 */
   ctx.strokeStyle='#23282c';ctx.lineWidth=9;ctx.setLineDash([14,6]);ctx.beginPath();ctx.moveTo(shipX(3900),cy-60);ctx.lineTo(shipX(4220),cy-12);ctx.moveTo(shipX(3900),cy+60);ctx.lineTo(shipX(4220),cy+12);ctx.stroke();ctx.setLineDash([]);
+  drawPirBoats(now);
   /* 탈출 지점의 구명정 */
   extracts.forEach(function(e){
     ctx.fillStyle='#e8731f';ctx.beginPath();ctx.ellipse(e.x,e.y,72,32,0,0,TAU);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.stroke();
@@ -172,4 +175,64 @@ function drawShip(now,vx,vy,vw,vh){
   if(T.st){ctx.font='900 15px "Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.fillStyle='#ffd050';
     ctx.fillText((T.dir>0?'▼ ':'▲ ')+(T.st===2?'기울어짐':'곧 기울어짐')+' '+Math.ceil(T.left)+'초',P.x,P.y-42)}
   ctx.restore();
+}
+/* ===== v403 해적 승선: 중반에 고속정이 붙고 해적이 난간을 넘어온다. 선원 스캐브(g)와 해적(r)은 서로 싸운다 ===== */
+var PIR_AT=360,PIR_LEAD=20,PIR_GAP=1.2,PIR_N={n:9,c:10,t:11},PIR_TIER={n:[2,3],c:[3,4],t:[4,5]};
+function pirCount(){return PIR_N[R.mode.id]||6} /* 대장 제외 */
+/* i번째 해적. 마지막(i===pirCount())이 대장 */
+function mkPirate(i){
+  var id=R.mode.id,tr=PIR_TIER[id]||[2,3],cap=i===pirCount(),tier=cap?Math.min(5,tr[1]+1):ri(tr[0],tr[1]),s=spawnScav(W/2,H/2,tier);
+  s.faction='r';s.pirate=true;s.vis+=40;
+  s.hp=s.maxhp=Math.round(s.maxhp*1.4);
+  if(cap){
+    s.pcap=true;s.hp=s.maxhp=Math.round(s.maxhp*2.2);
+    s.armor=mkGear('armor',Math.min(6,tier+1));s.helmet=mkGear('helmet',Math.min(6,tier));
+  }else if(i%3===2){ /* 셋 중 하나는 칼잡이 */
+    s.melee=true;s.noGun=true;s.ammo=0;s.w.mag.n=0;s.mdmg=18+tier*5;s.msp=235;
+  }
+  return s;
+}
+/* 해적·선원이 서로를 노리는 상태인가 (교도소의 진영 적대와 같은 방식) */
+function feud(){return !!(R.prison||(R.ship&&R.ship.boarded))}
+/* n번째 해적이 올라오는 난간 자리 (배 안쪽) */
+function pirSpot(n){
+  var sd=R.ship.pside,base=shipX([1250,2350][n%2]),i,x,y;
+  for(i=0;i<60;i++){x=base+rnd(-170,170);y=H/2+sd*(hullHalf(x)-rnd(40,90));if(pointFree(x,y,16))return {x:x,y:y}}
+  return {x:base,y:H/2+sd*(hullHalf(base)-50)};
+}
+function pirBoard(){
+  var S=R.ship,p=pirSpot(S.pn),total=pirCount()+1,s;
+  if(R.mpAll){s=reinforce('pir',p.x,p.y);if(!s){S.pn=total;return}}
+  else{s=mkPirate(S.pn);s.x=p.x;s.y=p.y}
+  S.pn++;
+  s.state='search';s.target={x:p.x+rnd(-260,260),y:H/2+rnd(-90,90)};s.searchT=0;s.alertT=0;s.ang=-S.pside*Math.PI/2;
+  scavs.push(s);sendDeploy([s]);
+  spark(p.x,p.y,'#cfe3ff',10);sfxTick(300,.12,.08,'square');
+  alertScavs(p.x,p.y,800); /* 선원 스캐브가 난입을 눈치채고 몰려온다 */
+  if(s.pcap)toast('해적 대장이 승선했습니다 · 좋은 전리품을 지녔습니다','#ff6a3a');
+}
+function updPirates(dt){
+  var S=R.ship,where=S.pside>0?'아래':'위';
+  if(!S.pwarn&&R.clock>=PIR_AT-PIR_LEAD){S.pwarn=true;if(R.clock<PIR_AT){sfxTick(180,.8,.16,'sawtooth');toast('고속정이 접근합니다 · '+where+'쪽 난간에 해적이 붙습니다','#ff6a3a')}}
+  if(R.clock<PIR_AT)return;
+  if(!S.boarded){S.boarded=true;sfxTick(90,.9,.2,'square');toast('해적 승선! '+where+'쪽 난간을 넘어옵니다','#e0533f')}
+  if(!evAuth())return;
+  /* 방 대표가 도중에 바뀌어도 이미 올라온 수를 세어 이어서 올린다 */
+  if(R.mpAll){var left=R.pool.filter(function(q){return q.pool==='pir'&&q.res}).length;S.pn=pirCount()+1-left}
+  if(S.pn>pirCount())return;
+  S.pt-=dt;if(S.pt<=0){S.pt=PIR_GAP;pirBoard()}
+}
+/* 고속정과 갈고리 밧줄 (바다 위, 선체 바로 옆) */
+function drawPirBoats(now){
+  var S=R.ship;if(R.clock<PIR_AT-PIR_LEAD)return;
+  var k=clamp((R.clock-(PIR_AT-PIR_LEAD))/PIR_LEAD,0,1),ease=1-(1-k)*(1-k),sd=S.pside;
+  [1250,2350].forEach(function(v,i){
+    var tx=shipX(v),x=tx-(1-ease)*1200,y=H/2+sd*(hullHalf(tx)+74)+Math.sin(now*3+i*2)*3;
+    ctx.strokeStyle='rgba(230,245,255,.6)';ctx.lineWidth=k<1?9:4;ctx.beginPath();ctx.moveTo(x-70,y);ctx.lineTo(x-(k<1?230:110),y-14);ctx.moveTo(x-70,y);ctx.lineTo(x-(k<1?230:110),y+14);ctx.stroke();
+    ctx.fillStyle='#1f2226';ctx.beginPath();ctx.moveTo(x+85,y);ctx.lineTo(x+40,y-25);ctx.lineTo(x-70,y-22);ctx.lineTo(x-70,y+22);ctx.lineTo(x+40,y+25);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#c0392b';ctx.lineWidth=4;ctx.stroke();
+    ctx.fillStyle='#4a5058';ctx.fillRect(x-42,y-12,52,24);ctx.fillStyle='#111';ctx.fillRect(x-84,y-8,16,16);
+    if(k>=1){ctx.strokeStyle='#c9b27a';ctx.lineWidth=3;ctx.beginPath();
+      [-45,30].forEach(function(o){var ry=H/2+sd*(hullHalf(tx+o)-24);ctx.moveTo(x+o,y);ctx.lineTo(tx+o,ry);ctx.moveTo(tx+o-9,ry);ctx.lineTo(tx+o+9,ry)});ctx.stroke()}
+  });
 }

@@ -1001,8 +1001,11 @@ function render(){
   drawTanks(true,vx,vy,vw,vh,now);
   /* scavs */
   for(i=0;i<scavs.length;i++){var s=scavs[i];if(s.dead)continue;if(s.x<vx-40||s.x>vx+vw+40||s.y<vy-40||s.y>vy+vh+40)continue;if(!canSee(s.x,s.y))continue;
-    var bodyCol=s.dummy?'#a8873a':s.pris?'#c9772e':R.map.prison?(s.role==='riot'?'#26385f':(s.armor?'#4a6585':'#3f5873')):(s.armor?'#a5503f':'#8a4a3c');
+    var bodyCol=s.pirate?'#2f2b3a':s.dummy?'#a8873a':s.pris?'#c9772e':R.map.prison?(s.role==='riot'?'#26385f':(s.armor?'#4a6585':'#3f5873')):(s.armor?'#a5503f':'#8a4a3c');
     if(s.subj)drawSubject(s,now);else if(s.guardian)drawGuardian(s,now);else drawHuman(s.x,s.y,s.ang,s.armor?mixCol(bodyCol,RC[s.armor.c]):bodyCol,s.helmet?RC[s.helmet.c]:'#c79a7a',s.melee?11:WEAP[s.w.id].len,s.flash,false,(s.dummy?'dummy':s.pris?'pris':R.map.prison?(s.role==='riot'?'riot':'guard'):s.melee?'melee':'scav')+(s.armor?'+':''),s.melee&&s.meleeT>.5?(.8-s.meleeT)/.3:-1);
+    if(s.pirate){ /* 해적: 빨간 두건 · 대장은 금색 테두리와 이름표 */
+      ctx.strokeStyle='#d8362a';ctx.lineWidth=4;ctx.beginPath();ctx.arc(s.x,s.y,7,s.ang+Math.PI*.5,s.ang+Math.PI*1.5);ctx.stroke();
+      if(s.pcap){ctx.strokeStyle='#ffd050';ctx.lineWidth=2;ctx.beginPath();ctx.arc(s.x,s.y,s.r+6,0,TAU);ctx.stroke();ctx.font='900 11px "Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.fillStyle='#ffd050';ctx.fillText('해적 대장',s.x,s.y-30)}}
     if(s.hpShow>0){var bw=34;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(s.x-bw/2,s.y-26,bw,5);ctx.fillStyle=s.hp/s.maxhp>.4?'#d9d6c3':'#e0533f';ctx.fillRect(s.x-bw/2+1,s.y-25,(bw-2)*clamp(s.hp/s.maxhp,0,1),3)}
     if(s.warden||s.boss){var wc=s.warden?'#4fd1c5':'#ff6a3a';ctx.strokeStyle=wc;ctx.lineWidth=2;ctx.beginPath();ctx.arc(s.x,s.y,19,0,TAU);ctx.stroke();ctx.fillStyle=wc;ctx.font='700 11px "Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.fillText(s.warden?'소장':'두목',s.x,s.y-44)}
     if(s.dummy||s.tutFoe){var dcol=s.dummy?'#e8a33a':'#e0533f';ctx.strokeStyle=dcol;ctx.lineWidth=2;ctx.beginPath();ctx.arc(s.x,s.y,19,0,TAU);ctx.stroke();ctx.fillStyle=dcol;ctx.font='700 11px "Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.fillText(s.dummy?s.dlabel:'연습 적',s.x,s.y-44)}
