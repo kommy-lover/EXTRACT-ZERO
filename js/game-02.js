@@ -110,7 +110,7 @@ function solidBevel(r){
 function gfxShadowRects(vx,vy,vw,vh,off,infl,alpha){
   ctx.fillStyle='rgba(0,0,0,'+alpha+')';ctx.beginPath();
   for(var i=0;i<solids.length;i++){var r=solids[i],k=r.kind;
-    if(k==='river'||k==='water'||k==='silo2'||k==='silo'||k==='stack'||k==='furn'||r.rock)continue;
+    if(k==='river'||k==='water'||k==='sea'||k==='silo2'||k==='silo'||k==='stack'||k==='furn'||r.rock)continue;
     if(r.x>vx+vw||r.x+r.w<vx||r.y>vy+vh||r.y+r.h<vy)continue;
     ctx.rect(r.x+off-infl,r.y+off*1.15-infl,r.w+infl*2,r.h+infl*2)}
   ctx.fill();
@@ -820,6 +820,7 @@ function genMap(){
   extracts=[];
   cand.forEach(function(c){if(extracts.length<3&&extracts.every(function(e){return dist(e.x,e.y,c[0],c[1])>1200*MF}))extracts.push({x:c[0],y:c[1],r:80,id:'ABC'[extracts.length]})});
   var k=0;while(extracts.length<3&&k<cand.length){var c2=cand[k++];if(!extracts.some(function(e){return e.x===c2[0]&&e.y===c2[1]}))extracts.push({x:c2[0],y:c2[1],r:80,id:'ABC'[extracts.length]})}
+  if(MP.ship){setupShip();spot=spawns[R.spIdx]}
   spawns.forEach(function(s){reserved.push({x:s.x,y:s.y,r:230})});
   extracts.forEach(function(e){reserved.push({x:e.x,y:e.y,r:200})});
   if(R.map.indoor)setupIndoor();

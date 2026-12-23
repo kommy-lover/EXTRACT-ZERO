@@ -1,13 +1,52 @@
 'use strict';
 /* v400 폭풍 화물선: 배가 주기적으로 기울어 모두 미끄러짐 · 풀린 컨테이너가 굴러다님 · 선장실 금고 */
 var TILT_P=28,TILT_WARN=3,TILT_DUR=5,TILT_SPD=95,CARGO_SPD=260,CARGO_DMG=30,CARGO_SCAV=60,SEA_W=90;
+/* v401: 배 모양 선체. 왼쪽이 선미, 오른쪽이 뱃머리. 자리는 기본 크기(4400×2000) 기준이고 멀티 확장 맵에서는 비율로 늘어난다 */
+function shipX(v){return v*W/4400}
+function hullHalf(x){
+  var a=shipX(100),s=shipX(500),b=shipX(3100),tip=shipX(4300),m=H/2-140;
+  if(x<a||x>tip)return 0;
+  if(x<s)return m*(.78+.22*Math.sqrt((x-a)/(s-a)));
+  if(x>b)return m*(1-Math.pow((x-b)/(tip-b),1.8));
+  return m;
+}
+/* 시작·탈출 지점은 갑판 위에만 */
+function setupShip(){
+  var cy=H/2,ky=H/2000;
+  spawns=[[360,-480],[360,480],[3600,-450],[3600,450]].map(function(c){return {x:shipX(c[0]),y:cy+c[1]*ky}});
+  R.spIdx=ri(0,3);var sp=spawns[R.spIdx];
+  var cand=[[230,0],[3960,0],[1995,-750],[1995,750]].map(function(c){return [shipX(c[0]),cy+c[1]*ky]});
+  cand.sort(function(p,q){return dist(q[0],q[1],sp.x,sp.y)-dist(p[0],p[1],sp.x,sp.y)});
+  extracts=cand.slice(0,3).map(function(c,i){return {x:c[0],y:c[1],r:80,id:'ABC'[i]}});
+}
 function buildShipPre(t){
-  [[0,0,W,SEA_W],[0,H-SEA_W,W,SEA_W],[0,SEA_W,SEA_W,H-SEA_W*2],[W-SEA_W,SEA_W,SEA_W,H-SEA_W*2]].forEach(function(c){
-    solids.push({x:c[0],y:c[1],w:c[2],h:c[3],kind:'water'})});
-  var bw=480,bh=360;
-  makeBuilding(Math.round(W/2-bw/2),Math.round(H/2-bh/2),bw,bh,t);
-  var b=blds[blds.length-1];b.col='#4a3a2a';
-  R.ship={bld:b,boxes:[],on:false,warn:false,dir:1,flip:ri(0,1),n:0};
+  var cy=H/2,ky=H/2000,x,i;
+  function sea(x0,y0,w,h){if(w>0&&h>0)solids.push({x:x0,y:y0,w:w,h:h,kind:'sea',riv:true})}
+  for(x=0;x<W;x+=40){var h=Math.min(hullHalf(x),hullHalf(x+20),hullHalf(x+40)),w=Math.min(40,W-x);
+    if(h<40){sea(x,0,w,H);continue}
+    sea(x,0,w,cy-h);sea(x,cy+h,w,H-cy-h)}
+  function house(bx,by,bw,bh,col){makeBuilding(Math.round(bx),Math.round(by),bw,bh,t);var b=blds[blds.length-1];b.col=col;return b}
+  var bridge=house(shipX(640),cy-170,460,340,'#5a4a36');
+  house(shipX(640),cy-570*ky,320,220,'#465058');
+  house(shipX(640),cy+350*ky,320,220,'#465058');
+  house(shipX(3350),cy-130,280,260,'#465058');
+  R.ship={bld:bridge,boxes:[],bays:[],on:false,warn:false,dir:1,flip:ri(0,1),n:0};
+  /* 굴뚝 */
+  solids.push({x:Math.round(shipX(470)),y:Math.round(cy-65),w:130,h:130,kind:'stack'});
+  /* 컨테이너 적재칸: 세로 줄 · 가운데는 통로 · 군데군데 비어 있음 */
+  var cols=['#9a4a32','#2f6a80','#6b7a34','#8a6a2a','#6a3a5a','#3a5a4a'],top=Math.round(640*ky);
+  for(x=Math.round(shipX(1400));x+180<=shipX(2960);x+=330){
+    R.ship.bays.push(x);
+    var n=Math.floor((top-110)/130);
+    for(var side=-1;side<=1;side+=2)for(i=0;i<n;i++){
+      if(Math.random()<.18)continue;
+      var y0=side<0?cy-110-(i+1)*130:cy+110+i*130;
+      solids.push({x:x,y:Math.round(y0),w:180,h:126,kind:'cargo',col:pick(cols)});
+    }
+  }
+  /* 갑판 위 화물·계류 장치 */
+  [[1180,-420,64,64,'crate'],[1190,380,64,64,'crate'],[3140,-380,120,28,'barrier'],[3140,350,120,28,'barrier'],[3780,-190,56,56,'crate'],[3780,140,56,56,'crate'],[4060,-28,48,56,'crate'],[1180,-40,28,110,'barrier']].forEach(function(c){
+    solids.push({x:Math.round(shipX(c[0])),y:Math.round(cy+c[1]*ky),w:c[2],h:c[3],kind:c[4]})});
 }
 function buildShip(){
   var S=R.ship,b=S.bld,tr,n=0;
@@ -18,14 +57,14 @@ function buildShip(){
     rollVault=!n;addContainer(cx,cy,n?2:3);rollVault=false;
     conts[conts.length-1].name=n?'선장실 보관함':'선장실 금고';n++;
   }
-  /* 고정이 풀린 컨테이너 */
-  var want=Math.round(14*(R.map.mk||1));
+  /* 고정이 풀린 컨테이너: 적재칸 사이 통로를 위아래로 쓸고 다닌다 */
+  var want=Math.round(14*(R.map.mk||1)),lanes=S.bays.map(function(x){return x+255});
+  lanes.unshift(S.bays[0]-75);
   for(tr=0;tr<3000&&S.boxes.length<want;tr++){
-    var vert=Math.random()<.35,w=vert?64:120,h=vert?120:64;
-    var rc={x:ri(SEA_W+80,W-SEA_W-80-w),y:ri(SEA_W+80,H-SEA_W-80-h),w:w,h:h,kind:'cargo',col:pick(['#8a4a32','#35606e','#6b6a34','#7a5a2c'])};
-    if(nearReserved(rc,60))continue;
-    if(solids.some(function(s){return rectsOverlap(rc,s,44)})||conts.some(function(c){return rectsOverlap(rc,{x:c.x-20,y:c.y-20,w:40,h:40},20)}))continue;
-    if(blds.some(function(q){return rectsOverlap(rc,q,60)}))continue;
+    var lx=lanes[tr%lanes.length]-33;
+    var rc={x:Math.round(lx),y:ri(200,H-320),w:66,h:120,kind:'cargo',loose:true,col:'#c98a2a'};
+    if(nearReserved(rc,40))continue;
+    if(solids.some(function(s){return rectsOverlap(rc,s,6)})||S.boxes.some(function(q){return rectsOverlap(rc,q.r,90)})||conts.some(function(c){return rectsOverlap(rc,{x:c.x-20,y:c.y-20,w:40,h:40},10)}))continue;
     solids.push(rc);S.boxes.push({r:rc,v:0,hit:[]});
   }
 }
@@ -60,7 +99,8 @@ function updShip(dt){
     if(alive&&bx.hit.indexOf(P)<0&&crushBy(bx,P)){bx.hit.push(P);P.hp-=CARGO_DMG;P.hurt=.7;shake=12;addFloater(P.x,P.y-20,'충돌 -'+CARGO_DMG,'#ff8a3a');sfxTick(80,.3,.2,'square');
       if(P.hp<=0){P.hp=0;endRaid('cargo');return}}
     for(k=0;k<scavs.length;k++){var s=scavs[k];if(!mine(s)||bx.hit.indexOf(s)>=0||!crushBy(bx,s))continue;
-      bx.hit.push(s);s.hp-=CARGO_SCAV;s.hpShow=2.5;addFloater(s.x,s.y-18,'충돌 -'+CARGO_SCAV,'#ffb347');s.path=null;if(s.hp<=0)killScav(s,'env')}
+      bx.hit.push(s);if(s.state==='patrol'){s.path=null;continue} /* 순찰 중에는 밀려나기만 한다 */
+      s.hp-=CARGO_SCAV;s.hpShow=2.5;addFloater(s.x,s.y-18,'충돌 -'+CARGO_SCAV,'#ffb347');s.path=null;if(s.hp<=0)killScav(s,'env')}
   }
 }
 function drawCargo(r,now){
@@ -70,19 +110,66 @@ function drawCargo(r,now){
   if(r.w>r.h)for(var x=r.x+14;x<r.x+r.w-6;x+=14){ctx.moveTo(x,r.y+6);ctx.lineTo(x,r.y+r.h-6)}
   else for(var y=r.y+14;y<r.y+r.h-6;y+=14){ctx.moveTo(r.x+6,y);ctx.lineTo(r.x+r.w-6,y)}
   ctx.stroke();
+  if(!r.loose){ctx.strokeStyle='rgba(0,0,0,.45)';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(r.x,r.y+r.h/2);ctx.lineTo(r.x+r.w,r.y+r.h/2);ctx.stroke();return}
+  /* 풀린 컨테이너는 노란 경고 띠 */
+  ctx.fillStyle='#1c1a14';ctx.fillRect(r.x+4,r.y+4,r.w-8,10);ctx.fillStyle='#ffd050';for(var q=r.x+6;q<r.x+r.w-10;q+=18)ctx.fillRect(q,r.y+4,9,10);
   var T=tiltInfo();
   if(T.st){ /* 예고: 미끄러질 방향 화살표 */
     var cx=r.x+r.w/2,cy=r.y+r.h/2,d=T.dir;ctx.globalAlpha=T.st===2?.9:.4+.5*Math.abs(Math.sin(now*8));
     ctx.fillStyle='#ffd050';ctx.beginPath();ctx.moveTo(cx,cy+18*d);ctx.lineTo(cx-14,cy-6*d);ctx.lineTo(cx+14,cy-6*d);ctx.closePath();ctx.fill();ctx.globalAlpha=1}
 }
-function drawShip(now,vx,vy,vw,vh){
-  var T=tiltInfo();if(!T.st)return;
+function hullPath(c,k,grow){
+  var x0=shipX(100),x1=shipX(4300),cy=H/2,i,N=80;
+  c.beginPath();
+  for(i=0;i<=N;i++){var x=x0+(x1-x0)*i/N,h=hullHalf(Math.min(x,x1));c[i?'lineTo':'moveTo'](x*k,(cy-h-grow*(h>1?1:0))*k)}
+  for(i=N;i>=0;i--){var x2=x0+(x1-x0)*i/N,h2=hullHalf(Math.min(x2,x1));c.lineTo(x2*k,(cy+h2+grow*(h2>1?1:0))*k)}
+  c.closePath();
+}
+/* 바닥: 바다 → 선체 → 갑판 */
+function drawShipGround(now,vx,vy,vw,vh){
+  var i,x,y,cy=H/2;
   ctx.save();
+  ctx.fillStyle='#0f3a58';ctx.fillRect(vx-20,vy-20,vw+40,vh+40);
+  ctx.strokeStyle='rgba(150,210,240,.35)';ctx.lineWidth=3;ctx.beginPath();
+  for(y=Math.floor(vy/70)*70;y<vy+vh+70;y+=70)for(x=Math.floor(vx/130)*130-130;x<vx+vw+130;x+=130){
+    var ox=x+((y/70|0)%2)*65+Math.sin(now*1.4+y*.03)*18,oy=y+Math.sin(now*2+x*.02)*6;ctx.moveTo(ox,oy);ctx.quadraticCurveTo(ox+22,oy-11,ox+44,oy)}
+  ctx.stroke();
+  /* 선체 외판과 흰 물거품 */
+  hullPath(ctx,1,44);ctx.strokeStyle='rgba(220,240,255,.55)';ctx.lineWidth=12+Math.sin(now*3)*4;ctx.stroke();ctx.fillStyle='#7a2e24';ctx.fill();
+  hullPath(ctx,1,22);ctx.fillStyle='#2b2f33';ctx.fill();
+  hullPath(ctx,1,0);ctx.fillStyle='#6a5a46';ctx.fill();
+  ctx.save();ctx.clip();
+  ctx.strokeStyle='rgba(30,22,14,.4)';ctx.lineWidth=2;ctx.beginPath();
+  for(y=Math.floor(vy/34)*34;y<vy+vh+34;y+=34){ctx.moveTo(vx,y);ctx.lineTo(vx+vw,y);
+    for(x=Math.floor(vx/180)*180+((y/34|0)%3)*60;x<vx+vw;x+=180){ctx.moveTo(x,y);ctx.lineTo(x,y+34)}}
+  ctx.stroke();ctx.restore();
+  /* 난간: 노란 선 + 기둥 */
+  hullPath(ctx,1,-18);ctx.strokeStyle='#d8b030';ctx.lineWidth=4;ctx.stroke();
+  hullPath(ctx,1,8);ctx.strokeStyle='#c9ced3';ctx.lineWidth=5;ctx.setLineDash([10,26]);ctx.stroke();ctx.setLineDash([]);
+  /* 적재칸 바닥 표시 */
+  ctx.strokeStyle='rgba(216,176,48,.5)';ctx.lineWidth=3;
+  R.ship.bays.forEach(function(bx){ctx.strokeRect(bx-8,cy-640*H/2000-8,196,640*H/2000-94);ctx.strokeRect(bx-8,cy+102,196,640*H/2000-94)});
+  /* 뱃머리 닻줄 */
+  ctx.strokeStyle='#23282c';ctx.lineWidth=9;ctx.setLineDash([14,6]);ctx.beginPath();ctx.moveTo(shipX(3900),cy-60);ctx.lineTo(shipX(4220),cy-12);ctx.moveTo(shipX(3900),cy+60);ctx.lineTo(shipX(4220),cy+12);ctx.stroke();ctx.setLineDash([]);
+  /* 탈출 지점의 구명정 */
+  extracts.forEach(function(e){
+    ctx.fillStyle='#e8731f';ctx.beginPath();ctx.ellipse(e.x,e.y,72,32,0,0,TAU);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.stroke();
+    ctx.fillStyle='#8a3f10';ctx.beginPath();ctx.ellipse(e.x,e.y,50,17,0,0,TAU);ctx.fill()});
+  ctx.restore();
+}
+/* 머리 위: 마스트·크레인 팔, 빗물, 기울기 표시 */
+function drawShip(now,vx,vy,vw,vh){
+  var T=tiltInfo(),cy=H/2,sw=T.st===2?T.dir*40:Math.sin(now*.8)*10;
+  ctx.save();
+  [1290,3080].forEach(function(mx){var x=shipX(mx);
+    ctx.strokeStyle='rgba(224,170,40,.55)';ctx.lineWidth=16;ctx.beginPath();ctx.moveTo(x,cy);ctx.lineTo(x+260,cy-300+sw);ctx.stroke();
+    ctx.fillStyle='#b88a20';ctx.beginPath();ctx.arc(x,cy,22,0,TAU);ctx.fill();
+    ctx.strokeStyle='rgba(20,20,20,.6)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+260,cy-300+sw);ctx.lineTo(x+260,cy-190+sw*2);ctx.stroke()});
   if(T.st===2){ /* 갑판을 쓸고 가는 빗물 */
     ctx.strokeStyle='rgba(170,210,235,.28)';ctx.lineWidth=2;ctx.beginPath();
-    for(var i=0;i<60;i++){var x=vx+(i*197.3)%vw,y=vy+(((i*91.7+T.dir*now*520)%vh)+vh)%vh;ctx.moveTo(x,y);ctx.lineTo(x+4,y+T.dir*38)}
+    for(var i=0;i<60;i++){var rx=vx+(i*197.3)%vw,y=vy+(((i*91.7+T.dir*now*520)%vh)+vh)%vh;ctx.moveTo(rx,y);ctx.lineTo(rx+4,y+T.dir*38)}
     ctx.stroke()}
-  ctx.font='900 15px "Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.fillStyle='#ffd050';
-  ctx.fillText((T.dir>0?'▼ ':'▲ ')+(T.st===2?'기울어짐':'곧 기울어짐')+' '+Math.ceil(T.left)+'초',P.x,P.y-42);
+  if(T.st){ctx.font='900 15px "Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.fillStyle='#ffd050';
+    ctx.fillText((T.dir>0?'▼ ':'▲ ')+(T.st===2?'기울어짐':'곧 기울어짐')+' '+Math.ceil(T.left)+'초',P.x,P.y-42)}
   ctx.restore();
 }

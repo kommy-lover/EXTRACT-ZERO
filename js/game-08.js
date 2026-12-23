@@ -612,7 +612,7 @@ var SFX=(function(){
     var k=w/CW*SC,vw=CW/SC,vh=CH/SC,vx=o.vx,vy=o.vy;
     ox.setTransform(k,0,0,h/CH*SC,-vx*k,-vy*h/CH*SC);ox.fillStyle='#fff';ox.beginPath();
     for(var i=0;i<solids.length;i++){var r=solids[i],t=r.kind;
-      if(t==='river'||t==='water')continue;
+      if(t==='river'||t==='water'||t==='sea')continue;
       if(r.x>vx+vw+80||r.x+r.w<vx-80||r.y>vy+vh+80||r.y+r.h<vy-80)continue;
       ox.rect(r.x,r.y,r.w,r.h)}
     ox.fill();ox.setTransform(1,0,0,1,0,0);
