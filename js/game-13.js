@@ -30,6 +30,10 @@ function buildShipPre(t){
   house(shipX(640),cy-570*ky,320,220,'#465058');
   house(shipX(640),cy+350*ky,320,220,'#465058');
   house(shipX(3350),cy-130,280,260,'#465058');
+  /* v404: 배를 키우면서 갑판실 4채 추가 (선미 쪽 창고 · 선수 쪽 창고) */
+  [-1,1].forEach(function(sd){
+    house(shipX(1080),cy+sd*540*ky-110,260,220,'#4a4640');
+    house(shipX(3200),cy+sd*430*ky-120,300,240,'#4a4640')});
   R.ship={bld:bridge,boxes:[],bays:[],on:false,warn:false,dir:1,flip:ri(0,1),n:0,
     pside:ri(0,1)?1:-1,pwarn:false,pon:false,pt:0,pn:0,boarded:false,ropes:[]};
   /* 굴뚝 */
@@ -59,7 +63,7 @@ function buildShip(){
     conts[conts.length-1].name=n?'선장실 보관함':'선장실 금고';n++;
   }
   /* 고정이 풀린 컨테이너: 적재칸 사이 통로를 위아래로 쓸고 다닌다 */
-  var want=Math.round(14*(R.map.mk||1)),lanes=S.bays.map(function(x){return x+255});
+  var want=Math.round(22*(R.map.mk||1)),lanes=S.bays.map(function(x){return x+255});
   lanes.unshift(S.bays[0]-75);
   for(tr=0;tr<3000&&S.boxes.length<want;tr++){
     var lx=lanes[tr%lanes.length]-33;
@@ -177,7 +181,7 @@ function drawShip(now,vx,vy,vw,vh){
   ctx.restore();
 }
 /* ===== v403 해적 승선: 중반에 고속정이 붙고 해적이 난간을 넘어온다. 선원 스캐브(g)와 해적(r)은 서로 싸운다 ===== */
-var PIR_AT=360,PIR_LEAD=20,PIR_GAP=1.2,PIR_N={n:9,c:10,t:11},PIR_TIER={n:[2,3],c:[3,4],t:[4,5]};
+var PIR_AT=240,PIR_LEAD=20,PIR_GAP=1.2,PIR_N={n:9,c:10,t:11},PIR_TIER={n:[2,3],c:[3,4],t:[4,5]};
 function pirCount(){return PIR_N[R.mode.id]||6} /* 대장 제외 */
 /* i번째 해적. 마지막(i===pirCount())이 대장 */
 function mkPirate(i){
