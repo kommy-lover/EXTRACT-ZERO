@@ -537,7 +537,7 @@ function drawHospDark(z,vx,vy,now){
   ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(labC,0,0);ctx.restore();
 }
 var HX2=2200,HOSP_CONT=['약품 선반','의료 카트','구급 보관함','약제 냉장고','수술 도구함','처치 트레이'];
-function sameFl(a,b){return !(R&&R.hosp)||((a>=HX2)===(b>=HX2))}
+function sameFl(a,b){if(R&&R.ship){var hx=holdRect().x-60;if((a>=hx)!==(b>=hx))return false}return !(R&&R.hosp)||((a>=HX2)===(b>=HX2))}
 function setupHosp(){
   spawns=[[300,300],[1700,300],[300,H-300],[1700,H-300]].map(function(c){return {x:c[0],y:c[1]}});
   R.spIdx=ri(0,3);

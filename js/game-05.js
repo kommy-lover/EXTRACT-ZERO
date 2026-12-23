@@ -514,6 +514,7 @@ function freePoint(minFar){
     if(nearReserved({x:x-10,y:y-10,w:20,h:20},0))continue;
     if(inVault(x,y,30)||inGas(x,y,40))continue;
     if(R.rch&&!rchOK(x,y))continue;
+    if(inHold(x,y))continue;
     if(pointFree(x,y,22))return {x:x,y:y};
   }
   return {x:W/2,y:H/2};

@@ -525,6 +525,7 @@ function mpWorld(o){
       break}
     return}
   if(o.k==='mx'){for(var mi=0;mi<R.mines.length;mi++){var mm=R.mines[mi];if(!mm.dead&&Math.abs(mm.x-o.x)<4&&Math.abs(mm.y-o.y)<4){mm.dead=true;if(o.boom)mineRemote(mm);break}}return}
+  if(o.k==='hold'){if(R.ship&&R.ship.holdT0==null)R.ship.holdT0=R.clock;return}
   if(o.k==='dp'){(o.l||[]).forEach(poolArrive);return}
   if(o.k==='ice'){if(R.lake&&/^\d+,\d+$/.test(o.c))iceBreak(o.c,true);return}
   if(o.k==='fire'){lightDrum(o.i,true);return}
@@ -769,6 +770,7 @@ function pkrTry(w,h,margins){
       if(alarms.some(function(a){return rectsOverlap(rc,{x:a.x-12,y:a.y-12,w:24,h:24},30)}))continue;
       if(R.port&&R.port.lights.some(function(l){return rectsOverlap(rc,{x:l.x-30,y:l.y-30,w:60,h:60},20)}))continue;
       if(R.tur&&R.tur.guns.some(function(g){return rectsOverlap(rc,{x:g.x-22,y:g.y-22,w:44,h:44},30)}))continue;
+      if(inHold(cx,cy))continue;
       if(inGas(cx,cy,130)||inMine(cx,cy,130)||inVault(cx,cy,140)||inBlock(cx,cy,130))continue;
       if(pass<2&&inRad(cx,cy,140))continue;
       if(R.fac&&(beltHit(rc,30)||R.fac.vents.some(function(v){return rectsOverlap(rc,{x:v.x-v.r,y:v.y-v.r,w:v.r*2,h:v.r*2},20)})||R.fac.cranes.some(function(c){return rectsOverlap(rc,{x:c.pad.x-c.pad.r,y:c.pad.y-c.pad.r,w:c.pad.r*2,h:c.pad.r*2},40)})))continue;
@@ -947,7 +949,7 @@ function genMap(){
   /* patrol waypoints */
   if(MP.indoor)indoorWps.forEach(function(p){if(p.x>150&&p.x<W-150&&p.y>150&&p.y<H-150&&pointFree(p.x,p.y,18)&&!inGas(p.x,p.y,50)&&!inRad(p.x,p.y,60))wps.push({x:p.x,y:p.y})});
   blds.forEach(function(b){b.doors.forEach(function(d){if(!inGas(d.ox,d.oy,50)&&!inMine(d.ox,d.oy,60)&&!inRad(d.ox,d.oy,60))wps.push({x:d.ox,y:d.oy});if(!b.vault&&!inGas(d.ix,d.iy,50))wps.push({x:d.ix,y:d.iy})})});
-  tries=0;var wpn=Math.round(110*Math.max(.7,AR));while(wps.length<wpn&&tries++<5000){var wx=rnd(160,W-160),wy=rnd(160,H-160);if(pointFree(wx,wy,24)&&!inVault(wx,wy,60)&&!inGas(wx,wy,50)&&!inMine(wx,wy,60)&&!inRad(wx,wy,60)&&!inBlock(wx,wy,40)&&!onIce(wx,wy,20))wps.push({x:wx,y:wy})}
+  tries=0;var wpn=Math.round(110*Math.max(.7,AR));while(wps.length<wpn&&tries++<5000){var wx=rnd(160,W-160),wy=rnd(160,H-160);if(pointFree(wx,wy,24)&&!inVault(wx,wy,60)&&!inGas(wx,wy,50)&&!inMine(wx,wy,60)&&!inRad(wx,wy,60)&&!inBlock(wx,wy,40)&&!onIce(wx,wy,20)&&!inHold(wx,wy))wps.push({x:wx,y:wy})}
   if(MP.fac)wps=wps.filter(function(w){return !inVent(w.x,w.y,30)&&!R.fac.cranes.some(function(c){return dist(w.x,w.y,c.pad.x,c.pad.y)<c.pad.r+20})});
   if(MP.indoor||MP.terrain)finishIndoor();
   if(MP.lab)finishLab();

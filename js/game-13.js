@@ -2,7 +2,8 @@
 /* v400 폭풍 화물선: 배가 주기적으로 기울어 모두 미끄러짐 · 풀린 컨테이너가 굴러다님 · 선장실 금고 */
 var TILT_P=28,TILT_WARN=3,TILT_DUR=5,TILT_SPD=95,CARGO_SPD=260,CARGO_DMG=30,CARGO_SCAV=60,SEA_W=90;
 /* v401: 배 모양 선체. 왼쪽이 선미, 오른쪽이 뱃머리. 자리는 기본 크기(4400×2000) 기준이고 멀티 확장 맵에서는 비율로 늘어난다 */
-function shipX(v){return v*W/4400}
+/* v407: 맵 오른쪽 끝 바다 속에 지하 화물칸을 따로 두어서, 배는 맵 폭의 6000/7600 만 쓴다 */
+function shipX(v){return v*W*(6000/7600)/4400}
 function hullHalf(x){
   var a=shipX(100),s=shipX(500),b=shipX(3100),tip=shipX(4300),m=H/2-140;
   if(x<a||x>tip)return 0;
@@ -15,6 +16,7 @@ function setupShip(){
   var cy=H/2,ky=H/2000;
   spawns=[[360,-480],[360,480],[3600,-450],[3600,450]].map(function(c){return {x:shipX(c[0]),y:cy+c[1]*ky}});
   R.spIdx=ri(0,3);var sp=spawns[R.spIdx];
+  reserved.push({x:shipX(2200),y:cy,r:120}); /* 화물칸 해치 */
   var cand=[[230,0],[3960,0],[1995,-750],[1995,750]].map(function(c){return [shipX(c[0]),cy+c[1]*ky]});
   cand.sort(function(p,q){return dist(q[0],q[1],sp.x,sp.y)-dist(p[0],p[1],sp.x,sp.y)});
   extracts=cand.slice(0,3).map(function(c,i){return {x:c[0],y:c[1],r:80,id:'ABC'[i]}});
@@ -62,6 +64,7 @@ function buildShip(){
     rollVault=!n;addContainer(cx,cy,n?2:3);rollVault=false;
     conts[conts.length-1].name=n?'선장실 보관함':'선장실 금고';n++;
   }
+  buildHold();
   /* 고정이 풀린 컨테이너: 적재칸 사이 통로를 위아래로 쓸고 다닌다 */
   var want=Math.round(22*(R.map.mk||1)),lanes=S.bays.map(function(x){return x+255});
   lanes.unshift(S.bays[0]-75);
@@ -87,13 +90,13 @@ function crushBy(bx,e){
 }
 function updShip(dt){
   var S=R.ship,T=tiltInfo(),i,k,alive=state==='raid'&&!R.spec&&!P.downed;
-  updPirates(dt);
+  updPirates(dt);updHold(dt);if(state!=='raid'&&!R.spec)return;
   if(T.st===1&&!S.warn){S.warn=true;sfxTick(120,.5,.14,'sawtooth');toast('배가 곧 '+(T.dir>0?'아래':'위')+'로 기울어집니다 · 컨테이너를 피하세요','#e8a33a')}
   if(T.st===2&&!S.on){S.on=true;S.warn=false;S.dir=T.dir;S.n++;sfxTick(60,.9,.2,'square');for(i=0;i<S.boxes.length;i++){S.boxes[i].v=60;S.boxes[i].hit=[]}}
   if(T.st!==2){if(S.on){S.on=false;wallDirty=true}return}
   shake=Math.max(shake,2.5);
   /* 사람은 미끄러진다 · 살금걸음(C)으로 몸을 낮추면 덜 밀림 */
-  if(alive)moveEnt(P,0,S.dir*TILT_SPD*(sneakOn?.3:1)*dt);
+  if(alive&&!inHold(P.x,P.y))moveEnt(P,0,S.dir*TILT_SPD*(sneakOn?.3:1)*dt);
   var mine=function(s){return !(s.dead||s.cage||s.dummy||(R.mpAll&&window.MPG&&MPG.zFollow(s)))};
   for(k=0;k<scavs.length;k++)if(mine(scavs[k]))moveEnt(scavs[k],0,S.dir*TILT_SPD*.8*dt);
   for(i=0;i<S.boxes.length;i++){var bx=S.boxes[i],r=bx.r,oy=r.y;
@@ -157,7 +160,7 @@ function drawShipGround(now,vx,vy,vw,vh){
   R.ship.bays.forEach(function(bx){ctx.strokeRect(bx-8,cy-640*H/2000-8,196,640*H/2000-94);ctx.strokeRect(bx-8,cy+102,196,640*H/2000-94)});
   /* 뱃머리 닻줄 */
   ctx.strokeStyle='#23282c';ctx.lineWidth=9;ctx.setLineDash([14,6]);ctx.beginPath();ctx.moveTo(shipX(3900),cy-60);ctx.lineTo(shipX(4220),cy-12);ctx.moveTo(shipX(3900),cy+60);ctx.lineTo(shipX(4220),cy+12);ctx.stroke();ctx.setLineDash([]);
-  drawPirBoats(now);
+  drawPirBoats(now);drawHoldGround();
   /* 탈출 지점의 구명정 */
   extracts.forEach(function(e){
     ctx.fillStyle='#e8731f';ctx.beginPath();ctx.ellipse(e.x,e.y,72,32,0,0,TAU);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.stroke();
@@ -167,6 +170,8 @@ function drawShipGround(now,vx,vy,vw,vh){
 /* 머리 위: 마스트·크레인 팔, 빗물, 기울기 표시 */
 function drawShip(now,vx,vy,vw,vh){
   var T=tiltInfo(),cy=H/2,sw=T.st===2?T.dir*40:Math.sin(now*.8)*10;
+  drawHoldTop(now);
+  if(inHold(P.x,P.y))return;
   ctx.save();
   [1290,3080].forEach(function(mx){var x=shipX(mx);
     ctx.strokeStyle='rgba(224,170,40,.55)';ctx.lineWidth=16;ctx.beginPath();ctx.moveTo(x,cy);ctx.lineTo(x+260,cy-300+sw);ctx.stroke();
@@ -250,4 +255,90 @@ function drawPirBoats(now){
     if(k>=1&&!go){ctx.strokeStyle='#c9b27a';ctx.lineWidth=3;ctx.beginPath();
       [-45,30].forEach(function(o){var ry=H/2+sd*(hullHalf(tx+o)-24);ctx.moveTo(x+o,y);ctx.lineTo(tx+o,ry);ctx.moveTo(tx+o-9,ry);ctx.lineTo(tx+o+9,ry)});ctx.stroke()}
   });
+}
+/* ===== v407 지하 화물칸: 갑판 해치로 내려가 밀수품을 턴다. 처음 내려간 순간부터 물이 차고, 다 차면 해치가 잠긴다 ===== */
+var HOLD_T=75,HOLD_DMG=15,HOLD_W=900,HOLD_H=1100,HATCH_T=.8,HOLD_VIS=330;
+function holdRect(){return {x:W-HOLD_W-150,y:Math.round(H/2-HOLD_H/2),w:HOLD_W,h:HOLD_H}}
+function inHold(x,y){if(!(R&&R.ship))return false;var h=holdRect();return x>h.x-30&&x<h.x+h.w+30&&y>h.y-30&&y<h.y+h.h+30}
+function hatchPos(){return {x:shipX(2200),y:H/2}}
+function ladderPos(){var h=holdRect();return {x:h.x+h.w/2,y:h.y+80}}
+/* 0=마름 ~ 1=가득 참 */
+function holdLevel(){var t=R.ship.holdT0;return t==null?0:clamp((R.clock-t)/HOLD_T,0,1)}
+function holdSlow(){return inHold(P.x,P.y)?1-.5*clamp((holdLevel()-.2)/.8,0,1):1}
+/* 바다를 파내고 화물칸(벽·화물 더미·밀수품 상자)을 만든다. 갑판 배치가 끝난 뒤라 갑판 쪽 물건은 여기 생기지 않는다 */
+function buildHold(){
+  var h=holdRect(),T=24,x0=h.x-T,x1=h.x+h.w+T,y0=h.y-T,y1=h.y+h.h+T,keep=[];
+  solids.forEach(function(s){
+    if(s.kind!=='sea'||s.x>=x1||s.x+s.w<=x0){keep.push(s);return}
+    function sea(x,y,w,hh){if(w>0&&hh>0)keep.push({x:x,y:y,w:w,h:hh,kind:'sea',riv:true})}
+    var a=Math.max(s.x,x0),b=Math.min(s.x+s.w,x1);
+    sea(s.x,s.y,a-s.x,s.h);sea(b,s.y,s.x+s.w-b,s.h);
+    sea(a,s.y,b-a,y0-s.y);sea(a,y1,b-a,s.y+s.h-y1)});
+  solids=keep;
+  function add(x,y,w,hh,col){solids.push({x:x,y:y,w:w,h:hh,kind:'cargo',col:col})}
+  add(x0,y0,x1-x0,T,'#2a2f33');add(x0,h.y+h.h,x1-x0,T,'#2a2f33');add(x0,h.y,T,h.h,'#2a2f33');add(h.x+h.w,h.y,T,h.h,'#2a2f33');
+  /* 좁은 통로: 화물 더미 4줄, 틈이 좌우로 엇갈린다 */
+  [[220,[[0,330],[440,460]]],[440,[[0,130],[240,440],[790,110]]],[670,[[0,560],[670,230]]],[880,[[0,200],[310,590]]]].forEach(function(row){
+    row[1].forEach(function(p){add(h.x+p[0],h.y+row[0],p[1],90,pick(['#5a3a2a','#2f4a58','#48522c','#5a4a24']))})});
+  /* 밀수품: 깊이 들어갈수록 좋다. 맨 아래 금고 1개는 고급 드랍 */
+  [[80,160,2],[820,160,2],[70,380,2],[560,375,2],[840,610,3],[330,610,2],[80,830,3],[800,830,3],[120,1040,3],[780,1040,3]].forEach(function(c){
+    addContainer(h.x+c[0],h.y+c[1],c[2]);conts[conts.length-1].name='밀수품 상자'});
+  rollVault=true;addContainer(h.x+h.w/2,h.y+1040,3);rollVault=false;conts[conts.length-1].name='밀수 금고';
+  R.ship.holdT0=null;R.ship.hat=0;R.ship.warn2=0;
+}
+function updHold(dt){
+  var S=R.ship,L=holdLevel();
+  if(S.holdT0!=null){ /* 남은 시간 경고 */
+    var left=HOLD_T*(1-L),mine=inHold(P.x,P.y),step=left<=0?3:left<=10?2:left<=30?1:0;
+    if(step>S.warn2){S.warn2=step;
+      if(step===3)toast('화물칸이 물에 잠겨 해치가 닫혔습니다','#6fc3ff');
+      else if(mine){toast('화물칸 침수 · '+(step===2?10:30)+'초 안에 사다리로 올라가세요','#ff6a3a');sfxTick(step===2?700:400,.4,.14,'square')}}
+  }
+  if(state!=='raid'||R.spec)return;
+  var under=inHold(P.x,P.y);
+  if(under)VIS_R=Math.min(VIS_R,HOLD_VIS);
+  if(under&&L>=1){ /* 갇힘 */
+    P.hp-=HOLD_DMG*dt;P.hurt=Math.max(P.hurt,.3);
+    if(P.hp<=0){P.hp=0;endRaid('drown')}
+    return}
+  var from=under?ladderPos():hatchPos(),on=dist(P.x,P.y,from.x,from.y)<46;
+  if(!on){P.hatLock=false;S.hat=0;return}
+  if(P.downed||P.hatLock||(!under&&L>=1)){S.hat=0;return}
+  S.hat+=dt;if(S.hat<HATCH_T)return;
+  S.hat=0;closeLoot();$('inv').hidden=true;
+  var to=under?hatchPos():ladderPos();P.x=to.x;P.y=to.y;P.hatLock=true;cam.x=P.x;cam.y=P.y;
+  if(!under&&S.holdT0==null){S.holdT0=R.clock;mpEv({k:'hold'});toast('화물칸에 물이 새기 시작합니다 · '+HOLD_T+'초 뒤 해치가 잠깁니다','#ff6a3a')}
+  else toast(under?'갑판으로 올라왔습니다':'화물칸으로 내려왔습니다','#5fd0a8');
+  sfxTick(520,.1,.07,'triangle');sfxTick(300,.2,.07,'triangle');
+}
+function drawHoldGround(){
+  var h=holdRect(),p=hatchPos(),l=ladderPos(),y,L=holdLevel();
+  ctx.fillStyle='#2b2620';ctx.fillRect(h.x,h.y,h.w,h.h);
+  ctx.strokeStyle='rgba(0,0,0,.45)';ctx.lineWidth=2;ctx.beginPath();for(y=h.y+40;y<h.y+h.h;y+=40){ctx.moveTo(h.x,y);ctx.lineTo(h.x+h.w,y)}ctx.stroke();
+  /* 갑판 해치 · 화물칸 사다리 */
+  ctx.fillStyle=L>=1?'#3a2a2a':'#15181a';ctx.fillRect(p.x-40,p.y-40,80,80);
+  ctx.strokeStyle=L>=1?'#a04030':'#d8b030';ctx.lineWidth=6;ctx.strokeRect(p.x-40,p.y-40,80,80);
+  [l,L>=1?null:p].forEach(function(q){if(!q)return;ctx.strokeStyle='#b9c0c6';ctx.lineWidth=4;ctx.beginPath();
+    ctx.moveTo(q.x-16,q.y-30);ctx.lineTo(q.x-16,q.y+30);ctx.moveTo(q.x+16,q.y-30);ctx.lineTo(q.x+16,q.y+30);
+    for(var i=-22;i<=22;i+=11){ctx.moveTo(q.x-16,q.y+i);ctx.lineTo(q.x+16,q.y+i)}ctx.stroke()});
+}
+/* 물·안내 글자는 상자와 사람 위에 그린다 */
+function drawHoldTop(now){
+  var h=holdRect(),L=holdLevel(),S=R.ship;
+  ctx.save();ctx.textAlign='center';ctx.font='900 13px "Noto Sans KR",sans-serif';
+  if(L>0){ctx.fillStyle='rgba(40,120,170,'+(.12+.4*L)+')';ctx.fillRect(h.x,h.y,h.w,h.h);
+    ctx.strokeStyle='rgba(180,225,250,.3)';ctx.lineWidth=2;ctx.beginPath();
+    for(var y=h.y+30;y<h.y+h.h;y+=70)for(var x=h.x+20;x<h.x+h.w-60;x+=120){var ox=x+Math.sin(now*2+y)*14;ctx.moveTo(ox,y);ctx.quadraticCurveTo(ox+18,y-8,ox+36,y)}ctx.stroke()}
+  if(S.hat>0){ctx.strokeStyle='#5fd0a8';ctx.lineWidth=5;ctx.beginPath();ctx.arc(P.x,P.y,26,-Math.PI/2,-Math.PI/2+TAU*S.hat/HATCH_T);ctx.stroke()}
+  ctx.restore();
+}
+/* 안내 글자는 어둠(시야) 위에 그려야 읽힌다 */
+function drawHoldText(){
+  var p=hatchPos(),l=ladderPos(),L=holdLevel();
+  ctx.save();ctx.textAlign='center';ctx.font='900 13px "Noto Sans KR",sans-serif';
+  ctx.fillStyle='#ffe08a';
+  ctx.fillText(L>=1?'해치 잠김 (침수)':'화물칸 해치 · 위에 서면 내려감',p.x,p.y-50);
+  ctx.fillText('사다리 · 위에 서면 올라감',l.x,l.y-40);
+  if(inHold(P.x,P.y)){ctx.fillStyle=L>.6?'#ff6a3a':'#9fd8ff';ctx.fillText(L>=1?'갇혔습니다':'침수 '+Math.round(L*100)+'% · '+Math.ceil(HOLD_T*(1-L))+'초',P.x,P.y-42)}
+  ctx.restore();
 }

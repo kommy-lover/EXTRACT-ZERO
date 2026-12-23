@@ -419,7 +419,7 @@ function endRaid(kind){if(R&&R.range&&state==='raid'){if(kind==='quit'||kind==='
       '<div class="btns"><button class="btn primary" id="again" type="button">보관함으로</button></div>';
   }else{
     SAVE.dead++;
-    var why=kind==='mia'?'제한 시간 안에 탈출하지 못해 실종(MIA) 처리되었습니다.':kind==='quit'?'작전을 포기했습니다.':kind==='gas'?'독가스에 중독되어 쓰러졌습니다.':kind==='mine'?'지뢰가 터져 쓰러졌습니다.':kind==='rad'?'방사선에 피폭되어 쓰러졌습니다.':kind==='steam'?'증기 분출에 휘말려 쓰러졌습니다.':kind==='cold'?'체온이 바닥나 얼어붙었습니다.':kind==='aval'?'눈사태에 휩쓸렸습니다.':kind==='fire'?'불길에 휩싸여 쓰러졌습니다.':kind==='cargo'?'굴러온 컨테이너에 깔렸습니다.':kind==='drum'?'폭발 드럼통에 휘말려 쓰러졌습니다.':kind==='reactor'?'반응로 폭발에 휘말려 쓰러졌습니다.':kind==='crane'?'떨어지는 크레인 화물에 깔렸습니다.':R.mpKillBy?R.mpKillBy+'에게 쓰러졌습니다.':'스캐브에게 쓰러졌습니다.';
+    var why=kind==='mia'?'제한 시간 안에 탈출하지 못해 실종(MIA) 처리되었습니다.':kind==='quit'?'작전을 포기했습니다.':kind==='gas'?'독가스에 중독되어 쓰러졌습니다.':kind==='mine'?'지뢰가 터져 쓰러졌습니다.':kind==='rad'?'방사선에 피폭되어 쓰러졌습니다.':kind==='steam'?'증기 분출에 휘말려 쓰러졌습니다.':kind==='cold'?'체온이 바닥나 얼어붙었습니다.':kind==='aval'?'눈사태에 휩쓸렸습니다.':kind==='fire'?'불길에 휩싸여 쓰러졌습니다.':kind==='drown'?'물에 잠긴 화물칸에서 빠져나오지 못했습니다.':kind==='cargo'?'굴러온 컨테이너에 깔렸습니다.':kind==='drum'?'폭발 드럼통에 휘말려 쓰러졌습니다.':kind==='reactor'?'반응로 폭발에 휘말려 쓰러졌습니다.':kind==='crane'?'떨어지는 크레인 화물에 깔렸습니다.':R.mpKillBy?R.mpKillBy+'에게 쓰러졌습니다.':'스캐브에게 쓰러졌습니다.';
     h='<h2 class="bad">'+(kind==='mia'?'실종':kind==='quit'?'작전 포기':'사망')+'</h2><p class="why">'+why+' 가지고 있던 모든 무장과 아이템을 잃었습니다.</p>'+
       '<div class="sum"><span>맵</span><b>'+R.map.name+'</b><span>작전 모드</span><b style="color:'+m.col+'">'+m.name+'</b><span>생존 시간</span><b>'+tm+'</b><span>스캐브 처치</span><b>'+P.kills+'</b><span>잃은 장비 총가치</span><b style="color:#e0533f">−₩'+fmt(val)+'</b></div>'+
       '<div class="btns"><button class="btn primary" id="again" type="button">보관함으로</button></div>';
@@ -463,7 +463,7 @@ function update(dt){
   var slow=1-((P.eq.armor?P.eq.armor.c:0)*.015+(P.eq.helmet?P.eq.helmet.c:0)*.005);
   speed*=slow;if(R.hatches&&inHatch()){speed*=PR_HATCH_SLOW;if(!P.inHatch){P.inHatch=true;toast('정비 통로 · 나만 지날 수 있습니다. 좁아서 매우 느리게 기어가며 총·칼을 쓸 수 없습니다','#e8a33a')}}else P.inHatch=false;if(P.heal)speed*=.55;if(P.rel)speed*=.92;if(P.cur===3)speed*=1.08;
   if(P.cur===3&&P.mel)speed*=meleeStats().spd;
-  var wsl=curW();if(wsl&&WEAP[wsl.id].slow)speed*=1-WEAP[wsl.id].slow;if(P.boost>0)speed*=1.18;if(P.spdT>0)speed*=P.spdM;if(P.frostT>0)speed*=.6;
+  var wsl=curW();if(wsl&&WEAP[wsl.id].slow)speed*=1-WEAP[wsl.id].slow;if(P.boost>0)speed*=1.18;if(P.spdT>0)speed*=P.spdM;if(P.frostT>0)speed*=.6;if(R.ship)speed*=holdSlow();
   if(P.downed)speed=CRAWL_SPD;
   P.spd=moving?speed:0;
   if(R.lake){if(!P.downed)speed*=coldSpeed()*(P.wet?.45:1)*(R.aval?avalSlow():1);P.spd=moving?speed:0;snowMove(mx,my,speed,moving,dt)}
@@ -1051,6 +1051,7 @@ function render(){
     drawPrint(sp,clamp((1-sa/SND_PRINT_T)*1.4,0,1));
   }
   ctx.globalAlpha=1;
+  if(R.ship)drawHoldText();
   /* floaters */
   ctx.textAlign='center';ctx.font='700 13px "Noto Sans KR",sans-serif';
   for(i=0;i<floaters.length;i++){var fo=floaters[i];ctx.globalAlpha=clamp(1.1-fo.t,0,1);ctx.fillStyle='#000';ctx.fillText(fo.txt,fo.x+1,fo.y+1);ctx.fillStyle=fo.col;ctx.fillText(fo.txt,fo.x,fo.y)}
@@ -1144,7 +1145,7 @@ function buildMiniStatic(){
   mmStatic=document.createElement('canvas');mmStatic.width=mmc.width;mmStatic.height=mmc.height;
   var c=mmStatic.getContext('2d'),k=mmc.width/W;
   c.fillStyle=R.map.mg;c.fillRect(0,0,mmc.width,mmc.height);
-  if(R.ship){c.fillStyle='#10405e';c.fillRect(0,0,mmc.width,mmc.height);hullPath(c,k,0);c.fillStyle='#5a4c3a';c.fill();c.strokeStyle='#c9ced3';c.lineWidth=1.5;c.stroke()}
+  if(R.ship){c.fillStyle='#10405e';c.fillRect(0,0,mmc.width,mmc.height);hullPath(c,k,0);c.fillStyle='#5a4c3a';c.fill();c.strokeStyle='#c9ced3';c.lineWidth=1.5;c.stroke();var hr=holdRect();c.fillStyle='#3a332a';c.fillRect(hr.x*k,hr.y*k,hr.w*k,hr.h*k);c.strokeRect(hr.x*k,hr.y*k,hr.w*k,hr.h*k);c.fillStyle='#ffd050';c.fillRect(hatchPos().x*k-2,hatchPos().y*k-2,5,5)}
   floors.forEach(function(f){c.fillStyle='#434840';c.fillRect(f.x*k,f.y*k,f.w*k,f.h*k)});
   if(R.mineZ)R.mineZ.forEach(function(z){c.fillStyle='rgba(224,83,63,.22)';c.strokeStyle='rgba(232,163,58,.85)';c.lineWidth=1.2;c.beginPath();c.arc(z.x*k,z.y*k,z.r*k,0,TAU);c.fill();c.setLineDash([3,3]);c.stroke();c.setLineDash([])});
   if(R.lake){c.fillStyle='rgba(150,205,230,.75)';c.beginPath();c.ellipse(R.lake.x*k,R.lake.y*k,R.lake.rx*k,R.lake.ry*k,0,0,TAU);c.fill()}
