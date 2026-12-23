@@ -151,7 +151,7 @@ function burnMe(dmg){
   P.burn=3.5;P.burnSrc='fire';if(!(P.burnT>0))P.burnT=0;
   if(dmg>0){P.hp-=dmg;P.hurt=Math.max(P.hurt,.4);addFloater(P.x,P.y-20,'화염 -'+dmg,'#ff8a3a');if(P.hp<=0){P.hp=0;endRaid('fire')}}
 }
-/* v398: 스캐브는 불을 피해 다닌다. 위험 = 예고·분사 중인 배관 + 타고 있는 기름 */
+/* v399: 스캐브는 순찰 중에만 불을 피한다 (수색·전투 때는 그대로 지나감). 위험 = 예고·분사 중인 배관 + 타고 있는 기름 */
 function fireZones(x,y,m){
   var F=R.ref,out=[],i;
   for(i=0;i<F.jets.length;i++){var j=F.jets[i];if(dist(x,y,j.x,j.y)<j.r+m&&jetState(j)>0)out.push(j)}
@@ -168,10 +168,10 @@ function fireAvoid(s,ang,step){
   for(k=1;k<=5;k++)for(t=0;t<2;t++){var a=ang+side*(t?-1:1)*k*.4;if(!bad(a)){s.fireSide=t?-side:side;return a}}
   return null;
 }
-/* 이미 위험 범위 안이면 (서서 쏘는 중이어도) 바깥으로 뛰쳐나온다 */
+/* 순찰 중에 위험 범위 안이면 바깥으로 빠져나온다 */
 function fireFlee(dt){
   for(var i=0;i<scavs.length;i++){var s=scavs[i];
-    if(s.dead||s.cage||s.dummy||s.noAI||s.stunT>0||(R.mpAll&&window.MPG&&MPG.zFollow(s)))continue;
+    if(s.state!=='patrol'||s.dead||s.cage||s.dummy||s.noAI||s.stunT>0||(R.mpAll&&window.MPG&&MPG.zFollow(s)))continue;
     var L=fireZones(s.x,s.y,14);if(!L.length)continue;
     var vx=0,vy=0;L.forEach(function(z){var d=dist(s.x,s.y,z.x,z.y)||1,w=z.r+14-d;vx+=(s.x-z.x)/d*w;vy+=(s.y-z.y)/d*w});
     var base=Math.hypot(vx,vy)>1?Math.atan2(vy,vx):s.ang,sp=220*dt*(s.frostT>0?.3:1);
