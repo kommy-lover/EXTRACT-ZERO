@@ -534,6 +534,26 @@ function removeAmmo(cal,c,n){
   if(g&&g.c===c&&got<n){var m2=Math.min(g.n,n-got);g.n-=m2;got+=m2}
   return got;
 }
+/* v414 화살 종류 바꾸기: 걸린 화살은 가방으로 돌려놓고 총 id 를 그 종류의 변형으로 바꾼다 */
+function arrowStock(c){var n=0;for(var g=1;g<=6;g++)n+=ammoCount(c,g);return n}
+function setArrow(w,cal,quiet){
+  var d=WEAP[w.id];if(!d.bow||d.cal===cal)return false;
+  if(w.mag.n>0){var back={k:'ammo',cal:d.cal,c:w.mag.cls,n:w.mag.n};w.mag.n=0;if(!addToInv(back))dropItem(back)}
+  w.id=cal==='carrow'?d.base:d.base+'~'+cal;
+  for(var g=6;g>=1;g--)if(ammoCount(cal,g)>0){w.sel=g;w.mag.cls=g;break}
+  if(quiet)return true;
+  P.rel=null;toast(CAL[cal].name+' '+ROMAN[w.sel]+'급으로 교체','#e8c46a');sfxTick(520,.04,.06);
+  if(curW()===w&&arrowStock(cal)>0)startReload();
+  return true;
+}
+function cycleArrow(){
+  var w=curW();
+  if(!w||!WEAP[w.id].bow){toast('활을 들고 있을 때만 화살을 바꿀 수 있습니다');return}
+  if(P.downed||P.heal)return;
+  var cur=ARROW_CALS.indexOf(WEAP[w.id].cal),i,c;
+  for(i=1;i<ARROW_CALS.length;i++){c=ARROW_CALS[(cur+i)%ARROW_CALS.length];if(arrowStock(c)>0){setArrow(w,c);if(!$('inv').hidden)renderInv();return}}
+  toast('바꿀 다른 화살이 없습니다');
+}
 /* 상자에서 가져온 탄약: 장착한 총과 같은 탄종이고 총 탄약이 비었거나 같은 등급이면 총 탄약으로 */
 function usesCal(w,cal){return !!w&&!WEAP[w.id].free&&WEAP[w.id].cal===cal}
 function canGunAmmo(it){
@@ -623,7 +643,7 @@ function newPlayer(sp){
   var pkN=Math.max(0,Math.floor(+LD.pick)||0);
   for(var pi=0;pi<SAVE.stash.length&&pkN>0;){var ps=SAVE.stash[pi];if(ps.k!=='pick'){pi++;continue}var pc=Math.min(ps.n||1,pkN);for(var pq=0;pq<pc;pq++)p.inv.push({k:'pick',n:1,r:ps.r,v:ps.v,uid:nid()});pkN-=pc;if((ps.n||1)<=pc)SAVE.stash.splice(pi,1);else{ps.n-=pc;pi++}}
   toolsTake(p);
-  var need={};p.w.forEach(function(w){if(w&&!WEAP[w.id].free)need[WEAP[w.id].cal]=true});
+  var need={};p.w.forEach(function(w){if(w&&!WEAP[w.id].free){need[WEAP[w.id].cal]=true;if(WEAP[w.id].bow)ARROW_CALS.forEach(function(c){need[c]=true})}});
   p.ga={};
   Object.keys(need).forEach(function(cal){
     var a=LD.ammo[cal],n=stashTakeAmmo(cal,a.c,a.n);
@@ -640,6 +660,11 @@ function newPlayer(sp){
     var need2=d.mag-w.mag.n;
     if(need2>0){var got=removeAmmo(d.cal,w.mag.cls,need2);w.mag.n+=got}
   });
+  /* 낀 종류의 화살을 안 챙겼으면 챙긴 화살로 바꿔 끼운다 */
+  p.w.forEach(function(w){if(!w||!WEAP[w.id].bow||w.mag.n>0)return;
+    var d=WEAP[w.id],has=ARROW_CALS.filter(function(c){return ammoCount(c,1)+ammoCount(c,2)+ammoCount(c,3)+ammoCount(c,4)+ammoCount(c,5)+ammoCount(c,6)>0});
+    if(!has.length||has.indexOf(d.cal)>=0)return;
+    setArrow(w,has[0],true);w.mag.n=removeAmmo(has[0],w.sel,WEAP[w.id].mag);w.mag.cls=w.sel});
   p.inv.forEach(function(x){x.start=true});
   p.cur=p.w[0]?0:p.w[1]?1:p.w[2]?2:3;
   return p;
@@ -714,7 +739,8 @@ function fire0(w){
   for(var i=0;i<pn;i++){
     var a=P.ang+(Math.random()+Math.random()-1)*sp*(pn>1?1.2:1);
     var sx=P.x+Math.cos(P.ang)*(14+d.len*.5),sy=P.y+Math.sin(P.ang)*(14+d.len*.5);
-    bullets.push({x:sx,y:sy,vx:Math.cos(a)*d.speed*P_SPEED,vy:Math.sin(a)*d.speed*P_SPEED,dmg:dmg,cls:w.mag.cls,dist:0,maxD:pn>1||isKeep(cal.fx)?d.range:Math.max(d.range,VIS_R+250),rng:d.range,src:'p',fx:d.ignoreArmor?'ignore':cal.fx,suppressed:!!d.suppressed,fall:pn>1?.55:.18});
+    bullets.push({x:sx,y:sy,vx:Math.cos(a)*d.speed*P_SPEED,vy:Math.sin(a)*d.speed*P_SPEED,dmg:dmg,cls:w.mag.cls,dist:0,maxD:pn>1||cal.arrow||cal.fx==='tranq'?d.range:Math.max(d.range,VIS_R+250),rng:d.range,src:'p',fx:d.ignoreArmor?'ignore':cal.fx,suppressed:!!d.suppressed,fall:pn>1?.55:.18,
+      av:cal.arrow?d.cal:undefined,gl:!!cal.boom,ar:cal.fx==='tranq'?'cdart':cal.arrow&&!cal.boom?d.cal:undefined});
   }
   P.recoil=Math.min(P.recoil+d.rec*(P.sneak?SNEAK_RECOIL:1),.1);P.flash=.05;shake=Math.min(shake+d.rec*60+1,6);
   casHot('총성',false);alertScavs(P.x,P.y,d.noise*(cal.q||1));sfxWeapon(w.id,.28*(cal.q||1));
@@ -802,12 +828,11 @@ function hitZone(e,hx,hy){
 var STUN_T=5,STUN_IMM=2;
 var BURN_T=5,BURN_TICK=7; /* 스캐브 화상: 0.5초마다 BURN_TICK 피해 × BURN_T 초 (기존 3 × 3.5초 → 초당 14 / 총 70) */
 function hitScav(s,dmg,cls,zoneForce,src,hx,hy,rear,fx,suppressed,by){
-  if(s.subj&&s.cage){if(isKeep(fx)&&src==='bullet')dartDrop(s.x,s.y,cls,0,0,fxCal(fx));return}
+  if(s.subj&&s.cage){if(fx==='tranq'&&src==='bullet')dartDrop(s.x,s.y,cls);return}
   var zf9=!!(R.mpAll&&window.MPG&&MPG.zFollow(s));
   if(zf9&&src==='remote'){spark(s.x,s.y,'#b8362a',4);return} /* 다른 사람의 탄은 대표 기기가 계산한다 */
   var ap=(by&&window.MPG&&MPG.zPos(by))||P;
   if(fx==='tranq'){tranqScav(s,cls,src,zf9);return}
-  if(fx==='arrow'&&src==='bullet')(R.stuck||(R.stuck=[])).push({s:s,c:cls,t:0,cal:'carrow'}); /* 박힌 화살은 죽을 때 떨어진다 */
   var zone=zoneForce||hitZone(s,hx,hy);
   if(s.dummy&&TP){if(src==='knife')TP.c.kh++;else{TP.c.hits++;if(zone==='head')TP.c.head++}}
   var r=resolveHit(dmg,cls,zone,s.helmet,s.armor,fx);
@@ -818,6 +843,8 @@ function hitScav(s,dmg,cls,zoneForce,src,hx,hy,rear,fx,suppressed,by){
   if(r.had&&!r.pen)sfxTick(1400,.05,.06,'triangle');else sfxTick(220,.07,.08,'sawtooth');
   if(suppressed){if(s.state!=='combat'){s.state='search';s.target={x:ap.x+rnd(-35,35),y:ap.y+rnd(-35,35)};s.searchT=0;s.alertT=0}}else if(s.state!=='combat'){s.state='combat';s.react=9;s.lastKnown={x:ap.x,y:ap.y};s.lostT=0}
   if(rear&&s.hp>0&&s.stunT<=0&&!(s.stunImm>0)){s.stunT=STUN_T;s.burst=0;addFloater(s.x,s.y-34,'기절 '+STUN_T+'초','#e8a33a');sfxTick(520,.1,.1,'square')}
+  if(fx==='psn'&&s.hp>0){s.toxT=6;s.toxD=4+clamp(cls|0,1,6);s.toxC='#7ed957';addFloater(s.x,s.y-34,'중독','#7ed957')}
+  if(fx==='shk'&&s.hp>0&&s.stunT<=0&&!(s.stunImm>0)){s.stunT=1.5+.5*clamp(cls|0,1,6);s.burst=0;addFloater(s.x,s.y-34,'감전 '+s.stunT+'초','#7fd6ff');spark(s.x,s.y,'#7fd6ff',8);sfxTick(1800,.12,.1,'square')}
   if(fx==='inc'&&s.hp>0){if(!(s.burn>0))addFloater(s.x,s.y-34,'화상','#ff8a3a');s.burn=BURN_T;if(!(s.burnT>0))s.burnT=0}
   if(src==='bullet')mouse.hitm=.15;
   if(s.hp<=0)killScav(s,src==='remote'?'r':undefined);else if(zf9)MPG.zFlush(s);
@@ -834,8 +861,6 @@ function tranqScav(s,cls,src,zf){
 }
 /* v410 다트 회수: 빗나간 다트는 바닥에, 적에게 꽂힌 다트는 깨어나거나 죽을 때 그 자리에 떨어진다. 밟으면 줍는다.
    R.darts=바닥 · R.stuck=적에게 꽂힌 것. 내 다트만 내 기기에서 관리한다 */
-function isKeep(fx){return fx==='tranq'||fx==='arrow'} /* 다시 주워 쓸 수 있는 탄 */
-function fxCal(fx){return fx==='arrow'?'carrow':'cdart'}
 /* v412: (x,y) 에서 가장 가까우면서 내가 실제로 걸어갈 수 있는 자리. 내 위치에서 격자로 번져 나가며 찾으므로
    바다·벽 속뿐 아니라 잠긴 방처럼 빈 곳이어도 갈 수 없으면 걸러진다. 이미 주울 수 있는 자리면 그대로 둔다 */
 var REACH_G=12;
@@ -877,22 +902,24 @@ function updDarts(dt){
     if(dist(P.x,P.y,d.x,d.y)>P.r+14||!los(P.x,P.y,d.x,d.y))continue;
     var it={k:'ammo',cal:d.cal,c:d.c,n:1};
     if(!lootAdd(it))continue; /* 가방이 꽉 차면 그대로 둔다 */
-    R.darts.splice(i,1);addFloater(P.x,P.y-20,(d.cal==='carrow'?'화살':'다트')+' 회수 '+ROMAN[d.c]+'급',d.cal==='carrow'?'#e8c46a':'#b58cff');sfxTick(700,.05,.05,'triangle');
+    R.darts.splice(i,1);addFloater(P.x,P.y-20,(CAL[d.cal].arrow?CAL[d.cal].name:'다트')+' 회수 '+ROMAN[d.c]+'급',CAL[d.cal].arrow?'#e8c46a':'#b58cff');sfxTick(700,.05,.05,'triangle');
   }
 }
-function drawArrow(x,y,a,c){
+var ARROW_COL={carrow_f:'#ff8a3a',carrow_p:'#7ed957',carrow_s:'#7fd6ff',carrow_b:'#ff4a3a'};
+function drawArrow(x,y,a,c,cal){
   ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.lineCap='round';
   ctx.strokeStyle='#c9a46a';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-13,0);ctx.lineTo(9,0);ctx.stroke();
   ctx.fillStyle=RC[clamp(c|0,1,6)];ctx.beginPath();ctx.moveTo(15,0);ctx.lineTo(7,-4);ctx.lineTo(7,4);ctx.closePath();ctx.fill();
   ctx.strokeStyle='#e0533f';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-8,0);ctx.lineTo(-13,-4);ctx.moveTo(-8,0);ctx.lineTo(-13,4);ctx.stroke();
+  if(ARROW_COL[cal]){ctx.fillStyle=ARROW_COL[cal];ctx.globalAlpha=.55;ctx.beginPath();ctx.arc(12,0,7,0,TAU);ctx.fill();ctx.globalAlpha=1}
   ctx.restore();
 }
 function drawDarts(now){
   if(!R.darts)return;
   ctx.save();ctx.lineCap='round';
-  for(var i=0;i<R.darts.length;i++){var d=R.darts[i],ar=d.cal==='carrow',g=.25+.15*Math.sin(now*4+i);
+  for(var i=0;i<R.darts.length;i++){var d=R.darts[i],ar=!!CAL[d.cal].arrow,g=.25+.15*Math.sin(now*4+i);
     ctx.fillStyle=(ar?'rgba(232,196,106,':'rgba(181,140,255,')+g+')';ctx.beginPath();ctx.arc(d.x,d.y,11,0,TAU);ctx.fill();
-    if(ar){drawArrow(d.x,d.y,d.a,d.c);continue}
+    if(ar){drawArrow(d.x,d.y,d.a,d.c,d.cal);continue}
     ctx.strokeStyle='#e8e2f5';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(d.x-6,d.y+4);ctx.lineTo(d.x+6,d.y-4);ctx.stroke();
     ctx.strokeStyle='#b58cff';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(d.x-7,d.y+4.7);ctx.lineTo(d.x-3,d.y+2);ctx.stroke()}
   ctx.restore();
@@ -904,7 +931,7 @@ function drawBow(w){
   ctx.strokeStyle=WEAP[w.id].col||'#8a5a30';ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(8,3,15,-1.15,1.15);ctx.stroke();
   ctx.strokeStyle='#e8e4d8';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(14.1,-10.7);ctx.lineTo(pull,3);ctx.lineTo(14.1,16.7);ctx.stroke();
   ctx.restore();
-  if(loaded)drawArrow(P.x+Math.cos(P.ang)*21-Math.sin(P.ang)*3,P.y+Math.sin(P.ang)*21+Math.cos(P.ang)*3,P.ang,w.mag.cls);
+  if(loaded)drawArrow(P.x+Math.cos(P.ang)*21-Math.sin(P.ang)*3,P.y+Math.sin(P.ang)*21+Math.cos(P.ang)*3,P.ang,w.mag.cls,WEAP[w.id].cal);
 }
 var MEL_STAND=33,MEL_R=36; /* v146: 타격 사거리는 예전 그대로 36, 근접 스캐브는 그 사거리 끝(33)에서 멈춰 때린다 — 몸을 밀어붙이지 않음 */
 function hurtPlayer(dmg,cls,fromAng,melee,hx,hy,fx,zf){

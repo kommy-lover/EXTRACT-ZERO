@@ -68,6 +68,7 @@ function onKey(code){
     case 'KeyU':cycleHealItem();break;
     case 'KeyF':autoLoot();break;
     case 'KeyT':cycleAmmo();break;
+    case 'KeyJ':cycleArrow();break;
     case 'KeyM':SET.snd.all=SET.snd.all?0:1;saveSet();toast(SET.snd.all?'소리 켬':'소리 끔');break;
   }
 }
@@ -216,6 +217,7 @@ var tui=$('tui'),TR=76,tPz={},tBP={},tBtns={},tRot=$('rot'),jbM=null,jbA=null,tP
 var TDEF=[
 ['R','KeyR','R','재장전','right:72px;bottom:10px;width:74px','tap'],
 ['T','KeyT','탄종','-','right:10px;bottom:10px;width:62px','tap'],
+['J','KeyJ','🏹','화살','right:152px;bottom:10px;width:56px','tap'],
 ['Q','KeyQ','Q','투척','right:72px;bottom:72px;width:74px','throw'],
 ['Z','KeyZ','투척종류','-','right:10px;bottom:72px;width:62px','tap'],
 ['G','KeyG','G','지뢰설치','right:72px;bottom:134px;width:74px','hold'],
@@ -380,6 +382,7 @@ function tuiFrame(){
   var w0=curW(),tv=(P.cur!==3&&w0)?ROMAN[w0.sel||1]+'급':'-',tid=selThr(),tn=tid?THR[tid].name:'-',tc=tid?thrInv()[tid]:0,mp=selMine(),mnn=mp?mineSelN():0,mv=mp?'Lv'+mkPw(mp):'-';
   var hsel=selHeal(),hn=hsel?MEDS[hsel].name:'-',hcn=hsel?medCount(hsel):0;
   k+='|'+tv+'|'+tn+tc+'|'+mv+mnn+'|'+hn+hcn;
+  var isBow=P.cur!==3&&!!w0&&!!WEAP[w0.id].bow;k+=isBow?'J'+WEAP[w0.id].cal:'';
   var av=tuiAvail();for(var ak in av)k+=av[ak]?'1':'0';
   for(var pk in tBtns)if(tBtns[pk].classList.contains('press'))k+='p'+pk;
   if(k===TI.sk)return;
@@ -393,6 +396,7 @@ function tuiFrame(){
   tBtns.Q.classList.toggle('dim',!hasT);tBtns.Z.classList.toggle('dim',!hasT);
   tBtns.G.classList.toggle('dim',!hasM);tBtns.X.classList.toggle('dim',!hasM);
   tBtns.K.hidden=!hasA;
+  tBtns.J.hidden=!isBow;if(isBow)tBtns.J.lastChild.textContent=CAL[WEAP[w0.id].cal].name;
   /* v114: 지금 쓸 수 없는 버튼은 숨김 (누르고 있는 버튼은 손을 뗄 때까지 유지) */
   for(var bid in av){var bb=tBtns[bid];if(!bb)continue;bb.hidden=!av[bid]&&!bb.classList.contains('press')}
 }
