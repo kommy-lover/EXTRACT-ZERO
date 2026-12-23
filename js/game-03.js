@@ -309,7 +309,7 @@ function altCheck(c){
   for(var i=0;i<scavs.length;i++)if(scavs[i].altRef===c&&!scavs[i].dead)return;
   c.cleared=true;
   solids=solids.filter(function(q){return q!==c.gate});wallDirty=true;
-  var items=[]; /* v394: 황무지는 확정 드랍 없음 */
+  var items=altFill(); /* v394: 황무지는 고급 확정 드랍 없음 · v395: 일반 아이템은 항상 */
   if(Math.random()<.7)items.push(matItem('relic',ri(3,5)));
   if(Math.random()<.5)items.push(genItem(Math.random()<.5?6:5,true));
   if(Math.random()<.5)items.push(genItem(5,true));
@@ -321,10 +321,12 @@ function altCheck(c){
   sfxTick(660,.15,.1,'triangle');sfxTick(990,.18,.1,'triangle');
   altFinalCheck();
 }
+/* v395: 빈 상자 방지 — 2등급 상자 확률표의 아이템 2~3개 */
+function altFill(){var a=[],n=ri(2,3);for(var i=0;i<n;i++)a.push(genItem(rollRarity(2),true));return a}
 /* v392: 제단 4곳을 모두 깨면 맵 중앙에 최종 보상 — 7등급 30% · 6등급 50% · 유물 재료 70% (각각 판정) */
 function altFinalCheck(){
   if(R.altFinal||!R.alt.every(function(c){return c.cleared}))return;
-  var items=[];
+  var items=altFill();
   if(Math.random()<.7)items.push(matItem('relic',ri(6,8)));
   if(Math.random()<.3)items.push({k:'val',name:pick(VALS[7]),r:7,v:Math.round(VAL_PRICE[7]*rnd(.85,1.2)),n:1});
   if(Math.random()<.5)items.push(genItem(6,true));
