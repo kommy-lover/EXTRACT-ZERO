@@ -35,7 +35,7 @@ function buildShipPre(t){
     house(shipX(1080),cy+sd*540*ky-110,260,220,'#4a4640');
     house(shipX(3200),cy+sd*430*ky-120,300,240,'#4a4640')});
   R.ship={bld:bridge,boxes:[],bays:[],on:false,warn:false,dir:1,flip:ri(0,1),n:0,
-    pside:ri(0,1)?1:-1,pwarn:false,pon:false,pt:0,pn:0,boarded:false,ropes:[]};
+    pwarn:false,pon:false,pt:0,pn:0,boarded:false,ropes:[]};
   /* 굴뚝 */
   solids.push({x:Math.round(shipX(470)),y:Math.round(cy-65),w:130,h:130,kind:'stack'});
   /* 컨테이너 적재칸: 세로 줄 · 가운데는 통로 · 군데군데 비어 있음 */
@@ -181,7 +181,7 @@ function drawShip(now,vx,vy,vw,vh){
   ctx.restore();
 }
 /* ===== v403 해적 승선: 중반에 고속정이 붙고 해적이 난간을 넘어온다. 선원 스캐브(g)와 해적(r)은 서로 싸운다 ===== */
-var PIR_AT=240,PIR_LEAD=20,PIR_GAP=1.2,PIR_N={n:9,c:10,t:11},PIR_TIER={n:[2,3],c:[3,4],t:[4,5]};
+var PIR_AT=240,PIR_LEAD=20,PIR_GAP=.6,PIR_N={n:12,c:14,t:16},PIR_TIER={n:[2,3],c:[3,4],t:[4,5]};
 function pirCount(){return PIR_N[R.mode.id]||6} /* 대장 제외 */
 /* i번째 해적. 마지막(i===pirCount())이 대장 */
 function mkPirate(i){
@@ -198,28 +198,30 @@ function mkPirate(i){
 }
 /* 해적·선원이 서로를 노리는 상태인가 (교도소의 진영 적대와 같은 방식) */
 function feud(){return !!(R.prison||(R.ship&&R.ship.boarded))}
+/* v405: 고속정 6척 = 위 3척 + 아래 3척. 해적은 위·아래를 번갈아 올라온다 */
+var PIR_BOATS=[[1100,-1],[1100,1],[2150,-1],[2150,1],[3100,-1],[3100,1]];
 /* n번째 해적이 올라오는 난간 자리 (배 안쪽) */
 function pirSpot(n){
-  var sd=R.ship.pside,base=shipX([1250,2350][n%2]),i,x,y;
-  for(i=0;i<60;i++){x=base+rnd(-170,170);y=H/2+sd*(hullHalf(x)-rnd(40,90));if(pointFree(x,y,16))return {x:x,y:y}}
-  return {x:base,y:H/2+sd*(hullHalf(base)-50)};
+  var bt=PIR_BOATS[n%PIR_BOATS.length],sd=bt[1],base=shipX(bt[0]),i,x,y;
+  for(i=0;i<60;i++){x=base+rnd(-170,170);y=H/2+sd*(hullHalf(x)-rnd(40,90));if(pointFree(x,y,16))return {x:x,y:y,sd:sd}}
+  return {x:base,y:H/2+sd*(hullHalf(base)-50),sd:sd};
 }
 function pirBoard(){
   var S=R.ship,p=pirSpot(S.pn),total=pirCount()+1,s;
   if(R.mpAll){s=reinforce('pir',p.x,p.y);if(!s){S.pn=total;return}}
   else{s=mkPirate(S.pn);s.x=p.x;s.y=p.y}
   S.pn++;
-  s.state='search';s.target={x:p.x+rnd(-260,260),y:H/2+rnd(-90,90)};s.searchT=0;s.alertT=0;s.ang=-S.pside*Math.PI/2;
+  s.state='search';s.target={x:p.x+rnd(-260,260),y:H/2+rnd(-90,90)};s.searchT=0;s.alertT=0;s.ang=-p.sd*Math.PI/2;
   scavs.push(s);sendDeploy([s]);
   spark(p.x,p.y,'#cfe3ff',10);sfxTick(300,.12,.08,'square');
   alertScavs(p.x,p.y,800); /* 선원 스캐브가 난입을 눈치채고 몰려온다 */
   if(s.pcap)toast('해적 대장이 승선했습니다 · 좋은 전리품을 지녔습니다','#ff6a3a');
 }
 function updPirates(dt){
-  var S=R.ship,where=S.pside>0?'아래':'위';
-  if(!S.pwarn&&R.clock>=PIR_AT-PIR_LEAD){S.pwarn=true;if(R.clock<PIR_AT){sfxTick(180,.8,.16,'sawtooth');toast('고속정이 접근합니다 · '+where+'쪽 난간에 해적이 붙습니다','#ff6a3a')}}
+  var S=R.ship;
+  if(!S.pwarn&&R.clock>=PIR_AT-PIR_LEAD){S.pwarn=true;if(R.clock<PIR_AT){sfxTick(180,.8,.16,'sawtooth');toast('고속정 6척이 접근합니다 · 위·아래 난간에 해적이 붙습니다','#ff6a3a')}}
   if(R.clock<PIR_AT)return;
-  if(!S.boarded){S.boarded=true;sfxTick(90,.9,.2,'square');toast('해적 승선! '+where+'쪽 난간을 넘어옵니다','#e0533f')}
+  if(!S.boarded){S.boarded=true;sfxTick(90,.9,.2,'square');toast('해적 승선! 위·아래 난간을 넘어옵니다','#e0533f')}
   if(!evAuth())return;
   /* 방 대표가 도중에 바뀌어도 이미 올라온 수를 세어 이어서 올린다 */
   if(R.mpAll){var left=R.pool.filter(function(q){return q.pool==='pir'&&q.res}).length;S.pn=pirCount()+1-left}
@@ -229,9 +231,9 @@ function updPirates(dt){
 /* 고속정과 갈고리 밧줄 (바다 위, 선체 바로 옆) */
 function drawPirBoats(now){
   var S=R.ship;if(R.clock<PIR_AT-PIR_LEAD)return;
-  var k=clamp((R.clock-(PIR_AT-PIR_LEAD))/PIR_LEAD,0,1),ease=1-(1-k)*(1-k),sd=S.pside;
-  [1250,2350].forEach(function(v,i){
-    var tx=shipX(v),x=tx-(1-ease)*1200,y=H/2+sd*(hullHalf(tx)+74)+Math.sin(now*3+i*2)*3;
+  var k=clamp((R.clock-(PIR_AT-PIR_LEAD))/PIR_LEAD,0,1),ease=1-(1-k)*(1-k);
+  PIR_BOATS.forEach(function(bt,i){
+    var v=bt[0],sd=bt[1],tx=shipX(v),x=tx-(1-ease)*1200,y=H/2+sd*(hullHalf(tx)+74)+Math.sin(now*3+i*2)*3;
     ctx.strokeStyle='rgba(230,245,255,.6)';ctx.lineWidth=k<1?9:4;ctx.beginPath();ctx.moveTo(x-70,y);ctx.lineTo(x-(k<1?230:110),y-14);ctx.moveTo(x-70,y);ctx.lineTo(x-(k<1?230:110),y+14);ctx.stroke();
     ctx.fillStyle='#1f2226';ctx.beginPath();ctx.moveTo(x+85,y);ctx.lineTo(x+40,y-25);ctx.lineTo(x-70,y-22);ctx.lineTo(x-70,y+22);ctx.lineTo(x+40,y+25);ctx.closePath();ctx.fill();
     ctx.strokeStyle='#c0392b';ctx.lineWidth=4;ctx.stroke();
