@@ -228,8 +228,11 @@ function calcMyAmmo(){
   var out=[],seen={};
   ['w0','w1','w2'].forEach(function(k){
     var it=LD[k]?stashFind(LD[k]):null;if(!it)return;
-    var wd=WEAP[it.w.id];if(wd.free)return;var cal=wd.cal,a=LD.ammo[cal],g=a.n>0?a.c:it.w.mag.cls,key=cal+':'+g;
-    if(!seen[key]){seen[key]=1;out.push({cal:cal,c:g})}
+    var wd=WEAP[it.w.id];if(wd.free)return;
+    /* v416: 활은 챙겨 간 화살 종류도 상자에서 나온다. 무기 하나의 몫(60칸)을 종류끼리 나눠 가져 총 탄약이 밀리지 않게 */
+    var cals=wd.bow?ARROW_CALS.filter(function(c){return LD.ammo[c].n>0}):[wd.cal];if(!cals.length)cals=[wd.cal];
+    var key=cals.join();if(seen[key])return;seen[key]=1;
+    cals.forEach(function(cal){var a=LD.ammo[cal],g=a.n>0?a.c:it.w.mag.cls;for(var i=0;i<60/cals.length;i++)out.push({cal:cal,c:g})});
   });
   return out;
 }

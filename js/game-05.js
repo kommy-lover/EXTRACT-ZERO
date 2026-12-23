@@ -559,7 +559,8 @@ function cycleArrow(){
 function usesCal(w,cal){return !!w&&!WEAP[w.id].free&&WEAP[w.id].cal===cal}
 function canGunAmmo(it){
   if(it.k!=='ammo'||!P.ga)return false;
-  if(!P.w.some(function(w){return usesCal(w,it.cal)}))return false;
+  /* v416: 챙겨 간 다른 종류의 화살도 주우면 총 탄약 칸으로 */
+  if(!P.w.some(function(w){return usesCal(w,it.cal)})&&!(P.ga[it.cal]&&arrowSwapBow(it.cal)))return false;
   var g=P.ga[it.cal];return !g||g.n<=0||g.c===it.c;
 }
 function pouchRoom(it){return it.k==='med'&&P.pouch?MED_CAP[it.id]-(P.pouch[it.id]||0):0}
