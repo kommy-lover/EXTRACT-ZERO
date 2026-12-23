@@ -452,7 +452,7 @@ function mpAssign(cfg){
   var cand=[],x,y,st=100;
   for(y=140;y<=H-140;y+=st)for(x=140;x<=W-140;x+=st){
     if(!ok(x,y)||!ok(x+40,y)||!ok(x-40,y)||!ok(x,y+40)||!ok(x,y-40))continue;
-    if(onIce(x,y,60))continue;
+    if(onIce(x,y,60)||nearCasZone(x,y,60))continue;
     if(!pointFree(x,y,34)||inVault(x,y,60)||inGas(x,y,90)||inMine(x,y,110)||inRad(x,y,90)||inBlock(x,y,40))continue;
     if(R.bank&&R.bank.bld){var bb=R.bank.bld;if(x>bb.x-40&&x<bb.x+bb.w+40&&y>bb.y-40&&y<bb.y+bb.h+40)continue}
     cand.push({x:x,y:y});
@@ -495,7 +495,7 @@ function mpAssign(cfg){
   for(k=0;k<n;k++){var base=sp[gid[k]],got=null;
     if(gid.indexOf(gid[k])===k){ps[k]=base;continue}
     for(var rr=55;rr<=400&&!got;rr+=35)for(var q8=0;q8<12&&!got;q8++){var an8=(q8+k)*Math.PI/6,qx=base.x+Math.cos(an8)*rr,qy=base.y+Math.sin(an8)*rr;
-      if(ok(qx,qy)&&pointFree(qx,qy,20)&&los(base.x,base.y,qx,qy)&&ps.every(function(p){return dist(p.x,p.y,qx,qy)>38}))got={x:qx,y:qy}}
+      if(ok(qx,qy)&&pointFree(qx,qy,20)&&!nearCasZone(qx,qy,30)&&los(base.x,base.y,qx,qy)&&ps.every(function(p){return dist(p.x,p.y,qx,qy)>38}))got={x:qx,y:qy}}
     ps[k]=got||{x:base.x,y:base.y}}
   sp=ps;
   var mates=teams.filter(function(t){return t===teams[me]}).length;
