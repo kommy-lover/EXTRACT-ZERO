@@ -322,7 +322,7 @@ function cgSlSize(){var s=CG.sl;if(!s)return;var q=CG.q2;s.cv.width=Math.round(4
 function cgSlUi(){
   var s=CG.sl;if(!s)return;
   var sp=$('cgSpin');if(sp){sp.disabled=CG.busy||cgBetMax()<=0;sp.className='cgSpin'+(CG.bet>=cgBetMax()&&cgBetMax()>0?' allin':'')}
-  var dd=$('cgDD');if(dd){var show=s.pend>0&&s.ph==='done'&&s.res&&s.res.mul>1;dd.hidden=!show;if(show){$('cgDDp').textContent=cgW(s.pend);$('cgDDn').textContent='('+s.dd+'/5회)';$('cgDDh').textContent=s.dd<5?' → 맞히면 '+cgW(s.pend*2):'';
+  var dd=$('cgDD');if(dd){var show=s.pend>0&&s.ph==='done'&&s.res&&s.res.mul>1;dd.hidden=!show;var pc=$('cgPayC');if(pc)pc.style.display=show?'none':''; /* v376: 더블업 중에는 배당표를 숨겨야 색 버튼이 화면 안에 들어온다 */if(show){$('cgDDp').textContent=cgW(s.pend);$('cgDDn').textContent='('+s.dd+'/5회)';$('cgDDh').textContent=s.dd<5?' → 맞히면 '+cgW(s.pend*2):'';
     var bs=dd.querySelectorAll('button');for(var i=0;i<bs.length;i++)bs[i].disabled=CG.busy||(s.dd>=5&&bs[i].className!=='ddc')}}
   var bb=CG.el.querySelectorAll('.cgBet button');for(var j=0;j<bb.length;j++)bb[j].disabled=CG.busy;
 }
