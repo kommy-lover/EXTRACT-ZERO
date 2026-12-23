@@ -793,7 +793,7 @@ function pkrTry(w,h,margins){
       var ix=x+t,iy=y+t,iw=w-2*t,ih=h-2*t,pts=[];
       if(side==='t'||side==='b'){var fy=side==='t'?iy+ih-24:iy+24;[-60,0,60].forEach(function(o){pts.push([cx+o,fy])})}
       else{var fx=side==='l'?ix+iw-24:ix+24;[-50,0,50].forEach(function(o){pts.push([fx,cy+o])})}
-      pts.forEach(function(p,k){addContainer(p[0],p[1],3);var c=conts[conts.length-1];rebuildBoost(c);c.items.push(k===1?(Math.random()<.6?pkrLoot(6):pkrLoot(5)):(Math.random()<.6?pkrLoot(5):genItem(5,true)));if(k===1)c.items.push(genItem(6,true));c.name=pick(['락픽 보관 금고','은닉 금고','잠금 보관함'])});
+      pts.forEach(function(p,k){addContainer(p[0],p[1],3);var c=conts[conts.length-1];if(!R.map.port)rebuildBoost(c);/* v390: 항구는 락픽 방 등급 상향·추가 6등급 없음 */c.items.push(k===1?(Math.random()<.6?pkrLoot(6):pkrLoot(5)):(Math.random()<.6?pkrLoot(5):genItem(5,true)));if(k===1&&!R.map.port)c.items.push(genItem(6,true));c.name=pick(['락픽 보관 금고','은닉 금고','잠금 보관함'])});
       R.pickRoom={x:x,y:y,w:w,h:h,open:false};
       reserved.push({x:cx,y:cy,r:Math.hypot(w,h)/2+30});
       wps=wps.filter(function(q){return !(q.x>x-40&&q.x<x+w+40&&q.y>y-40&&q.y<y+h+40)});
@@ -867,15 +867,16 @@ function genMap(){
   for(i=0;i<nt;i++)tufts.push([rnd(0,W),rnd(0,H),rnd(0,1)]);
 
   /* containers: loot points with rarity 1-6 items */
+  var pvHot=MP.port?pick(blds.filter(function(b){return b.vault})):null;
   blds.forEach(function(b){
     var vt=!!b.vault,pv=vt&&!!MP.port,n=pv?2:vt?ri(3,4):ri(2,4)+(b.hall?Math.round(b.w*b.h/150000):0)+(R.map.terrain?Math.round(b.w*b.h/2500000):0)+(b.bank?3:0);rollVault=vt;
-    /* v389: 항구 보안실은 고급 드랍 상자 1개 + 일반 2등급 상자 1개 */
+    /* v390: 항구 보안실은 3등급 1개 + 2등급 1개, 고급 드랍은 무작위 보안실 한 곳의 3등급 상자만 */
     for(var j=0;j<n;j++){
       for(var a=0;a<14;a++){
         var x=rnd(b.x+t+34,b.x+b.w-t-34),y=rnd(b.y+t+30,b.y+b.h-t-30);
         if(b.doors.some(function(d){return dist(d.cx,d.cy,x,y)<80}))continue;
         if(!pointFree(x,y,20))continue;
-        if(pv)rollVault=!j;
+        if(pv)rollVault=!j&&b===pvHot;
         addContainer(x,y,pv&&j?2:vt?3:b.bank?wpick([[2,50],[3,50]]):wpick(R.mode.bld));break;
       }
     }
