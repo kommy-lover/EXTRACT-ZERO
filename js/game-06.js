@@ -529,10 +529,10 @@ function update(dt){
       }
     }
     if(P.heal.t>=P.heal.dur&&P.heal.ally){var amd=MEDS[P.heal.id];if(P.heal.ally.coop)MPG.heal(P.heal.ally,P.heal.id);else if(P.heal.ally.down)reviveAlly(P.heal.ally,amd.hp||0);else{var ha=P.heal.ally;ha.hp=Math.min(ha.maxhp,ha.hp+(amd.hp||0));ha.hpShow=2.5;addFloater(ha.x,ha.y-18,'+'+Math.round(amd.hp||0),'#79b665');toast('동료 치료 · '+amd.name+' · 체력 '+Math.round(ha.hp),'#79b665');sfxTick(700,.12,.07,'triangle')}P.heal=null}
-    else if(P.heal.t>=P.heal.dur){var md=MEDS[P.heal.id];if(md.hot)P.hot={rate:md.hp/md.hot,t:md.hot};else P.hp=Math.min(P.maxhp,P.hp+md.hp);if(md.boost){P.boost=md.boost;P.sta=100;P.exhaust=false}if(md.filt)P.filtT=Math.max(P.filtT||0,md.filt);if(md.spdT){P.spdM=Math.max(P.spdT>0?P.spdM:1,md.spdM);P.spdT=Math.max(P.spdT||0,md.spdT)}if(md.visT){P.visM=Math.max(P.visT>0?P.visM:1,md.visM);P.visT=Math.max(P.visT||0,md.visT)}if(md.anti){P.tox=0;P.rad=0}if(md.flatRed){P.guardRed=Math.max(P.guard>0?P.guardRed:0,md.flatRed);P.guard=Math.max(P.guard,md.guardTime)}
+    else if(P.heal.t>=P.heal.dur){var md=MEDS[P.heal.id];if(md.hot)P.hot={rate:md.hp/md.hot,t:md.hot};else P.hp=Math.min(P.maxhp,P.hp+md.hp);if(md.boost){P.boost=md.boost;P.sta=100;P.exhaust=false}if(md.filt)P.filtT=Math.max(P.filtT||0,md.filt);if(md.spdT){P.spdM=Math.max(P.spdT>0?P.spdM:1,md.spdM);P.spdT=Math.max(P.spdT||0,md.spdT)}if(md.hideT){P.hideM=md.hideM;P.hideT=Math.max(P.hideT||0,md.hideT)}if(md.visT){P.visM=Math.max(P.visT>0?P.visM:1,md.visM);P.visT=Math.max(P.visT||0,md.visT)}if(md.anti){P.tox=0;P.rad=0}if(md.flatRed){P.guardRed=Math.max(P.guard>0?P.guardRed:0,md.flatRed);P.guard=Math.max(P.guard,md.guardTime)}
       if(md.upT){if(md.upA){P.upA=Math.max(P.upAT>0?P.upA:0,md.upA);P.upAT=Math.max(P.upAT,md.upT)}if(md.upH){P.upH=Math.max(P.upHT>0?P.upH:0,md.upH);P.upHT=Math.max(P.upHT,md.upT)}}
       if(md.rep){var eg=P.eq[md.repT],kl=P.kitRem[P.heal.id]||0;toast(md.name+' 사용 · '+(md.repT==='helmet'?'헬멧 ':'방탄복 ')+(eg?Math.ceil(eg.dur)+'/'+eg.max:'-')+(kl>0?' · 키트 잔량 '+Math.ceil(kl)+'/'+md.rep:''),'#79b665')}
-      P.burn=0;if(!md.rep)toast((md.upT||md.filt||md.spdT||md.visT)?md.name+' 사용 · '+medDesc(md):md.flatRed?md.name+' 사용 · 피해 −'+md.flatRed+' / '+md.guardTime+'초':MEDS[P.heal.id].name+' 사용 · 체력 '+Math.round(P.hp),'#79b665');P.heal=null;sfxTick(700,.12,.07,'triangle')}
+      P.burn=0;if(!md.rep)toast((md.upT||md.filt||md.spdT||md.visT||md.hideT)?md.name+' 사용 · '+medDesc(md):md.flatRed?md.name+' 사용 · 피해 −'+md.flatRed+' / '+md.guardTime+'초':MEDS[P.heal.id].name+' 사용 · 체력 '+Math.round(P.hp),'#79b665');P.heal=null;sfxTick(700,.12,.07,'triangle')}
   }
   if(P.heal&&P.heal.ally&&!P.heal.ally.coop&&P.heal.ally.ally&&(P.heal.ally.dead||dist(P.x,P.y,P.heal.ally.x,P.heal.ally.y)>150)){var rf2={k:'med',id:P.heal.id,n:1};if(!lootAdd(rf2))dropItem(rf2);toast('동료가 멀어져 치료가 취소됐습니다 · 아이템 반환','#e8a33a');P.heal=null;if(!$('inv').hidden)renderInv()}
   if(P.heal&&P.heal.ally&&P.heal.ally.coop&&window.MPG){var mt0=MPG.mateById(P.heal.ally.id);if(!mt0||dist(P.x,P.y,mt0.x,mt0.y)>150){var rf={k:'med',id:P.heal.id,n:1};if(!lootAdd(rf))dropItem(rf);toast('팀원이 멀어져 치료가 취소됐습니다 · 아이템 반환','#e8a33a');P.heal=null;if(!$('inv').hidden)renderInv()}}
@@ -550,6 +550,7 @@ function update(dt){
   if(P.trailHold>0)P.trailHold-=dt;
   if(P.hpTrail==null||P.hpTrail<P.hp)P.hpTrail=P.hp;else if(!(P.trailHold>0))P.hpTrail=Math.max(P.hp,P.hpTrail-P.maxhp*.35*dt);
   if(P.spdT>0){P.spdT-=dt;if(P.spdT<=0){P.spdT=0;toast('가속 효과 종료','#e8a33a')}}
+  if(P.hideT>0){P.hideT-=dt;if(P.hideT<=0){P.hideT=0;toast('딜러 조끼 효과 종료','#e8a33a')}}
   if(P.visT>0){P.visT-=dt;if(P.visT<=0){P.visT=0;toast('시야 확장 효과 종료','#e8a33a')}}
   if(P.boost>0)P.boost-=dt;if(P.guard>0)P.guard=Math.max(0,P.guard-dt);
   if(P.upAT>0){P.upAT-=dt;if(P.upAT<=0){P.upAT=0;P.upA=0;toast('방탄복 강화 효과 종료','#e8a33a')}}

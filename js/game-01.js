@@ -233,6 +233,8 @@ var MEDS={
   sprintB:{name:'전력 도주 앰풀',hp:0,t:.6,rar:5,stack:2,val:20000,spdT:45,spdM:1.4,craft:1},
   visA:{name:'전술 시야 앰풀',hp:0,t:.6,rar:3,stack:3,val:7000,visT:45,visM:1.25,craft:1},
   visB:{name:'광역 전술 시야 앰풀',hp:0,t:.6,rar:5,stack:2,val:18000,visT:70,visM:1.45,craft:1},
+  /* v380: 카지노 전용 재료(금장 칩) 제작품. hideT=지속(초) · hideM=스캐브가 알아채는 속도 배율 */
+  vest:{name:'딜러 조끼',hp:0,t:1.2,rar:4,stack:2,val:12000,hideT:20,hideM:.35,craft:1},
   /* 일반 맵 재료로 만드는 소모품 */
   guardP:{name:'검문소 방호제',hp:0,t:1,rar:4,stack:3,val:7500,flatRed:12,guardTime:40,craft:1},
   armU:{name:'철근 보강 장갑재',hp:0,t:1.2,rar:3,stack:3,val:6000,upA:1,upT:300,craft:1},
@@ -259,6 +261,7 @@ function medDesc(md){
   if(md.flatRed)return '피격 피해 −'+md.flatRed+' / '+md.guardTime+'초';
   if(md.filt)return '독가스·방사능 면역 / '+md.filt+'초';
   if(md.spdT)return '이동 속도 +'+Math.round((md.spdM-1)*100)+'% · 스태미나 무소모 / '+md.spdT+'초';
+  if(md.hideT)return '스캐브가 알아채는 속도 −'+Math.round((1-md.hideM)*100)+'% / '+md.hideT+'초';
   if(md.visT)return '시야 +'+Math.round((md.visM-1)*100)+'% / '+md.visT+'초';
   return '+'+md.hp+' HP'+(md.hot?' · '+md.hot+'초 지속':'')+(md.boost?' · 가속':'')+(md.cure?' · 화상해제':'')+(md.anti?' · 독·방사능 해제':'');
 }
@@ -304,11 +307,12 @@ var THR={
 function thrItem(id,n){return {k:'thr',id:id,n:n,r:THR[id].rar,v:THR[id].val}}
 var MATS={sensor:{name:'정찰 센서 모듈',src:'지뢰밭 폐기지',val:2500,rar:3},cata:{name:'촉매 앰풀',src:'화학 공단',val:3000,rar:3},ura:{name:'우라늄 광석',src:'방사능 폐광',val:4000,rar:4},frost:{name:'서리 결정',src:'설원 기지',val:3000,rar:3},cuff:{name:'락픽 부품',src:'교도소 폭동',val:2500,rar:3},seal:{name:'컨테이너 봉인',src:'항구 야간',val:2500,rar:3},sample:{name:'연구 샘플',src:'지하 연구소',val:3500,rar:3},gold:{name:'금괴 조각',src:'은행 강도',val:4500,rar:4},key:{name:'암호 키 조각',src:'군 보안 시설',val:3000,rar:3},
   /* 일반 맵 6곳 전용 재료 (외곽 부지~황무지) */
+  chip:{name:'금장 칩',src:'카지노 호텔',val:3000,rar:3},
   powder:{name:'신호 화약',src:'외곽 부지',val:2000,rar:2},stamp:{name:'검문 인장',src:'국경 검문소',val:2500,rar:3},rebar:{name:'철근 다발',src:'폐허 도심',val:2500,rar:3},steel:{name:'정제 강철',src:'공단',val:3000,rar:3},herb:{name:'사막 약초',src:'사막 기지',val:2500,rar:3},relic:{name:'황무지 유물 파편',src:'황무지',val:4000,rar:4},blade:{name:'단련 칼날',src:'백병전 구역',val:2500,rar:3},relay:{name:'구조대 보급품',src:'구조 작전지',val:3500,rar:3},serum:{name:'의료 약품 앰풀',src:'병원',val:3000,rar:3},dcore:{name:'의료 드론 모듈',src:'병원',val:4500,rar:4}},MAT_STACK=20;
-var STD_MAT={m:'sensor',o:'powder',d:'stamp',u:'rebar',i:'steel',s:'herb',e:'relic',k:'blade',a:'relay'};
+var STD_MAT={m:'sensor',o:'powder',d:'stamp',u:'rebar',i:'steel',s:'herb',e:'relic',k:'blade',a:'relay',z:'chip'};
 function matItem(id,n){return {k:'mat',id:id,n:n,r:MATS[id].rar,v:MATS[id].val}}
 /* 제작 레시피: 맵 고유 재료 n개 → 범용 소모품 1개 */
-var CRAFTS=[{id:'antiGel',mat:'sample',n:2},{id:'fastInj',mat:'sample',n:3},{id:'regen',mat:'sample',n:6},{id:'sprintA',mat:'gold',n:3},{id:'sprintB',mat:'gold',n:6},{id:'visA',mat:'key',n:3},{id:'visB',mat:'key',n:6},{id:'herbK',mat:'herb',n:2},{id:'armU',mat:'rebar',n:3},{id:'guardP',mat:'stamp',n:3},{id:'helI',mat:'steel',n:4},{id:'bodyW',mat:'relic',n:5},{id:'serumP',mat:'serum',n:3},{id:'nanoK',mat:'serum',n:6},{id:'fieldK',mat:'relay',n:2},{id:'scoutV',mat:'relay',n:3},{id:'rescueI',mat:'relay',n:6},{id:'bladeP',mat:'blade',n:4},{id:'powM',mat:'powder',n:2},{id:'catM',mat:'cata',n:2},{id:'frostM',mat:'frost',n:2},{id:'sealM',mat:'seal',n:3}];
+var CRAFTS=[{id:'antiGel',mat:'sample',n:2},{id:'fastInj',mat:'sample',n:3},{id:'regen',mat:'sample',n:6},{id:'sprintA',mat:'gold',n:3},{id:'sprintB',mat:'gold',n:6},{id:'visA',mat:'key',n:3},{id:'visB',mat:'key',n:6},{id:'herbK',mat:'herb',n:2},{id:'armU',mat:'rebar',n:3},{id:'guardP',mat:'stamp',n:3},{id:'helI',mat:'steel',n:4},{id:'bodyW',mat:'relic',n:5},{id:'serumP',mat:'serum',n:3},{id:'nanoK',mat:'serum',n:6},{id:'fieldK',mat:'relay',n:2},{id:'scoutV',mat:'relay',n:3},{id:'rescueI',mat:'relay',n:6},{id:'bladeP',mat:'blade',n:4},{id:'powM',mat:'powder',n:2},{id:'catM',mat:'cata',n:2},{id:'frostM',mat:'frost',n:2},{id:'sealM',mat:'seal',n:3},{id:'vest',mat:'chip',n:4}];
 var CRAFT_THR=['tScout','tCombat','tCover','tGas','tRad','tFrost','tFlash','tSmoke','tHeal','tHealX','tDrone','tDroneX','tCluster','tClusterX','tSample','tHerb','tRelic','tSerum','tKey','tRelay','tDcore','tRebar','tSteel'];
 var PICK_RECIPE={mat:'cuff',n:2,val:4000,rar:4};
 /* 특수 지뢰: 대인지뢰 + 투척류 → 터질 때 투척 효과가 함께 발동 (폭발 피해는 MTY_DMG 배). 지뢰 종류 키 = 위력 + 100×종류번호 (0 = 일반) */
@@ -329,10 +333,10 @@ function mineSelf(k){return Math.round((40+9*mkPw(k))*(mkTy(k)&&mkTy(k)!==C4_TY?
 var TIERW={1:[44,28,16,8,3,1],2:[16,26,28,19,9,2],3:[3,10,22,28,23,14]};
 var CONT_NAMES={1:['서랍장','가방','공구함','냉장고','쓰레기통'],2:['군용 보급 상자','의료 가방','탄약 상자'],3:['금고','무기 보관함','VIP 가방']};
 var CONT_COL={1:'#6b5a3d',2:'#4f6040',3:'#7a5a22'};
-var MEDNAMES=['powM','catM','frostM','cuffM','sealM','uraM','rageA','bladeP','fieldK','scoutV','rescueI','gauze','bandage','burnk','antiD','trauma','guardL','armA','repA','pain','gasF','ifak','guard','armB','repB','repH','repHB','helB','adren','grizzly','guardH','bodyA','surg','guardX','armC','blood','bodyC','antiGel','herbK','armU','visA','guardP','fastInj','sprintA','helI','regen','visB','sprintB','bodyW','serumP','nanoK']; /* 등급 순 정렬 */
+var MEDNAMES=['vest','powM','catM','frostM','cuffM','sealM','uraM','rageA','bladeP','fieldK','scoutV','rescueI','gauze','bandage','burnk','antiD','trauma','guardL','armA','repA','pain','gasF','ifak','guard','armB','repB','repH','repHB','helB','adren','grizzly','guardH','bodyA','surg','guardX','armC','blood','bodyC','antiGel','herbK','armU','visA','guardP','fastInj','sprintA','helI','regen','visB','sprintB','bodyW','serumP','nanoK']; /* 등급 순 정렬 */
 var MCAT=[['heal','회복','#79b665'],['cure','해독·정화','#4fd1c5'],['guard','방호제','#e8a33a'],['up','방어구 강화','#a566e0'],['buff','능력 강화','#e0533f']];
-function medCat(md){if(md.upT||md.rep)return 'up';if(md.flatRed)return 'guard';if(md.spdT||md.visT)return 'buff';if(md.filt||md.anti||(md.cure&&!(md.hp>20)))return 'cure';return 'heal'}
-var MED_CAP={powM:4,catM:4,frostM:4,cuffM:3,sealM:3,uraM:3,rageA:3,bladeP:3,fieldK:4,scoutV:3,rescueI:2,repA:3,repB:2,repH:3,repHB:2,guardP:3,armU:3,helI:3,herbK:4,bodyW:2,serumP:3,nanoK:2,fastInj:3,antiGel:4,regen:2,sprintA:3,sprintB:2,visA:3,visB:2,antiD:4,gasF:3,gauze:8,bandage:6,burnk:4,trauma:5,guardL:4,armA:3,pain:4,ifak:4,guard:3,armB:3,helB:3,adren:3,grizzly:3,guardH:3,bodyA:3,surg:2,guardX:2,armC:2,blood:2,bodyC:2}; /* 별도 치료 보관 한도 */
+function medCat(md){if(md.upT||md.rep)return 'up';if(md.flatRed)return 'guard';if(md.spdT||md.visT||md.hideT)return 'buff';if(md.filt||md.anti||(md.cure&&!(md.hp>20)))return 'cure';return 'heal'}
+var MED_CAP={vest:2,powM:4,catM:4,frostM:4,cuffM:3,sealM:3,uraM:3,rageA:3,bladeP:3,fieldK:4,scoutV:3,rescueI:2,repA:3,repB:2,repH:3,repHB:2,guardP:3,armU:3,helI:3,herbK:4,bodyW:2,serumP:3,nanoK:2,fastInj:3,antiGel:4,regen:2,sprintA:3,sprintB:2,visA:3,visB:2,antiD:4,gasF:3,gauze:8,bandage:6,burnk:4,trauma:5,guardL:4,armA:3,pain:4,ifak:4,guard:3,armB:3,helB:3,adren:3,grizzly:3,guardH:3,bodyA:3,surg:2,guardX:2,armC:2,blood:2,bodyC:2}; /* 별도 치료 보관 한도 */
 var WEAP_POOL={
   1:['slingshot','shot','glock','ruger22','mkiv22','dbl','makarov','ripp1'],
   2:['shot','ar','smg','m1911','mosin','python','uzi','g18','mini14','garand','aks74u','remslug','mkivinc','ripp2'],

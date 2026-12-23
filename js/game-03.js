@@ -1556,6 +1556,8 @@ function useSafe(c){
   c.on=true;c.name='빈 금고';R.wallet+=c.cash;R.czSafe=(R.czSafe||0)+c.cash;
   toast('금고 개방 +₩'+fmt(c.cash)+' · 칩 ₩'+fmt(R.wallet)+' (탈출해야 현금으로 환급됩니다)','#79b665');
   sfxTick(520,.2,.1,'square');sfxTick(780,.25,.08,'square');
+  dropItem(matItem('chip',ri(1,2))); /* v380: 금고에서는 금장 칩도 나온다 (발밑에 떨어짐) */
+  toast('금장 칩이 발밑에 떨어졌습니다','#e8c14a');
 }
 function useSlot(c){cgOpen(c)}
 /* v367: 도박 기기 파괴 — 내 총알·근접 공격과 폭발로 부술 수 있다. 부수면 다시 못 쓰고 카지노 경비가 적대. v368: 룰렛·블랙잭 테이블도 대상 (금고는 제외) */
@@ -1577,6 +1579,7 @@ function slotBreak(o,remote){
   if(!remote){
     var back=Math.floor(Math.max(0,o.lost||0)*SLOT_REFUND);o.lost=0;
     if(back>0){R.wallet+=back;addFloater(o.x,o.y-38,'+₩'+fmt(back),'#f0c040');toast('부서진 기기에서 ₩'+fmt(back)+' 회수 · 칩 ₩'+fmt(R.wallet)+' (탈출해야 현금으로 환급됩니다)','#79b665')}
+    if(Math.random()<.3){dropItem(matItem('chip',1));addFloater(o.x,o.y-54,'금장 칩!','#e8c14a')}
     mpEv({k:'slb',i:R.casino.mach.indexOf(o)});casHot('기물 파손',false)}
 }
 function slotBlast(x,y,r,dmg){

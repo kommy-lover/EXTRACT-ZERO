@@ -856,13 +856,13 @@ function startHeal(id){
     if(mdx.upH&&!mdx.upA&&!P.eq.helmet){toast('착용한 헬멧이 없습니다','#e0533f');return}
     if(mdx.upA&&mdx.upH&&!P.eq.armor&&!P.eq.helmet){toast('착용한 방어구가 없습니다','#e0533f');return}
   }
-  if(P.hp>=P.maxhp&&!mdx.boost&&!mdx.flatRed&&!mdx.upT&&!mdx.rep&&!mdx.spdT&&!mdx.visT&&!(mdx.cure&&P.burn>0)&&!mdx.filt&&!(mdx.anti&&(P.tox>0||P.rad>0))){toast('체력이 가득 찼습니다');return}
+  if(P.hp>=P.maxhp&&!mdx.boost&&!mdx.flatRed&&!mdx.upT&&!mdx.rep&&!mdx.spdT&&!mdx.visT&&!mdx.hideT&&!(mdx.cure&&P.burn>0)&&!mdx.filt&&!(mdx.anti&&(P.tox>0||P.rad>0))){toast('체력이 가득 찼습니다');return}
   if(!takeMed(id))return;
   P.heal={id:id,t:0,dur:MEDS[id].t};if(MEDS[id].cure)P.burn=0;
   if(!$('inv').hidden)renderInv();
 }
 /* v191: 멀티 팀원 치료 — Y: 가까운 팀원에게 선택한 치료템 사용, U: 줄 치료템 선택 */
-function healGiveable(m){var d=MEDS[m];return !d.rep&&(d.hp>0||d.cure||d.anti||d.flatRed||d.boost||d.filt||d.spdT||d.visT||d.upT)}
+function healGiveable(m){var d=MEDS[m];return !d.rep&&(d.hp>0||d.cure||d.anti||d.flatRed||d.boost||d.filt||d.spdT||d.visT||d.hideT||d.upT)}
 function healList(){return MEDNAMES.filter(function(m){return medCount(m)>0&&healGiveable(m)})}
 function selHeal(){var l=healList();if(!l.length)return null;if(l.indexOf(P.hSel)<0)P.hSel=l[0];return P.hSel}
 function cycleHealItem(){
@@ -898,7 +898,7 @@ function healMate(){
   var id=selHeal();
   if(!id){toast('팀원에게 쓸 치료 아이템이 없습니다','#e0533f');return}
   var md=MEDS[id];
-  if(!t.dn&&md.hp>0&&!md.cure&&!md.anti&&!md.flatRed&&!md.boost&&!md.filt&&!md.spdT&&!md.visT&&!md.upT&&(t.hp||0)>=100){toast(t.name+'의 체력이 가득 찼습니다');return}
+  if(!t.dn&&md.hp>0&&!md.cure&&!md.anti&&!md.flatRed&&!md.boost&&!md.filt&&!md.spdT&&!md.visT&&!md.hideT&&!md.upT&&(t.hp||0)>=100){toast(t.name+'의 체력이 가득 찼습니다');return}
   if(!takeMed(id))return;
   P.heal={id:id,t:0,dur:Math.max(1,md.t),ally:t};
   toast(t.name+'에게 '+md.name+' 사용 중…','#79b665');
@@ -910,6 +910,7 @@ function applyMedFx(md,skipHp){
   if(md.boost){P.boost=md.boost;P.sta=100;P.exhaust=false}
   if(md.filt)P.filtT=Math.max(P.filtT||0,md.filt);
   if(md.spdT){P.spdM=Math.max(P.spdT>0?P.spdM:1,md.spdM);P.spdT=Math.max(P.spdT||0,md.spdT)}
+  if(md.hideT){P.hideM=md.hideM;P.hideT=Math.max(P.hideT||0,md.hideT)}
   if(md.visT){P.visM=Math.max(P.visT>0?P.visM:1,md.visM);P.visT=Math.max(P.visT||0,md.visT)}
   if(md.anti){P.tox=0;P.rad=0}
   if(md.flatRed){P.guardRed=Math.max(P.guard>0?P.guardRed:0,md.flatRed);P.guard=Math.max(P.guard,md.guardTime)}
@@ -1125,8 +1126,9 @@ function updScav(s,dt){
   if(s.guardian&&s.altRef&&s.altRef.on){seen=true;s.lastKnown={x:T.x,y:T.y};s.lostT=0}
   /* 플레이어 화면에 보이는 상태에서만 사격 허용 */
   s.tgv=T;s.exposed=R.range?clear&&d<wd.range*.9:T.rid?(clear&&d<Math.min(VIS_BASE,560)):T.faction?(clear&&d<wd.range*.9):(clear&&d<VIS_R&&onScreen(s.x,s.y,40)&&((!R.map.lab&&!R.map.port&&!hospBO())||canSee(s.x,s.y)));
-  if(seen){s.react+=dt;s.lastKnown={x:T.x,y:T.y};if(s.react>=s.reactT&&s.state!=='combat'){s.state='combat';s.lostT=0}}
-  else if(heard){s.react+=dt*.8;s.lastKnown={x:T.x+rnd(-60,60),y:T.y+rnd(-60,60)};if(s.state==='patrol'&&s.react>=s.reactT*.7){s.state='search';s.target=s.lastKnown;s.searchT=0}}
+  var hk=T.hideT>0?T.hideM||.35:T.hid?.35:1; /* v380: 딜러 조끼 — 알아채는 속도 감소 */
+  if(seen){s.react+=dt*hk;s.lastKnown={x:T.x,y:T.y};if(s.react>=s.reactT&&s.state!=='combat'){s.state='combat';s.lostT=0}}
+  else if(heard){s.react+=dt*.8*hk;s.lastKnown={x:T.x+rnd(-60,60),y:T.y+rnd(-60,60)};if(s.state==='patrol'&&s.react>=s.reactT*.7){s.state='search';s.target=s.lastKnown;s.searchT=0}}
   else s.react=Math.max(0,s.react-dt*.5);
 
   /* v250: 바리케이드가 플레이어를 가리면, 아직 전투 상태가 아니거나 마지막 위치가 없어도

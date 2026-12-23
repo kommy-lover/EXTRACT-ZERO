@@ -39,7 +39,7 @@ function specStop(){if(R)R.spec=null;specBar();var rs=document.getElementById('r
 function sendState(){
   if(!R||!R.mpAll||!P||state!=='raid')return;lastSend=performance.now();
   var w=curW(),wl=P.cur===3||!w?10:WEAP[w.id].len;
-  out({t:'s',id:me,x:Math.round(P.x),y:Math.round(P.y),a:Math.round(P.ang*100)/100,w:wl,h:P.eq.helmet?RC[P.eq.helmet.c]:'#d8b894',k:P.knifeAnim>0?1:0,mi:(P.knifeAnim>0&&P.mel)?P.mel.id:undefined,sn:P.sneak?1:0,sp:P.sprint?1:0,nz:P.noise,v:Math.round(P.spd),hp:Math.round(P.hp),dn:P.downed?Math.ceil(P.downT):0,dr:droneList()});
+  out({t:'s',id:me,x:Math.round(P.x),y:Math.round(P.y),a:Math.round(P.ang*100)/100,w:wl,h:P.eq.helmet?RC[P.eq.helmet.c]:'#d8b894',k:P.knifeAnim>0?1:0,mi:(P.knifeAnim>0&&P.mel)?P.mel.id:undefined,sn:P.sneak?1:0,sp:P.sprint?1:0,nz:P.noise,hd:P.hideT>0?1:0,v:Math.round(P.spd),hp:Math.round(P.hp),dn:P.downed?Math.ceil(P.downT):0,dr:droneList()});
 }
 var lastSend=0;
 /* v257: 내 드론 [종류, x, y, 방향] — 0 치료 · 1 정화 치료 · 2 전투 · 3 감시 · 4 지뢰 살포 */
@@ -210,7 +210,7 @@ function zOn(){return !!(R&&R.mpAll&&R.map&&ZORD.length>1)}
 function zAuth(){for(var i=0;i<ZORD.length;i++){var id=ZORD[i];if(id===me){if(state==='raid'&&R&&!R.spec)return id}else{var r=RPL[id];if(r&&!r.dead&&!r.gone&&!r.drop)return id}}return null}
 function zFollow(s){return s.sk!=null&&SC[s.sk]===s&&zOn()&&zAuth()!==me&&performance.now()-ZLAST<2000}
 function zPos(id){var r=RPL[id];return r&&r.seen?{x:r.tx,y:r.ty}:null}
-function zRemote(r){return {rid:r.id,x:r.tx,y:r.ty,sneak:!!r.sn,sprint:!!r.sp,noise:r.nz||40,spd:r.v||0}}
+function zRemote(r){return {rid:r.id,x:r.tx,y:r.ty,sneak:!!r.sn,sprint:!!r.sp,noise:r.nz||40,hid:!!r.hd,spd:r.v||0}}
 /* 스캐브가 노릴 사람: 보이는 사람 > 들리는 사람 > 가까운 사람. 지금 표적은 약간 우선 */
 function zTarget(s){
   if(!zOn())return P;
@@ -447,7 +447,7 @@ window.MPG={
     if(o.t==='w'){if(R&&(state==='raid'||R.spec))mpWorld(o);return}
     if(o.t.charAt(0)==='c'){boxRecv(o);return}
     if(o.t.charAt(0)==='z'){zRecv(o,r);return}
-    if(o.t==='s'){r.sn=o.sn;r.sp=o.sp;r.nz=o.nz;r.v=o.v;r.tx=o.x;r.ty=o.y;r.ta=o.a;r.wl=o.w;r.hc=o.h;r.hp=o.hp;r.dn=o.dn||0;droneRecv(r,o.dr);if(o.k){r.mi=o.mi;r.kd=knifeDur(meleeById(o.mi));r.kt=r.kd}if(!r.seen){r.x=o.x;r.y=o.y;r.ang=o.a;r.seen=true}}
+    if(o.t==='s'){r.sn=o.sn;r.sp=o.sp;r.nz=o.nz;r.hd=o.hd;r.v=o.v;r.tx=o.x;r.ty=o.y;r.ta=o.a;r.wl=o.w;r.hc=o.h;r.hp=o.hp;r.dn=o.dn||0;droneRecv(r,o.dr);if(o.k){r.mi=o.mi;r.kd=knifeDur(meleeById(o.mi));r.kt=r.kd}if(!r.seen){r.x=o.x;r.y=o.y;r.ang=o.a;r.seen=true}}
     else if(o.t==='b'){
       if(!R||(state!=='raid'&&!R.spec))return;
       (o.b||[]).forEach(function(q){bullets.push({x:q[0],y:q[1],vx:q[2],vy:q[3],dmg:q[4],cls:q[5],dist:0,maxD:q[6],rng:q[7]||q[6],fall:q[8],fx:q[9]||undefined,gl:!!q[10],src:'r',owner:o.id})});
