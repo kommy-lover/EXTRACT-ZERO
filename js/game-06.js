@@ -100,7 +100,7 @@ function autoLoot(){
   }
   afterLootChange();
 }
-function openLoot(c){if(c.pw!=null&&R.hosp&&!hospPw(c.pw)){toast('냉동고에 전원이 들어오지 않습니다 · '+(c.pw?'2':'1')+'층 비상 발전기를 가동하세요','#e0533f');return}lootC=c;c.opened=true;renderLoot();$('inv').hidden=false;renderInv()}
+function openLoot(c){if(c.pw!=null&&R.hosp&&!hospPw(c.pw)){toast('냉동고에 전원이 들어오지 않습니다 · '+(c.pw?'2':'1')+'층 비상 발전기를 가동하세요','#e0533f');return}if(R.casino&&!c.corpse&&!c.ground)casHot('상자 털기',false); /* v381 */lootC=c;c.opened=true;renderLoot();$('inv').hidden=false;renderInv()}
 function closeLoot(){lootC=null;$('loot').hidden=true}
 function takeLoot(i){
   var c=lootC;if(!c)return false;var it=c.items[i];if(!it)return false;
