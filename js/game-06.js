@@ -642,6 +642,8 @@ function updBullets(dt){
       if(ex!=null){bullets.splice(i,1);glBlast(sx+ux*ex,sy+uy*ex,b.dmg,b.src==='r'?b.owner:null);if(state!=='raid'&&!R.spec)return;continue}
       b.x=nx;b.y=ny;b.dist+=len;continue;
     }
+    var dart=b.fx==='tranq'&&b.src==='p';
+    if(dart&&(rtgt||(target&&scavs.indexOf(target)<0)||(!target&&hitRect)))dartDrop(sx+ux*Math.max(0,tHit-12),sy+uy*Math.max(0,tHit-12),b.cls,b.vx,b.vy);
     if(rtgt){spark(sx+ux*tHit,sy+uy*tHit,'#b8362a',5);bullets.splice(i,1);continue} /* 다른 플레이어: 피해는 맞은 사람 기기에서 계산 */
     if(target===P&&b.src==='r'&&shieldBlock(b)){spark(sx+ux*tHit,sy+uy*tHit,'#cfe3ff',6);bullets.splice(i,1);continue}
     if(target===P&&b.src==='r'){
@@ -663,7 +665,7 @@ function updBullets(dt){
     }
     if(hitRect){incImpact(b,sx+ux*(tHit-6),sy+uy*(tHit-6));spark(sx+ux*tHit,sy+uy*tHit,'#d9c27a',4);if(slotT&&b.src==='p')slotHit(slotT,b.dmg);if(hr&&hr.kind==='barr')barrHit(hr,b.dmg,b.src);if(hr&&hr.kind==='drum')drumHit(hr,b);if(hr&&hr.kind==='tank'&&(b.src==='p'||b.src==='r'||b.src==='a'))tankHit(hr,b);if(hr&&hr.rock&&R.sh&&R.sh.f&&(b.src==='p'||b.src==='r'||b.src==='a'))shaftChip(sx+ux*(tHit+4),sy+uy*(tHit+4),b.dmg,18);bullets.splice(i,1);continue}
     b.x=nx;b.y=ny;b.dist+=len;
-    if(b.dist>b.maxD){incImpact(b,b.x,b.y);bullets.splice(i,1)}
+    if(b.dist>b.maxD){if(dart)dartDrop(b.x,b.y,b.cls,b.vx,b.vy);incImpact(b,b.x,b.y);bullets.splice(i,1)}
   }
 }
 
@@ -931,6 +933,7 @@ function render(){
   if(R.fac)drawFactory(now,vx,vy,vw,vh);
   if(R.mines.length||blasts.length||(R.mtr&&R.mtr.length))drawMines(now,vx,vy,vw,vh);
   if((R.barr&&R.barr.length)||R.gb)drawBarr(now);
+  drawDarts(now);
   if(R.radZ&&R.radZ.length)drawRadSigns(now,vx,vy,vw,vh);
   /* containers, corpses */
   for(i=0;i<conts.length;i++){var c=conts[i];if(c.buried||c.x<vx-40||c.x>vx+vw+40||c.y<vy-40||c.y>vy+vh+40)continue;if(!canSee(c.x,c.y))continue;c.seen=1;

@@ -1361,6 +1361,7 @@ function updEnv(dt){
   for(i=0;i<alarms.length;i++){var a=alarms[i];if(a.used)continue;
     if(dist(P.x,P.y,a.x,a.y)<a.r){a.used=true;triggerAlarm(a.x,a.y,'경보기를 건드렸습니다')}}
   if(R.lab)for(i=0;i<R.lab.gens.length;i++){var lg=R.lab.gens[i];if(lg.on&&lg.noiseT>0){lg.noiseT-=dt;lg.nt-=dt;if(lg.nt<=0){lg.nt=3;alertScavs(lg.x,lg.y,1200)}}}
+  updDarts(dt);
   updMines(dt);updBarr(dt);if(R.map.port)updPort(dt);if(R.casino)updCasino(dt);if(R.tur)updTurrets(dt);
   updGas(dt);if(R.rx)updReactor(dt);if(R.drm)updDrums(dt);
   updRad(dt);

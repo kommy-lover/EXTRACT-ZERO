@@ -714,7 +714,7 @@ function fire0(w){
   for(var i=0;i<pn;i++){
     var a=P.ang+(Math.random()+Math.random()-1)*sp*(pn>1?1.2:1);
     var sx=P.x+Math.cos(P.ang)*(14+d.len*.5),sy=P.y+Math.sin(P.ang)*(14+d.len*.5);
-    bullets.push({x:sx,y:sy,vx:Math.cos(a)*d.speed*P_SPEED,vy:Math.sin(a)*d.speed*P_SPEED,dmg:dmg,cls:w.mag.cls,dist:0,maxD:pn>1?d.range:Math.max(d.range,VIS_R+250),rng:d.range,src:'p',fx:d.ignoreArmor?'ignore':cal.fx,suppressed:!!d.suppressed,fall:pn>1?.55:.18});
+    bullets.push({x:sx,y:sy,vx:Math.cos(a)*d.speed*P_SPEED,vy:Math.sin(a)*d.speed*P_SPEED,dmg:dmg,cls:w.mag.cls,dist:0,maxD:pn>1||cal.fx==='tranq'?d.range:Math.max(d.range,VIS_R+250),rng:d.range,src:'p',fx:d.ignoreArmor?'ignore':cal.fx,suppressed:!!d.suppressed,fall:pn>1?.55:.18});
   }
   P.recoil=Math.min(P.recoil+d.rec*(P.sneak?SNEAK_RECOIL:1),.1);P.flash=.05;shake=Math.min(shake+d.rec*60+1,6);
   casHot('총성',false);alertScavs(P.x,P.y,d.noise*(cal.q||1));sfxWeapon(w.id,.28*(cal.q||1));
@@ -801,7 +801,7 @@ function hitZone(e,hx,hy){
 var STUN_T=5,STUN_IMM=2;
 var BURN_T=5,BURN_TICK=7; /* 스캐브 화상: 0.5초마다 BURN_TICK 피해 × BURN_T 초 (기존 3 × 3.5초 → 초당 14 / 총 70) */
 function hitScav(s,dmg,cls,zoneForce,src,hx,hy,rear,fx,suppressed,by){
-  if(s.subj&&s.cage)return;
+  if(s.subj&&s.cage){if(fx==='tranq'&&src==='bullet')dartDrop(s.x,s.y,cls);return}
   var zf9=!!(R.mpAll&&window.MPG&&MPG.zFollow(s));
   if(zf9&&src==='remote'){spark(s.x,s.y,'#b8362a',4);return} /* 다른 사람의 탄은 대표 기기가 계산한다 */
   var ap=(by&&window.MPG&&MPG.zPos(by))||P;
@@ -823,11 +823,42 @@ function hitScav(s,dmg,cls,zoneForce,src,hx,hy,rear,fx,suppressed,by){
 /* v409 마취: 피해 없이 다트 등급만큼 재운다. 일반 기절 면역(깨어난 직후 2초)은 무시하고, 원래 기절이 안 통하는 적만 제외 */
 function tranqScav(s,cls,src,zf){
   if(src==='bullet')mouse.hitm=.15;
-  if(s.stunImm>1000){addFloater(s.x,s.y-34,'마취 안 통함','#9aa293');return}
+  if(s.stunImm>1000){if(src==='bullet')dartDrop(s.x,s.y,cls);addFloater(s.x,s.y-34,'마취 안 통함','#9aa293');return}
   var t=TRANQ_T[clamp(cls|0,1,6)]*(s.boss||s.warden||s.captain||s.pcap?.5:1);
+  if(src==='bullet')(R.stuck||(R.stuck=[])).push({s:s,c:cls,t:0});
   s.stunT=Math.max(s.stunT||0,t);s.tq=true;s.burst=0;s.spd=0;s.aimT=0;
   addFloater(s.x,s.y-34,'마취 '+Math.round(t)+'초','#b58cff');spark(s.x,s.y,'#b58cff',6);sfxTick(900,.12,.07,'triangle');
   if(zf)MPG.zFlush(s,1);
+}
+/* v410 다트 회수: 빗나간 다트는 바닥에, 적에게 꽂힌 다트는 깨어나거나 죽을 때 그 자리에 떨어진다. 밟으면 줍는다.
+   R.darts=바닥 · R.stuck=적에게 꽂힌 것. 내 다트만 내 기기에서 관리한다 */
+function dartDrop(x,y,c,vx,vy){
+  var l=Math.hypot(vx||0,vy||0),i;
+  /* 바다·벽 속에 떨어지면 날아온 쪽으로 되돌려 주울 수 있는 곳에 놓는다 */
+  if(l>0)for(i=0;i<150&&!pointFree(x,y,8);i++){x-=vx/l*8;y-=vy/l*8}
+  (R.darts||(R.darts=[])).push({x:clamp(x,12,W-12),y:clamp(y,12,H-12),c:clamp(c|0,1,6)});
+}
+function updDarts(dt){
+  var i,d;
+  if(R.stuck)for(i=R.stuck.length-1;i>=0;i--){d=R.stuck[i];d.t+=dt;
+    /* 1.5초 여유: 멀티에서 방 대표가 기절을 확인하기 전에 떨어지지 않게 */
+    if(d.s.dead||(d.t>1.5&&!(d.s.stunT>0))){R.stuck.splice(i,1);dartDrop(d.s.x+rnd(-10,10),d.s.y+rnd(-10,10),d.c);if(!pointFree(d.s.x,d.s.y,8))R.darts[R.darts.length-1]={x:d.s.x,y:d.s.y,c:d.c}}}
+  if(!R.darts||state!=='raid'||R.spec||P.downed)return;
+  for(i=R.darts.length-1;i>=0;i--){d=R.darts[i];
+    if(dist(P.x,P.y,d.x,d.y)>P.r+14||!los(P.x,P.y,d.x,d.y))continue;
+    var it={k:'ammo',cal:'cdart',c:d.c,n:1};
+    if(!lootAdd(it))continue; /* 가방이 꽉 차면 그대로 둔다 */
+    R.darts.splice(i,1);addFloater(P.x,P.y-20,'다트 회수 '+ROMAN[d.c]+'급','#b58cff');sfxTick(700,.05,.05,'triangle');
+  }
+}
+function drawDarts(now){
+  if(!R.darts)return;
+  ctx.save();ctx.lineCap='round';
+  for(var i=0;i<R.darts.length;i++){var d=R.darts[i],g=.25+.15*Math.sin(now*4+i);
+    ctx.fillStyle='rgba(181,140,255,'+g+')';ctx.beginPath();ctx.arc(d.x,d.y,11,0,TAU);ctx.fill();
+    ctx.strokeStyle='#e8e2f5';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(d.x-6,d.y+4);ctx.lineTo(d.x+6,d.y-4);ctx.stroke();
+    ctx.strokeStyle='#b58cff';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(d.x-7,d.y+4.7);ctx.lineTo(d.x-3,d.y+2);ctx.stroke()}
+  ctx.restore();
 }
 var MEL_STAND=33,MEL_R=36; /* v146: 타격 사거리는 예전 그대로 36, 근접 스캐브는 그 사거리 끝(33)에서 멈춰 때린다 — 몸을 밀어붙이지 않음 */
 function hurtPlayer(dmg,cls,fromAng,melee,hx,hy,fx,zf){
