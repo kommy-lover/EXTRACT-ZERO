@@ -771,6 +771,7 @@ function drawSeenConts(now,vx,vy,vw,vh){
   for(var i=0;i<conts.length;i++){var c=conts[i];
     if(!c.seen||c.gen||c.lock||c.corpse||c.ground||c.tier==null||!CONT_COL[c.tier])continue;
     if(c.x<vx-40||c.x>vx+vw+40||c.y<vy-40||c.y>vy+vh+40||canSee(c.x,c.y))continue;
+    if(R.ship&&(c.x>=holdRect().x-60)!==viewInHold())continue;
     ctx.globalAlpha=.8;
     ctx.fillStyle=CONT_COL[c.tier];ctx.fillRect(c.x-c.w/2,c.y-c.h/2,c.w,c.h);
     ctx.strokeStyle=c.opened?'#2b2b25':(c.tier===3?'rgba(232,163,58,.8)':'#a8a48e');ctx.lineWidth=c.tier===3&&!c.opened?2.5:1.5;ctx.strokeRect(c.x-c.w/2,c.y-c.h/2,c.w,c.h);

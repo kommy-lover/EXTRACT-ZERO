@@ -392,6 +392,21 @@ function drawHoldGround(){
     ctx.moveTo(q.x-16,q.y-30);ctx.lineTo(q.x-16,q.y+30);ctx.moveTo(q.x+16,q.y-30);ctx.lineTo(q.x+16,q.y+30);
     for(var i=-22;i<=22;i+=11){ctx.moveTo(q.x-16,q.y+i);ctx.lineTo(q.x+16,q.y+i)}ctx.stroke()});
 }
+/* v421: 갑판과 화물칸은 서로 안 보인다. 지금 있는 쪽이 아닌 곳을 덮어 가린다 */
+function viewInHold(){return R.spec?cam.x>=holdRect().x-60:inHold(P.x,P.y)}
+function drawZoneMask(now,vx,vy,vw,vh){
+  var h=holdRect(),m=40,x0=h.x-m,y0=h.y-m,w=h.w+m*2,hh=h.h+m*2,x,y;
+  ctx.save();ctx.beginPath();
+  if(viewInHold()){ /* 화물칸: 벽 바깥은 전부 어둠 */
+    ctx.rect(vx-80,vy-80,vw+160,vh+160);ctx.rect(h.x-24,h.y-24,h.w+48,h.h+48);
+    ctx.fillStyle='#04070a';ctx.fill('evenodd');ctx.restore();return}
+  /* 갑판: 화물칸 자리는 그냥 바다로 보인다 (drawShipGround 의 물결과 같은 식) */
+  ctx.rect(x0,y0,w,hh);ctx.clip();ctx.fillStyle='#0f3a58';ctx.fillRect(x0,y0,w,hh);
+  ctx.strokeStyle='rgba(150,210,240,.35)';ctx.lineWidth=3;ctx.beginPath();
+  for(y=Math.floor(y0/70)*70-70;y<y0+hh+70;y+=70)for(x=Math.floor(x0/130)*130-130;x<x0+w+130;x+=130){
+    var ox=x+((y/70|0)%2)*65+Math.sin(now*1.4+y*.03)*18,oy=y+Math.sin(now*2+x*.02)*6;ctx.moveTo(ox,oy);ctx.quadraticCurveTo(ox+22,oy-11,ox+44,oy)}
+  ctx.stroke();ctx.restore();
+}
 /* 물·안내 글자는 상자와 사람 위에 그린다 */
 function drawHoldTop(now){
   var h=holdRect(),L=holdLevel(),S=R.ship;
@@ -407,8 +422,8 @@ function drawHoldText(){
   var p=hatchPos(),l=ladderPos(),L=holdLevel();
   ctx.save();ctx.textAlign='center';ctx.font='900 13px "Noto Sans KR",sans-serif';
   ctx.fillStyle='#ffe08a';
-  ctx.fillText(L>=1?'해치 잠김 (침수)':'화물칸 해치 · 위에 서면 내려감',p.x,p.y-50);
-  ctx.fillText('사다리 · 위에 서면 올라감',l.x,l.y-40);
+  if(viewInHold())ctx.fillText('사다리 · 위에 서면 올라감',l.x,l.y-40);
+  else ctx.fillText(L>=1?'해치 잠김 (침수)':'화물칸 해치 · 위에 서면 내려감',p.x,p.y-50);
   if(inHold(P.x,P.y)){ctx.fillStyle=L>.6?'#ff6a3a':'#9fd8ff';ctx.fillText(L>=1?'갇혔습니다':'침수 '+Math.round(L*100)+'% · '+Math.ceil(HOLD_T*(1-L))+'초',P.x,P.y-42)}
   ctx.restore();
 }
