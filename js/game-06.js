@@ -1210,6 +1210,10 @@ function drawMini(){
   if(R.prison)R.prison.pings.forEach(function(g){var pa=clamp(g.t/7,0,1);mctx.strokeStyle='rgba(224,83,63,'+pa+')';mctx.lineWidth=2;mctx.beginPath();mctx.arc(g.x*k,g.y*k,6+(1-pa)*20,0,TAU);mctx.stroke()});
   if(R.allies)R.allies.forEach(function(a){if(a.dead||(R.ship&&(a.x>=holdRect().x-60)!==viewInHold()))return;mctx.fillStyle=a.down?'#e8a33a':'#79b665';mctx.beginPath();mctx.arc(a.x*k,a.y*k,3,0,TAU);mctx.fill()});
   conts.forEach(function(c){if(!c.sp||!c.items.length||(R.ship&&(c.x>=holdRect().x-60)!==viewInHold()))return;var mp=.5+.5*Math.sin(performance.now()/200);mctx.fillStyle=c.spc;mctx.save();mctx.translate(c.x*k,c.y*k);mctx.rotate(Math.PI/4);mctx.fillRect(-3.5,-3.5,7,7);mctx.restore();mctx.strokeStyle=c.spc;mctx.globalAlpha=.4+.5*mp;mctx.lineWidth=1.5;mctx.beginPath();mctx.arc(c.x*k,c.y*k,6+3*mp,0,TAU);mctx.stroke();mctx.globalAlpha=1});
+  /* v424: 바닥에 떨어진 화살·마취 다트 (다트=보라, 화살=노랑, 특수 화살은 종류 색) */
+  if(R.darts)R.darts.forEach(function(d){if(R.ship&&(d.x>=holdRect().x-60)!==viewInHold())return;
+    mctx.fillStyle=CAL[d.cal].arrow?(ARROW_COL[d.cal]||'#ffd76a'):'#c59bff';mctx.strokeStyle='#000';mctx.lineWidth=1;
+    mctx.beginPath();mctx.arc(d.x*k,d.y*k,2.8,0,TAU);mctx.fill();mctx.stroke()});
   if(admOn('see'))scavs.forEach(function(s){if(s.dead)return;mctx.fillStyle='#e0533f';mctx.fillRect(s.x*k-2,s.y*k-2,4,4)});
   mctx.save();mctx.translate(P.x*k,P.y*k);mctx.rotate(P.ang);
   mctx.fillStyle='#e8a33a';mctx.beginPath();mctx.moveTo(6,0);mctx.lineTo(-4,-4);mctx.lineTo(-4,4);mctx.closePath();mctx.fill();mctx.restore();
