@@ -327,7 +327,7 @@ function drawPirBoats(now){
   });
 }
 /* ===== v407 지하 화물칸: 갑판 해치로 내려가 밀수품을 턴다. 처음 내려간 순간부터 물이 차고, 다 차면 해치가 잠긴다 ===== */
-var HOLD_T=75,HOLD_DMG=15,HOLD_W=900,HOLD_H=1100,HATCH_T=.8,HOLD_VIS=330;
+var HOLD_T=40,HOLD_DMG=15,HOLD_W=900,HOLD_H=1100,HATCH_T=.8,HOLD_VIS=330;
 function holdRect(){return {x:W-HOLD_W-150,y:Math.round(H/2-HOLD_H/2),w:HOLD_W,h:HOLD_H}}
 function inHold(x,y){if(!(R&&R.ship))return false;var h=holdRect();return x>h.x-30&&x<h.x+h.w+30&&y>h.y-30&&y<h.y+h.h+30}
 function hatchPos(){return {x:shipX(2200),y:H/2}}
@@ -359,10 +359,10 @@ function buildHold(){
 function updHold(dt){
   var S=R.ship,L=holdLevel();
   if(S.holdT0!=null){ /* 남은 시간 경고 */
-    var left=HOLD_T*(1-L),mine=inHold(P.x,P.y),step=left<=0?3:left<=10?2:left<=30?1:0;
+    var left=HOLD_T*(1-L),mine=inHold(P.x,P.y),step=left<=0?3:left<=10?2:left<=20?1:0;
     if(step>S.warn2){S.warn2=step;
       if(step===3)toast('화물칸이 물에 잠겨 해치가 닫혔습니다','#6fc3ff');
-      else if(mine){toast('화물칸 침수 · '+(step===2?10:30)+'초 안에 사다리로 올라가세요','#ff6a3a');sfxTick(step===2?700:400,.4,.14,'square')}}
+      else if(mine){toast('화물칸 침수 · '+(step===2?10:20)+'초 안에 사다리로 올라가세요','#ff6a3a');sfxTick(step===2?700:400,.4,.14,'square')}}
   }
   if(state!=='raid'||R.spec)return;
   var under=inHold(P.x,P.y);
