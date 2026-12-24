@@ -780,6 +780,20 @@ function drawSeenConts(now,vx,vy,vw,vh){
   }
 }
 /* v66: 정찰 드론 지뢰 탐지 반경 — 벽·안개·어둠 위에도 항상 보인다 */
+/* v426: GPS 화살을 맞힌 스캐브는 시야가 가려진 곳에서도 밝게 보인다 (안개 위에 그린다) */
+function drawGpsMarks(now,vx,vy,vw,vh){
+  var p=.5+.5*Math.sin(now*6);
+  scavs.forEach(function(s){
+    if(s.dead||!s.gps||(R.ship&&(s.x>=holdRect().x-60)!==viewInHold()))return;
+    if(s.x<vx-40||s.x>vx+vw+40||s.y<vy-40||s.y>vy+vh+40||canSee(s.x,s.y))return;
+    ctx.save();ctx.translate(s.x,s.y);ctx.globalCompositeOperation='lighter';
+    var g=ctx.createRadialGradient(0,0,4,0,0,40);g.addColorStop(0,'rgba(255,95,210,.75)');g.addColorStop(1,'rgba(255,95,210,0)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,40,0,TAU);ctx.fill();ctx.globalCompositeOperation='source-over';
+    ctx.fillStyle='#ff8fe0';ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,13,0,TAU);ctx.fill();ctx.stroke();
+    ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(s.ang)*24,Math.sin(s.ang)*24);ctx.stroke(); /* 바라보는 방향 */
+    ctx.lineWidth=2;ctx.strokeStyle='rgba(255,143,224,'+(.4+.6*p)+')';ctx.beginPath();ctx.arc(0,0,20+4*p,0,TAU);ctx.stroke();
+    ctx.restore()});
+}
 function drawScoutDet(now,vx,vy,vw,vh){
   if(!scouts.length||!R||!R.mines)return;
   var i,j,d,m;

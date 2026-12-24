@@ -1059,7 +1059,7 @@ function render(){
   if(!admOn('see')){if(R.map.lab)drawLabDark(z,vx,vy,now);if(R.map.port)drawPortDark(z,vx,vy,now);if(R.hosp&&hospBO())drawHospDark(z,vx,vy,now)}
   if(R.barr&&R.barr.length)drawBarrUp(now);
   if(R.casino)drawRlBoard(now,vx,vy,vw,vh);
-  drawSeenConts(now,vx,vy,vw,vh);drawScoutDet(now,vx,vy,vw,vh);if(R.sh)drawBuried(now);
+  drawSeenConts(now,vx,vy,vw,vh);drawGpsMarks(now,vx,vy,vw,vh);drawScoutDet(now,vx,vy,vw,vh);if(R.sh)drawBuried(now);
   drawRanges(vx,vy,vw,vh);
   /* 소리 흔적: 시야 밖에서 들린 스캐브 발자국 */
   for(i=0;i<prints.length;i++){var sp=prints[i];if(sp.own!=='s'||sp.h==null)continue;
