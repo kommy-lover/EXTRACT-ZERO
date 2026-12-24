@@ -86,6 +86,23 @@ window.addEventListener('keydown',function(e){
   if(e.repeat){return}
   keys[e.code]=true;onKey(e.code);
 });
+/* v429: Ctrl+W(맥 ⌘W) 실수로 탭이 닫히는 것 막기. 브라우저는 창 모드에선 이 단축키를 페이지에 양보하지 않으므로
+   ① 전체화면(크롬·엣지)에선 keyboard.lock 으로 W 조합을 게임이 가져오고 ② 그 밖에는 레이드 중 닫기 전에 확인창을 띄운다 */
+window.addEventListener('keydown',function(e){if(state==='raid'&&e.code==='KeyW'&&(e.ctrlKey||e.metaKey))e.preventDefault()},true);
+window.addEventListener('beforeunload',function(e){if(state==='raid'&&!(R&&R.tut)){e.preventDefault();e.returnValue=''}});
+document.addEventListener('fullscreenchange',function(){
+  var kb=navigator.keyboard,full=!!document.fullscreenElement;
+  try{if(kb&&kb.lock){if(full){var p=kb.lock(['KeyW']);if(p&&p.catch)p.catch(function(){})}else kb.unlock()}}catch(e){}
+  var b=$('pFull');if(b)b.textContent=full?'전체화면 끄기':'전체화면 (Ctrl+W 차단)';
+});
+/* 전체화면 버튼은 단축키 잠금을 지원하는 브라우저에서만 보인다 */
+if(navigator.keyboard&&navigator.keyboard.lock&&document.documentElement.requestFullscreen){
+  $('pFull').hidden=false;
+  $('pFull').addEventListener('click',function(){
+    var p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+    if(p&&p.catch)p.catch(function(){toast('전체화면을 켤 수 없습니다')});
+  });
+}
 window.addEventListener('keyup',function(e){keys[e.code]=false;if(e.code==='KeyQ'&&throwCharging&&TI.on){throwCharging=false;throwThr()}});
 window.addEventListener('blur',function(){for(var k in keys)keys[k]=false;mouse.down=false;mouse.r=false;throwCharging=false});
 cv.addEventListener('mousedown',function(e){if(TI.on)return;
