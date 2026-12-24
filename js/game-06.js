@@ -1214,6 +1214,10 @@ function drawMini(){
   if(R.darts)R.darts.forEach(function(d){if(R.ship&&(d.x>=holdRect().x-60)!==viewInHold())return;
     mctx.fillStyle=CAL[d.cal].arrow?(ARROW_COL[d.cal]||'#ffd76a'):'#c59bff';mctx.strokeStyle='#000';mctx.lineWidth=1;
     mctx.beginPath();mctx.arc(d.x*k,d.y*k,2.8,0,TAU);mctx.fill();mctx.stroke()});
+  /* v425: GPS 화살을 맞힌 스캐브 (깜빡이는 분홍 점) */
+  scavs.forEach(function(s){if(s.dead||!s.gps||(R.ship&&(s.x>=holdRect().x-60)!==viewInHold()))return;
+    var gp=.5+.5*Math.sin(performance.now()/160);mctx.fillStyle='#ff5fd2';mctx.strokeStyle='rgba(255,95,210,'+(.3+.6*gp)+')';mctx.lineWidth=1.5;
+    mctx.beginPath();mctx.arc(s.x*k,s.y*k,3,0,TAU);mctx.fill();mctx.beginPath();mctx.arc(s.x*k,s.y*k,5+3*gp,0,TAU);mctx.stroke()});
   if(admOn('see'))scavs.forEach(function(s){if(s.dead)return;mctx.fillStyle='#e0533f';mctx.fillRect(s.x*k-2,s.y*k-2,4,4)});
   mctx.save();mctx.translate(P.x*k,P.y*k);mctx.rotate(P.ang);
   mctx.fillStyle='#e8a33a';mctx.beginPath();mctx.moveTo(6,0);mctx.lineTo(-4,-4);mctx.lineTo(-4,4);mctx.closePath();mctx.fill();mctx.restore();
