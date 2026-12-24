@@ -175,6 +175,8 @@ var WEAP={
   brkmg:{name:'BL-7 파쇄 기관총',short:'BL-7',cal:'c762b',mag:100,delay:.09,auto:true,spread:.06,rec:.009,reload:5.5,speed:1150,mul:.95,rar:5,range:1100,noise:1100,val:42000,len:34,slow:.1,snd:[1600,.11]},
   /* ===== v409 마취총 (보조무기) ===== */
   tranq:{name:'마취총',short:'마취총',cal:'cdart',mag:5,delay:.7,auto:false,spread:.012,rec:.012,reload:2,speed:800,mul:1,rar:3,range:650,noise:120,val:6000,len:16,sec:true,suppressed:true,snd:[3200,.04]},
+  /* ===== v428 GPS 발사기 (보조무기): GPS 화살 전용 · 멀리·곧게 나가는 5연발 ===== */
+  gpsl:{name:'GPS 발사기',short:'GPS',cal:'carrow_g',mag:5,delay:.45,auto:false,spread:.002,rec:.003,reload:1.6,speed:1500,mul:1,rar:2,range:1200,noise:0,val:1500,len:18,sec:true,suppressed:true,snd:[2600,.04]},
   /* ===== v411 활 (주무기) ===== */
   bow1:{name:'나무 활',short:'나무활',cal:'carrow',mag:1,delay:0.3,auto:false,spread:0.016,rec:.004,reload:1.3,speed:520,mul:0.7,rar:1,range:460,noise:50,val:900,len:18,suppressed:true,bow:true,col:'#8a5a30',snd:[420,.09]},
   bow2:{name:'사냥 리커브 보우',short:'리커브',cal:'carrow',mag:1,delay:0.25,auto:false,spread:0.01,rec:.004,reload:1.1,speed:620,mul:0.85,rar:2,range:580,noise:55,val:2800,len:18,suppressed:true,bow:true,col:'#a9743c',snd:[420,.09]},
