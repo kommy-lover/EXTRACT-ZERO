@@ -474,6 +474,7 @@ function poolBuild(){
     for(i=0;i<sq;i++)park(mkGuard(W/2,H/2,m.id==='n'?4:5,'riot'),'riot')}
   if(R.map.bank&&R.bank)for(i=0;i<R.bank.maxW*3;i++)park(spawnScav(W/2,H/2,m.id==='n'?3:m.id==='c'?4:5),'bank');
   if(R.ship)for(i=0;i<pirTotal();i++)park(mkPirate(i),'pir');
+  if(R.train)for(i=0;i<TR_PUR_WAVES*trPurPer();i++)park(mkBandit(),'bnd');
   if(R.alt)R.alt.forEach(function(c,ai){var n=m.id==='n'?2:m.id==='c'?3:4;
     for(k=0;k<n;k++)park(mkGuardian(c,W/2,H/2),'g'+ai)});
 }
@@ -525,6 +526,7 @@ function mpWorld(o){
       break}
     return}
   if(o.k==='mx'){for(var mi=0;mi<R.mines.length;mi++){var mm=R.mines[mi];if(!mm.dead&&Math.abs(mm.x-o.x)<4&&Math.abs(mm.y-o.y)<4){mm.dead=true;if(o.boom)mineRemote(mm);break}}return}
+  if(o.k==='cpl'){if(R.train&&+o.x>0){conts.forEach(function(c){if(c.cpl&&Math.abs(c.cutX-o.x)<3)c.on=true});trCut(+o.x)}return}
   if(o.k==='hold'){if(R.ship&&R.ship.holdT0==null)R.ship.holdT0=R.clock;return}
   if(o.k==='dp'){(o.l||[]).forEach(poolArrive);return}
   if(o.k==='ice'){if(R.lake&&/^\d+,\d+$/.test(o.c))iceBreak(o.c,true);return}
@@ -824,8 +826,9 @@ function genMap(){
   cand.forEach(function(c){if(extracts.length<3&&extracts.every(function(e){return dist(e.x,e.y,c[0],c[1])>1200*MF}))extracts.push({x:c[0],y:c[1],r:80,id:'ABC'[extracts.length]})});
   var k=0;while(extracts.length<3&&k<cand.length){var c2=cand[k++];if(!extracts.some(function(e){return e.x===c2[0]&&e.y===c2[1]}))extracts.push({x:c2[0],y:c2[1],r:80,id:'ABC'[extracts.length]})}
   if(MP.ship){setupShip();spot=spawns[R.spIdx]}
-  spawns.forEach(function(s){reserved.push({x:s.x,y:s.y,r:230})});
-  extracts.forEach(function(e){reserved.push({x:e.x,y:e.y,r:200})});
+  if(MP.train){setupTrain();spot=spawns[R.spIdx]}
+  spawns.forEach(function(s){reserved.push({x:s.x,y:s.y,r:MP.train?70:230})});
+  if(!MP.train)extracts.forEach(function(e){reserved.push({x:e.x,y:e.y,r:200})});
   if(R.map.indoor)setupIndoor();
   if(R.map.terrain)setupTerrain();
   if(R.map.mines)setupMines();
@@ -852,6 +855,7 @@ function genMap(){
   if(MP.bank)placeBank(t);
   if(MP.fire)buildRefPre(t);
   if(MP.ship)buildShipPre(t);
+  if(MP.train)buildTrainPre(t);
   if(MP.fac)buildFacLayout(t);
   while(!MP.indoor&&!MP.fac&&blds.length<MP.bn&&tries++<8000){
     var bw=ri(MP.bw[0],MP.bw[1]),bh=ri(MP.bh[0],MP.bh[1]),bx=ri(190,W-190-bw),by=ri(190,H-190-bh),rc={x:bx,y:by,w:bw,h:bh};
@@ -945,6 +949,7 @@ function genMap(){
   if(MP.mines)buildMines();
   if(MP.fire)buildRef();
   if(MP.ship)buildShip();
+  if(MP.train)buildTrain();
   if(MP.rad)buildRad();if(MP.port)buildPortLights();if(MP.turret)buildTurrets();
   /* patrol waypoints */
   if(MP.indoor)indoorWps.forEach(function(p){if(p.x>150&&p.x<W-150&&p.y>150&&p.y<H-150&&pointFree(p.x,p.y,18)&&!inGas(p.x,p.y,50)&&!inRad(p.x,p.y,60))wps.push({x:p.x,y:p.y})});
@@ -956,7 +961,7 @@ function genMap(){
   if(MP.fire)wps=wps.filter(function(w){return !inJet(w.x,w.y,30)&&!R.ref.oils.some(function(o){return dist(w.x,w.y,o.x,o.y)<o.r+20})});
   /* v379: 황무지는 스캐브가 없어 일반 상자가 공짜 돈이 된다 — 제단과 락픽 방만 남긴다 */
   if(MP.alt)conts=conts.filter(function(c){return c.alt});
-  placePickRoom();
+  if(!MP.train)placePickRoom();
   if(R.map.snow){buildLakeLoot();buildDrums();buildAvalLoot()}
 }
 /* ===== v135 공단 기믹: 컨베이어 벨트 · 증기 배관 분출 · 크레인 화물 투하 ===== */

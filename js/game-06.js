@@ -75,7 +75,7 @@ function renderLoot(){
 var lootHover=-1;
 function autoLoot(){
   if(!lootC){
-    if(R.near){var nc=R.near;if(nc.sw){toggleBelts(nc);return}if(nc.gen){toast(nc.fv?fvPrompt(nc):nc.hg?hgPrompt(nc):nc.rxc?'반응로 · 압력이 오르면 냉각 밸브(E 길게)로 식혀야 합니다':nc.rv?(nc.on?nc.name+' 냉각 중 · '+Math.ceil(nc.cdT)+'초 후 재사용':nc.name+'는 E를 '+RV_HOLD+'초간 누르고 있어야 합니다'):nc.crn?(nc.on?nc.name+' 가동 중':'크레인 제어실은 E를 '+CRANE_HOLD+'초간 누르고 있어야 가동됩니다'):nc.vlt?'금고는 E를 12초간 누르고 있어야 열립니다':nc.ctl?'제어실은 E를 '+CTL_HOLD+'초간 누르고 있어야 해킹됩니다':nc.brk?'배전함은 E를 '+BRK_HOLD+'초간 누르고 있어야 해킹됩니다':'발전기는 E를 8초간 누르고 있어야 가동됩니다','#e8a33a');return}if(nc.lock){tryUnlock(nc);return}if(nc.items.length||!nc.opened)openLoot(nc);else{toast('비어 있습니다');nc.opened=true;return}}
+    if(R.near){var nc=R.near;if(nc.sw){toggleBelts(nc);return}if(nc.gen){toast(nc.cpl?cplPrompt(nc):nc.fv?fvPrompt(nc):nc.hg?hgPrompt(nc):nc.rxc?'반응로 · 압력이 오르면 냉각 밸브(E 길게)로 식혀야 합니다':nc.rv?(nc.on?nc.name+' 냉각 중 · '+Math.ceil(nc.cdT)+'초 후 재사용':nc.name+'는 E를 '+RV_HOLD+'초간 누르고 있어야 합니다'):nc.crn?(nc.on?nc.name+' 가동 중':'크레인 제어실은 E를 '+CRANE_HOLD+'초간 누르고 있어야 가동됩니다'):nc.vlt?'금고는 E를 12초간 누르고 있어야 열립니다':nc.ctl?'제어실은 E를 '+CTL_HOLD+'초간 누르고 있어야 해킹됩니다':nc.brk?'배전함은 E를 '+BRK_HOLD+'초간 누르고 있어야 해킹됩니다':'발전기는 E를 8초간 누르고 있어야 가동됩니다','#e8a33a');return}if(nc.lock){tryUnlock(nc);return}if(nc.items.length||!nc.opened)openLoot(nc);else{toast('비어 있습니다');nc.opened=true;return}}
     else return;
   }
   var c=lootC;
@@ -306,6 +306,7 @@ function startRaid0(){
       var gs2=spawnScav(qx2,qy2,gt2);gs2.hp=gs2.maxhp=Math.round(gs2.maxhp*1.2);scavs.push(gs2);break;
     }
   }
+  if(mp.train)spawnTrainCast(m);
   poolBuild();
   R.startVal=carriedValue();R.kitIn=kitSnap();
   buildMiniStatic();
@@ -322,6 +323,10 @@ function startRaid0(){
   if(mp.bank){
     toast('은행 강도 · 맵 중앙의 은행 안에 정예 경비 6명과 금고가 있습니다. 금고는 E 12초 유지로 열립니다(큰 소음)','#f0c040');
     toast('금고를 열면 경보가 울리고 은행 셔터가 25초 봉쇄되며, 외곽에서 정예 증원 6웨이브가 몰려옵니다. 금고 안에는 이 맵에서만 나오는 초고가 물품이 하나 들어 있습니다 (정규 ₩150만 · 기밀 ₩450만 · 극비 ₩1,400만)','#e0533f');
+  }
+  if(mp.train){
+    toast('달리는 화물열차 · 꼬리칸에서 기관차 쪽으로 돌파하세요. 탈출은 3분마다 오는 역 정차 40초 동안만 가능합니다','#d98a4a');
+    toast('연결 발판의 사다리로 지붕에 오르면 빠릅니다 · 터널은 C 로 엎드리기 · 앞쪽에서 연결고리(E)를 끊으면 뒤 칸의 적이 떨어져 나갑니다','#e8a33a');
   }
   if(mp.casino){
     toast('카지노 호텔 · 맵 전체가 카지노입니다. 얌전히 돌아다니는 동안 스캐브는 당신을 보지도 듣지도 못합니다','#e8c14a');
@@ -407,7 +412,7 @@ function bankRaid(){
 function endRaid(kind){if(R&&R.range&&state==='raid'){if(kind==='quit'||kind==='extract')rangeFinish();else rangeDown();return}
   if(R&&R.tut&&state==='raid'){tutFinish(kind);return}
   if(kind!=='extract'&&kind!=='quit'&&kind!=='mia'&&admOn('god')){P.hp=P.maxhp;return}
-  if(state==='raid'&&(kind==='dead'||kind==='gas'||kind==='mine'||kind==='rad'||kind==='steam'||kind==='crane'||kind==='reactor'||kind==='drum'||kind==='fire'||kind==='cargo')&&tryAllyRescue(kind))return;
+  if(state==='raid'&&(kind==='dead'||kind==='gas'||kind==='mine'||kind==='rad'||kind==='steam'||kind==='crane'||kind==='reactor'||kind==='drum'||kind==='fire'||kind==='cargo'||kind==='tunnel')&&tryAllyRescue(kind))return;
   if(state!=='raid')return;
   if(R.mpAll&&window.MPG)MPG.ended(kind);
   state='result';closeLoot();$('inv').hidden=true;$('hud').hidden=true;
@@ -429,7 +434,7 @@ function endRaid(kind){if(R&&R.range&&state==='raid'){if(kind==='quit'||kind==='
       '<div class="btns"><button class="btn primary" id="again" type="button">보관함으로</button></div>';
   }else{
     SAVE.dead++;
-    var why=kind==='mia'?'제한 시간 안에 탈출하지 못해 실종(MIA) 처리되었습니다.':kind==='quit'?'작전을 포기했습니다.':kind==='gas'?'독가스에 중독되어 쓰러졌습니다.':kind==='mine'?'지뢰가 터져 쓰러졌습니다.':kind==='rad'?'방사선에 피폭되어 쓰러졌습니다.':kind==='steam'?'증기 분출에 휘말려 쓰러졌습니다.':kind==='cold'?'체온이 바닥나 얼어붙었습니다.':kind==='aval'?'눈사태에 휩쓸렸습니다.':kind==='fire'?'불길에 휩싸여 쓰러졌습니다.':kind==='drown'?'물에 잠긴 화물칸에서 빠져나오지 못했습니다.':kind==='cargo'?'굴러온 컨테이너에 깔렸습니다.':kind==='drum'?'폭발 드럼통에 휘말려 쓰러졌습니다.':kind==='reactor'?'반응로 폭발에 휘말려 쓰러졌습니다.':kind==='crane'?'떨어지는 크레인 화물에 깔렸습니다.':R.mpKillBy?R.mpKillBy+'에게 쓰러졌습니다.':'스캐브에게 쓰러졌습니다.';
+    var why=kind==='mia'?'제한 시간 안에 탈출하지 못해 실종(MIA) 처리되었습니다.':kind==='quit'?'작전을 포기했습니다.':kind==='gas'?'독가스에 중독되어 쓰러졌습니다.':kind==='mine'?'지뢰가 터져 쓰러졌습니다.':kind==='rad'?'방사선에 피폭되어 쓰러졌습니다.':kind==='steam'?'증기 분출에 휘말려 쓰러졌습니다.':kind==='cold'?'체온이 바닥나 얼어붙었습니다.':kind==='aval'?'눈사태에 휩쓸렸습니다.':kind==='fire'?'불길에 휩싸여 쓰러졌습니다.':kind==='drown'?'물에 잠긴 화물칸에서 빠져나오지 못했습니다.':kind==='cargo'?'굴러온 컨테이너에 깔렸습니다.':kind==='tunnel'?'터널 입구에 부딪혔습니다.':kind==='drum'?'폭발 드럼통에 휘말려 쓰러졌습니다.':kind==='reactor'?'반응로 폭발에 휘말려 쓰러졌습니다.':kind==='crane'?'떨어지는 크레인 화물에 깔렸습니다.':R.mpKillBy?R.mpKillBy+'에게 쓰러졌습니다.':'스캐브에게 쓰러졌습니다.';
     h='<h2 class="bad">'+(kind==='mia'?'실종':kind==='quit'?'작전 포기':'사망')+'</h2><p class="why">'+why+' 가지고 있던 모든 무장과 아이템을 잃었습니다.</p>'+
       '<div class="sum"><span>맵</span><b>'+R.map.name+'</b><span>작전 모드</span><b style="color:'+m.col+'">'+m.name+'</b><span>생존 시간</span><b>'+tm+'</b><span>스캐브 처치</span><b>'+P.kills+'</b><span>잃은 장비 총가치</span><b style="color:#e0533f">−₩'+fmt(val)+'</b></div>'+
       '<div class="btns"><button class="btn primary" id="again" type="button">보관함으로</button></div>';
@@ -473,7 +478,7 @@ function update(dt){
   var slow=1-((P.eq.armor?P.eq.armor.c:0)*.015+(P.eq.helmet?P.eq.helmet.c:0)*.005);
   speed*=slow;if(R.hatches&&inHatch()){speed*=PR_HATCH_SLOW;if(!P.inHatch){P.inHatch=true;toast('정비 통로 · 나만 지날 수 있습니다. 좁아서 매우 느리게 기어가며 총·칼을 쓸 수 없습니다','#e8a33a')}}else P.inHatch=false;if(P.heal)speed*=.55;if(P.rel)speed*=.92;if(P.cur===3)speed*=1.08;
   if(P.cur===3&&P.mel)speed*=meleeStats().spd;
-  var wsl=curW();if(wsl&&WEAP[wsl.id].slow)speed*=1-WEAP[wsl.id].slow;if(P.boost>0)speed*=1.18;if(P.spdT>0)speed*=P.spdM;if(P.frostT>0)speed*=.6;if(R.ship)speed*=holdSlow();
+  var wsl=curW();if(wsl&&WEAP[wsl.id].slow)speed*=1-WEAP[wsl.id].slow;if(P.boost>0)speed*=1.18;if(P.spdT>0)speed*=P.spdM;if(P.frostT>0)speed*=.6;if(R.ship)speed*=holdSlow();if(R.train&&!P.sneak&&trRoof(P.y))speed*=TR_ROOF_SPD;
   if(P.downed)speed=CRAWL_SPD;
   P.spd=moving?speed:0;
   if(R.lake){if(!P.downed)speed*=coldSpeed()*(P.wet?.45:1)*(R.aval?avalSlow():1);P.spd=moving?speed:0;snowMove(mx,my,speed,moving,dt)}
@@ -570,6 +575,7 @@ function update(dt){
   /* extraction */
   var inZone=null;
   for(i=0;i<extracts.length;i++){var ez=extracts[i];if(dist(P.x,P.y,ez.x,ez.y)<ez.r){
+    if(ez.stn&&!trStation().on){if(R.clock>(R.exMsg||0)){R.exMsg=R.clock+5;toast('열차가 달리는 중 · 역 정차까지 '+Math.ceil(trStation().left)+'초','#e8a33a')}continue}
     if(ez.power!=null&&!labGenOn(ez.power)){if(R.clock>(R.exMsg||0)){R.exMsg=R.clock+5;toast(ez.id+' 정전 · 발전기 '+(ez.power+1)+' 가동이 필요합니다','#e0533f')}continue}
     inZone=ez;break}}
   if(inZone&&R.mpAll&&R.mpAll.co&&window.MPG){var tm=MPG.team(inZone);
@@ -726,7 +732,7 @@ function darkCone(c,base){
 function canSee(x,y){
   if(admOn('see')||(R&&R.range))return true;
   if(R.rv)for(var q=0;q<R.rv.length;q++){var rs=R.rv[q];if(Math.abs(rs.x-x)<=rs.r&&Math.abs(rs.y-y)<=rs.r&&dist(x,y,rs.x,rs.y)<=rs.r&&los(rs.x,rs.y,x,y,rs.cand))return true}
-var d=dist(x,y,P.x,P.y);if(d>VIS_R)return false;if(R.map.lab&&d>darkReach(LAB_R,x,y)&&!labLit(x,y))return false;if(R.map.port&&d>darkReach(PORT_R,x,y)&&!portLit(x,y))return false;if(R.hosp&&hospDarkAt(x,y)&&d>darkReach(HB_R,x,y))return false;if(thrZ.length&&d>0&&smokeCut(P.x,P.y,(x-P.x)/d,(y-P.y)/d,d)<d)return false;return los(P.x,P.y,x,y,R.cand)}
+var d=dist(x,y,P.x,P.y);if(d>VIS_R||!trSame(y,P.y))return false;if(R.map.lab&&d>darkReach(LAB_R,x,y)&&!labLit(x,y))return false;if(R.map.port&&d>darkReach(PORT_R,x,y)&&!portLit(x,y))return false;if(R.hosp&&hospDarkAt(x,y)&&d>darkReach(HB_R,x,y))return false;if(thrZ.length&&d>0&&smokeCut(P.x,P.y,(x-P.x)/d,(y-P.y)/d,d)<d)return false;return los(P.x,P.y,x,y,R.cand)}
 /* ===== 리소스팩: 나·적·탄환을 PNG 로 바꾼다. 모양만 바뀌고 판정은 그대로. 이 기기에만 저장 ===== */
 var PACK_SLOTS=[['me','나',34],['foe','적 (스캐브 · 적 플레이어)',34],['bm','내 탄환',18],['bf','적 탄환',18]];
 var PACK={},PIMG={},packMsg='';
@@ -903,6 +909,7 @@ function render(){
   ctx.strokeStyle='#05070a';ctx.lineWidth=6;ctx.strokeRect(0,0,W,H);
   for(i=0;i<decals.length;i++){var dc=decals[i];if(dc.x<vx-30||dc.x>vx+vw+30||dc.y<vy-30||dc.y>vy+vh+30)continue;ctx.fillStyle='rgba(70,18,14,.55)';ctx.beginPath();ctx.arc(dc.x,dc.y,dc.r,0,TAU);ctx.fill()}
   if(R.ship)drawShipGround(now,vx,vy,vw,vh);
+  if(R.train)drawTrainGround(now,vx,vy,vw,vh);
   /* floors */
   for(i=0;i<floors.length;i++){var fl=floors[i];if(fl.x>vx+vw||fl.x+fl.w<vx||fl.y>vy+vh||fl.y+fl.h<vy)continue;ctx.fillStyle=fl.col;ctx.fillRect(fl.x,fl.y,fl.w,fl.h);
     ctx.strokeStyle='rgba(255,255,255,.04)';ctx.lineWidth=1;ctx.beginPath();for(var gx=fl.x+40;gx<fl.x+fl.w;gx+=40){ctx.moveTo(gx,fl.y);ctx.lineTo(gx,fl.y+fl.h)}
@@ -916,10 +923,10 @@ function render(){
     ctx.strokeStyle=i===R.spIdx?'#4aa3e0':'#35454f';ctx.lineWidth=2;ctx.setLineDash([8,8]);ctx.beginPath();ctx.arc(sp.x,sp.y,46,0,TAU);ctx.stroke();ctx.setLineDash([]);
     ctx.fillStyle=i===R.spIdx?'#4aa3e0':'#5b6a72';ctx.font='700 12px "JetBrains Mono",monospace';ctx.textAlign='center';ctx.fillText('SPAWN',sp.x,sp.y+4)}
   for(i=0;i<extracts.length;i++){var ex=extracts[i];if(ex.x<vx-150||ex.x>vx+vw+150||ex.y<vy-150||ex.y>vy+vh+150)continue;
-    var pul=.5+.5*Math.sin(now*3),off=ex.power!=null&&!labGenOn(ex.power),rgb=off?'224,83,63':'121,182,101';
+    var pul=.5+.5*Math.sin(now*3),off=ex.power!=null&&!labGenOn(ex.power)||!!(ex.stn&&!trStation().on),rgb=off?'224,83,63':'121,182,101';
     ctx.fillStyle='rgba('+rgb+','+(.1+.08*pul)+')';ctx.beginPath();ctx.arc(ex.x,ex.y,ex.r,0,TAU);ctx.fill();
     ctx.strokeStyle=off?'#e0533f':'#79b665';ctx.lineWidth=3;ctx.setLineDash([14,10]);ctx.lineDashOffset=-now*20;ctx.beginPath();ctx.arc(ex.x,ex.y,ex.r,0,TAU);ctx.stroke();ctx.setLineDash([]);
-    ctx.fillStyle=off?'#f0a090':'#b9e0a6';ctx.font='900 20px "Big Shoulders Display","Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.fillText('탈출 '+ex.id+(off?' · 정전':''),ex.x,ex.y+7)}
+    ctx.fillStyle=off?'#f0a090':'#b9e0a6';ctx.font='900 20px "Big Shoulders Display","Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.fillText('탈출 '+ex.id+(off?(ex.stn?' · 역에서만':' · 정전'):''),ex.x,ex.y+7)}
   if(R.hosp)drawStairs(now,vx,vy,vw,vh);
   if(R.range)drawRangeWorld();else if(R.tut)drawTutWorld(now);
   if(R.map.snow)drawSnowGround(now,vx,vy,vw,vh);
@@ -941,6 +948,7 @@ function render(){
     drawGasCloud(gz,now);}
   if(R.ref)drawRef(now,vx,vy,vw,vh);
   if(R.ship)drawShip(now,vx,vy,vw,vh);
+  if(R.train)drawTrain(now,vx,vy,vw,vh);
   if(R.fac)drawFactory(now,vx,vy,vw,vh);
   if(R.mines.length||blasts.length||(R.mtr&&R.mtr.length))drawMines(now,vx,vy,vw,vh);
   if((R.barr&&R.barr.length)||R.gb)drawBarr(now);
@@ -1046,6 +1054,7 @@ function render(){
   ctx.globalAlpha=1;
   drawThrow(now,vx,vy,vw,vh);drawClus(now);drawBlasts(vx,vy,vw,vh);drawThrowAim();drawCmdAim();drawDrones(now);drawScouts(now);drawCombat(now);
   if(R.ship)drawZoneMask(now,vx,vy,vw,vh);
+  if(R.train)drawTrainMask(now,vx,vy,vw,vh);
   /* fog of war */
   if(admOn('see')||R.range){}else if(R.rv&&R.rv.length){drawFogMulti(z,vx,vy)}else{
   var poly=R.visPoly;
@@ -1068,6 +1077,7 @@ function render(){
   }
   ctx.globalAlpha=1;
   if(R.ship)drawHoldText();
+  if(R.train)drawTrainText();
   /* floaters */
   ctx.textAlign='center';ctx.font='700 13px "Noto Sans KR",sans-serif';
   for(i=0;i<floaters.length;i++){var fo=floaters[i];ctx.globalAlpha=clamp(1.1-fo.t,0,1);ctx.fillStyle='#000';ctx.fillText(fo.txt,fo.x+1,fo.y+1);ctx.fillStyle=fo.col;ctx.fillText(fo.txt,fo.x,fo.y)}
@@ -1190,6 +1200,7 @@ function drawMini(){
   if(R.ship){var zh=holdRect(),zx=(zh.x-60)*k; /* v421: 미니맵도 지금 있는 쪽만 */
     if(viewInHold()){mctx.fillStyle='#04070a';mctx.fillRect(0,0,zx,mmc.height)}
     else{mctx.fillStyle='#10405e';mctx.fillRect(zx,0,mmc.width-zx,mmc.height)}}
+  if(R.train){if(R.train.cut){mctx.fillStyle='rgba(0,0,0,.7)';mctx.fillRect(0,0,R.train.cut*k,mmc.height)}mctx.fillStyle='#d8d0b8';mctx.font='700 9px monospace';mctx.textAlign='left';mctx.fillText('지붕',3,(R.train.ry-150)*k);mctx.fillText('객차 → 기관차',3,(R.train.iy-210)*k)}
   if(R.lake)for(var ik in R.lake.cells){var ic=R.lake.cells[ik];if(ic.hole){mctx.fillStyle='#16364a';mctx.fillRect((ic.x-ICE_CS/2)*k,(ic.y-ICE_CS/2)*k,ICE_CS*k,ICE_CS*k)}}
   if(R.lab){
     R.lab.cells.forEach(function(c){if(c.on){mctx.fillStyle='rgba(232,200,90,.16)';mctx.fillRect(c.x*k,c.y*k,c.w*k,c.h*k)}});

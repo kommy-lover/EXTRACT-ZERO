@@ -438,6 +438,7 @@ function drawRadSigns(now,vx,vy,vw,vh){
 }
 /* ===== v130 멀티: 맵 생성이 끝난 뒤 모든 기기에서 똑같이(난수 없이) 출발 지점 N곳 + 사람마다 탈출 지점 2곳을 고르고, 내 것만 쓴다 ===== */
 function mpAssign(cfg){
+  if(R.train){trAssign(cfg);return}
   var n=Math.max(1,cfg.n|0),me=clamp(cfg.idx|0,0,n-1),cs=20,nx=Math.ceil(W/cs),ny=Math.ceil(H/cs),ok;
   if(R.rch)ok=rchOK;
   else{ /* 야외 맵: 잠긴 문·막힌 틈 안쪽을 빼기 위해 원래 스폰들에서 갈 수 있는 칸을 칠한다 */
@@ -699,13 +700,13 @@ function resolveHit(dmg,cls,zone,helmet,armor,fx,bonus){
 }
 function addFloater(x,y,txt,col){floaters.push({x:x,y:y,t:0,txt:txt,col:col})}
 function spark(x,y,col,n){for(var i=0;i<n;i++){var a=rnd(0,TAU),s=rnd(60,240);parts.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:0,life:rnd(.12,.3),col:col})}}
-var SND_FX_T=.3;function sndFx(x,y,rad,ang,kind){if(!SET.rng.snd||!R||!P||!(rad>0))return;var own=dist(x,y,P.x,P.y)<1;if(!own&&(!sameFl(x,P.x)||dist(x,y,P.x,P.y)>=rad))return;if(ang==null)ang=own?P.ang:Math.atan2(P.y-y,P.x-x);var L=R.snd||(R.snd=[]);for(var j=0;j<L.length;j++){var e=L[j];if(e.k===kind&&e.p===own&&(own||(Math.abs(e.x-x)<2&&Math.abs(e.y-y)<2))){e.x=x;e.y=y;e.rad=rad;e.ang=ang;e.t=0;return}}L.push({x:x,y:y,rad:rad,ang:ang,t:0,k:kind,p:own});if(L.length>120)L.shift()}
+var SND_FX_T=.3;function sndFx(x,y,rad,ang,kind){if(!SET.rng.snd||!R||!P||!(rad>0))return;var own=dist(x,y,P.x,P.y)<1;if(!own&&(!trSame(y,P.y)||!sameFl(x,P.x)||dist(x,y,P.x,P.y)>=rad))return;if(ang==null)ang=own?P.ang:Math.atan2(P.y-y,P.x-x);var L=R.snd||(R.snd=[]);for(var j=0;j<L.length;j++){var e=L[j];if(e.k===kind&&e.p===own&&(own||(Math.abs(e.x-x)<2&&Math.abs(e.y-y)<2))){e.x=x;e.y=y;e.rad=rad;e.ang=ang;e.t=0;return}}L.push({x:x,y:y,rad:rad,ang:ang,t:0,k:kind,p:own});if(L.length>120)L.shift()}
 function alertScavs(x,y,rad,ang){
   if(R.casino&&!R.casino.hot){if(rad>=600)casHot('큰 소음',false);else return}
   sndFx(x,y,rad,ang,'a');
   if(R.mpAll&&window.MPG)MPG.zAlert(x,y,rad);
   for(var i=0;i<scavs.length;i++){var s=scavs[i];if(s.dead||s.dummy||s.state==='combat')continue;
-    if(sameFl(s.x,x)&&dist(s.x,s.y,x,y)<rad){s.state='search';s.target={x:x+rnd(-80,80),y:y+rnd(-80,80)};s.searchT=0;s.alertT=0}}
+    if(sameFl(s.x,x)&&trSame(s.y,y)&&dist(s.x,s.y,x,y)<rad){s.state='search';s.target={x:x+rnd(-80,80),y:y+rnd(-80,80)};s.searchT=0;s.alertT=0}}
 }
 function startReload(){
   var w=curW();if(!w||P.rel||P.heal||P.downed)return;
@@ -1162,7 +1163,7 @@ function scavMove(s,tx,ty,speed,dt){
 }
 /* 플레이어 화면 안(가장자리 여유 포함)에 있는가 */
 function onScreen(x,y,m){return Math.abs(x-cam.x)<CW/BASE/2-m&&Math.abs(y-cam.y)<CH/BASE/2-m}
-function scavSound(s,x,y,rad,vol){sndFx(x,y,rad,s.ang,'s');if(sameFl(x,P.x)&&dist(x,y,P.x,P.y)<rad){s.sndT=1.6;s.sndX=x;s.sndY=y;s.sndV=vol;if(vol>=1)shotPrint(s,x,y)}}
+function scavSound(s,x,y,rad,vol){sndFx(x,y,rad,s.ang,'s');if(sameFl(x,P.x)&&trSame(y,P.y)&&dist(x,y,P.x,P.y)<rad){s.sndT=1.6;s.sndX=x;s.sndY=y;s.sndV=vol;if(vol>=1)shotPrint(s,x,y)}}
 function scavShoot(s,d,dist2){
   if(s.relT>0)return;
   if(s.w.mag.n<=0){if(s.ammo>0)s.relT=d.reload*(d.shell?7:1)+.5;else s.melee=true;return}
