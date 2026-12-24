@@ -752,9 +752,10 @@ function fire0(w){
       av:cal.arrow?d.cal:undefined,gl:!!cal.boom,ar:cal.fx==='tranq'?'cdart':cal.arrow&&!cal.boom?d.cal:undefined});
   }
   P.recoil=Math.min(P.recoil+d.rec*(P.sneak?SNEAK_RECOIL:1),.1);P.flash=.05;shake=Math.min(shake+d.rec*60+1,6);
-  casHot('총성',false);alertScavs(P.x,P.y,d.noise*(cal.q||1));sfxWeapon(w.id,.28*(cal.q||1));
+  if(cal.fx!=='gps'){casHot('총성',false);alertScavs(P.x,P.y,d.noise*(cal.q||1))} /* v427: GPS 화살은 쏘는 것도 맞는 것도 스캐브가 모른다 */
+  sfxWeapon(w.id,.28*(cal.q||1));
   if(d.bow){P.flash=0;if(w.mag.n<=0&&ammoCount(d.cal,w.sel)>0)startReload()}
-  if(R.aval)avalNoise(P.x,P.y,d.noise*(cal.q||1)/180*(d.suppressed?.35:1));
+  if(R.aval&&cal.fx!=='gps')avalNoise(P.x,P.y,d.noise*(cal.q||1)/180*(d.suppressed?.35:1));
   if(w.mag.n<=0&&!d.shell){}
 }
 var KNIFE_T=.42;
@@ -842,6 +843,7 @@ function hitScav(s,dmg,cls,zoneForce,src,hx,hy,rear,fx,suppressed,by){
   if(zf9&&src==='remote'){spark(s.x,s.y,'#b8362a',4);return} /* 다른 사람의 탄은 대표 기기가 계산한다 */
   var ap=(by&&window.MPG&&MPG.zPos(by))||P;
   if(fx==='tranq'){tranqScav(s,cls,src,zf9);return}
+  if(fx==='gps'){if(src==='bullet'){mouse.hitm=.15;if(!s.gps)addFloater(s.x,s.y-34,'GPS 부착','#ff5fd2');s.gps=true}return} /* v427: 피해·경계·기절 없이 몰래 붙인다 */
   var zone=zoneForce||hitZone(s,hx,hy);
   if(s.dummy&&TP){if(src==='knife')TP.c.kh++;else{TP.c.hits++;if(zone==='head')TP.c.head++}}
   var r=resolveHit(dmg,cls,zone,s.helmet,s.armor,fx);
@@ -852,7 +854,6 @@ function hitScav(s,dmg,cls,zoneForce,src,hx,hy,rear,fx,suppressed,by){
   if(r.had&&!r.pen)sfxTick(1400,.05,.06,'triangle');else sfxTick(220,.07,.08,'sawtooth');
   if(suppressed){if(s.state!=='combat'){s.state='search';s.target={x:ap.x+rnd(-35,35),y:ap.y+rnd(-35,35)};s.searchT=0;s.alertT=0}}else if(s.state!=='combat'){s.state='combat';s.react=9;s.lastKnown={x:ap.x,y:ap.y};s.lostT=0}
   if(rear&&s.hp>0&&s.stunT<=0&&!(s.stunImm>0)){s.stunT=STUN_T;s.burst=0;addFloater(s.x,s.y-34,'기절 '+STUN_T+'초','#e8a33a');sfxTick(520,.1,.1,'square')}
-  if(fx==='gps'&&s.hp>0&&src!=='remote'){if(!s.gps)addFloater(s.x,s.y-34,'GPS 부착','#ff5fd2');s.gps=true}
   if(fx==='psn'&&s.hp>0){s.toxT=6;s.toxD=4+clamp(cls|0,1,6);s.toxC='#7ed957';addFloater(s.x,s.y-34,'중독','#7ed957')}
   if((fx==='shk'||fx==='shk2')&&s.hp>0&&s.stunT<=0&&!(s.stunImm>0)){s.stunT=3+.5*clamp(cls|0,1,6);s.burst=0;addFloater(s.x,s.y-34,'감전 '+s.stunT+'초','#7fd6ff');spark(s.x,s.y,'#7fd6ff',8);sfxTick(1800,.12,.1,'square')}
   if(fx==='inc'&&s.hp>0){if(!(s.burn>0))addFloater(s.x,s.y-34,'화상','#ff8a3a');s.burn=BURN_T;if(!(s.burnT>0))s.burnT=0}

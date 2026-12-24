@@ -84,7 +84,7 @@ var CAL={
   carrow_p:{name:'독화살',dmg:30,step:4,pel:1,rv:2,q:1,fx:'psn',sp:1,note:'중독 6초',arrow:1},
   carrow_s:{name:'전기 화살',dmg:45,step:5,pel:1,rv:2.5,q:1,fx:'shk',sp:1,note:'감전·주변 3명 연쇄',arrow:1},
   /* v425 GPS 화살: 맞힌 스캐브 하나의 위치가 죽을 때까지 미니맵에 실시간으로 뜬다. 값이 싸다(rv 0.5) */
-  carrow_g:{name:'GPS 화살',dmg:10,step:1,pel:1,rv:.5,q:1,fx:'gps',sp:1,note:'위치 추적',arrow:1},
+  carrow_g:{name:'GPS 화살',dmg:0,step:0,pel:1,rv:.5,q:1,fx:'gps',sp:1,note:'위치 추적',arrow:1},
   carrow_b:{name:'폭발 화살',dmg:60,step:14,pel:1,rv:8,q:1,sp:1,note:'폭발·회수 불가',arrow:1,boom:1}
 };
 var AMMO_PRICE_MULT=19.25; /* 모든 탄약 가격 배율 (탄 1발 가치 = 등급별 기본값 × 탄종 배율 rv × 이 값). 19.25 → 3급 rv1 탄 가치 616 · 6급 rv1 탄 가치 2,079 */
