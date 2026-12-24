@@ -361,23 +361,22 @@ function updHold(dt){
   if(S.holdT0!=null){ /* 남은 시간 경고 */
     var left=HOLD_T*(1-L),mine=inHold(P.x,P.y),step=left<=0?3:left<=10?2:left<=20?1:0;
     if(step>S.warn2){S.warn2=step;
-      if(step===3)toast('화물칸이 물에 잠겨 해치가 닫혔습니다','#6fc3ff');
+      if(step===3)toast(mine?'화물칸이 물에 잠겼습니다 · 숨이 막히기 전에 사다리로 올라가세요':'화물칸이 물에 잠겼습니다 · 다시 내려갈 수 없습니다','#6fc3ff');
       else if(mine){toast('화물칸 침수 · '+(step===2?10:20)+'초 안에 사다리로 올라가세요','#ff6a3a');sfxTick(step===2?700:400,.4,.14,'square')}}
   }
   if(state!=='raid'||R.spec)return;
   var under=inHold(P.x,P.y);
   if(under)VIS_R=Math.min(VIS_R,HOLD_VIS);
-  if(under&&L>=1){ /* 갇힘 */
+  if(under&&L>=1){ /* v422: 다 차면 숨을 못 쉬지만 사다리로는 올라갈 수 있다 */
     P.hp-=HOLD_DMG*dt;P.hurt=Math.max(P.hurt,.3);
-    if(P.hp<=0){P.hp=0;endRaid('drown')}
-    return}
+    if(P.hp<=0){P.hp=0;endRaid('drown');return}}
   var from=under?ladderPos():hatchPos(),on=dist(P.x,P.y,from.x,from.y)<46;
   if(!on){P.hatLock=false;S.hat=0;return}
   if(P.downed||P.hatLock||(!under&&L>=1)){S.hat=0;return}
   S.hat+=dt;if(S.hat<HATCH_T)return;
   S.hat=0;closeLoot();$('inv').hidden=true;
   var to=under?hatchPos():ladderPos();P.x=to.x;P.y=to.y;P.hatLock=true;cam.x=P.x;cam.y=P.y;
-  if(!under&&S.holdT0==null){S.holdT0=R.clock;mpEv({k:'hold'});toast('화물칸에 물이 새기 시작합니다 · '+HOLD_T+'초 뒤 해치가 잠깁니다','#ff6a3a')}
+  if(!under&&S.holdT0==null){S.holdT0=R.clock;mpEv({k:'hold'});toast('화물칸에 물이 새기 시작합니다 · '+HOLD_T+'초 뒤 완전히 잠깁니다','#ff6a3a')}
   else toast(under?'갑판으로 올라왔습니다':'화물칸으로 내려왔습니다','#5fd0a8');
   sfxTick(520,.1,.07,'triangle');sfxTick(300,.2,.07,'triangle');
 }
@@ -424,6 +423,6 @@ function drawHoldText(){
   ctx.fillStyle='#ffe08a';
   if(viewInHold())ctx.fillText('사다리 · 위에 서면 올라감',l.x,l.y-40);
   else ctx.fillText(L>=1?'해치 잠김 (침수)':'화물칸 해치 · 위에 서면 내려감',p.x,p.y-50);
-  if(inHold(P.x,P.y)){ctx.fillStyle=L>.6?'#ff6a3a':'#9fd8ff';ctx.fillText(L>=1?'갇혔습니다':'침수 '+Math.round(L*100)+'% · '+Math.ceil(HOLD_T*(1-L))+'초',P.x,P.y-42)}
+  if(inHold(P.x,P.y)){ctx.fillStyle=L>.6?'#ff6a3a':'#9fd8ff';ctx.fillText(L>=1?'익사 위험 · 사다리로!':'침수 '+Math.round(L*100)+'% · '+Math.ceil(HOLD_T*(1-L))+'초',P.x,P.y-42)}
   ctx.restore();
 }

@@ -875,8 +875,8 @@ function tranqScav(s,cls,src,zf){
 var REACH_G=12;
 function reachSpot(x,y){
   var ox=P.x,oy=P.y;
-  if(R.ship&&inHold(x,y)!==inHold(P.x,P.y)){ /* 화물칸과 갑판은 해치로 이어져 있다 (침수로 잠기기 전까지) */
-    if(holdLevel()<1){var q0=inHold(x,y)?ladderPos():hatchPos();ox=q0.x;oy=q0.y}}
+  if(R.ship&&inHold(x,y)!==inHold(P.x,P.y)){ /* 화물칸과 갑판은 해치로 이어져 있다 (침수 뒤에는 올라가기만 된다) */
+    if(!inHold(x,y)||holdLevel()<1){var q0=inHold(x,y)?ladderPos():hatchPos();ox=q0.x;oy=q0.y}}
   else if(!sameFl(x,P.x))return {x:x,y:y}; /* 다른 층은 계단으로 가므로 건드리지 않는다 */
   var G=REACH_G,nx=Math.ceil(W/G),ny=Math.ceil(H/G),seen=new Uint8Array(nx*ny),q=new Int32Array(nx*ny),head=0,tail=0,m=P.r-3,i,a,b;
   for(i=0;i<solids.length;i++){var r=solids[i];if(r.svc)continue; /* 정비 통로는 나만 지나갈 수 있다 */
