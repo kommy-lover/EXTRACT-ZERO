@@ -853,10 +853,22 @@ function hitScav(s,dmg,cls,zoneForce,src,hx,hy,rear,fx,suppressed,by){
   if(suppressed){if(s.state!=='combat'){s.state='search';s.target={x:ap.x+rnd(-35,35),y:ap.y+rnd(-35,35)};s.searchT=0;s.alertT=0}}else if(s.state!=='combat'){s.state='combat';s.react=9;s.lastKnown={x:ap.x,y:ap.y};s.lostT=0}
   if(rear&&s.hp>0&&s.stunT<=0&&!(s.stunImm>0)){s.stunT=STUN_T;s.burst=0;addFloater(s.x,s.y-34,'기절 '+STUN_T+'초','#e8a33a');sfxTick(520,.1,.1,'square')}
   if(fx==='psn'&&s.hp>0){s.toxT=6;s.toxD=4+clamp(cls|0,1,6);s.toxC='#7ed957';addFloater(s.x,s.y-34,'중독','#7ed957')}
-  if(fx==='shk'&&s.hp>0&&s.stunT<=0&&!(s.stunImm>0)){s.stunT=1.5+.5*clamp(cls|0,1,6);s.burst=0;addFloater(s.x,s.y-34,'감전 '+s.stunT+'초','#7fd6ff');spark(s.x,s.y,'#7fd6ff',8);sfxTick(1800,.12,.1,'square')}
+  if((fx==='shk'||fx==='shk2')&&s.hp>0&&s.stunT<=0&&!(s.stunImm>0)){s.stunT=3+.5*clamp(cls|0,1,6);s.burst=0;addFloater(s.x,s.y-34,'감전 '+s.stunT+'초','#7fd6ff');spark(s.x,s.y,'#7fd6ff',8);sfxTick(1800,.12,.1,'square')}
   if(fx==='inc'&&s.hp>0){if(!(s.burn>0))addFloater(s.x,s.y-34,'화상','#ff8a3a');s.burn=BURN_T;if(!(s.burnT>0))s.burnT=0}
   if(src==='bullet')mouse.hitm=.15;
   if(s.hp<=0)killScav(s,src==='remote'?'r':undefined);else if(zf9)MPG.zFlush(s);
+  if(fx==='shk'&&(src==='bullet'||src==='remote'))shkChain(s,dmg,cls,src,suppressed,by);
+}
+/* v423 전기 화살 연쇄: 맞은 적에게서 가까운 순으로 최대 SHK_N 명에게 옮겨붙는다 (벽 너머는 안 됨, 피해 SHK_MUL 배).
+   옮겨붙은 타격은 'shk2' 라 다시 연쇄하지 않는다 */
+var SHK_R=190,SHK_N=3,SHK_MUL=.6;
+function shkChain(from,dmg,cls,src,suppressed,by){
+  var x=from.x,y=from.y;
+  scavs.filter(function(o){return o!==from&&!o.dead&&!(o.subj&&o.cage)&&dist(o.x,o.y,x,y)<SHK_R&&los(x,y,o.x,o.y)})
+    .sort(function(a,b){return dist(a.x,a.y,x,y)-dist(b.x,b.y,x,y)}).slice(0,SHK_N)
+    .forEach(function(o){
+      for(var k=1;k<6;k++)spark(x+(o.x-x)*k/6+rnd(-7,7),y+(o.y-y)*k/6+rnd(-7,7),'#7fd6ff',2);
+      hitScav(o,dmg*SHK_MUL,cls,'body',src,null,null,false,'shk2',suppressed,by)});
 }
 /* v409 마취: 피해 없이 다트 등급만큼 재운다. 일반 기절 면역(깨어난 직후 2초)은 무시하고, 원래 기절이 안 통하는 적만 제외 */
 function tranqScav(s,cls,src,zf){

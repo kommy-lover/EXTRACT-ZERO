@@ -82,7 +82,7 @@ var CAL={
   /* v414 특수 화살: 활에서 J 키(터치: 화살 버튼)로 바꿔 낌. 폭발 화살만 회수 불가 */
   carrow_f:{name:'불화살',dmg:50,step:6,pel:1,rv:2,q:1,fx:'inc',sp:1,note:'화상',arrow:1},
   carrow_p:{name:'독화살',dmg:30,step:4,pel:1,rv:2,q:1,fx:'psn',sp:1,note:'중독 6초',arrow:1},
-  carrow_s:{name:'전기 화살',dmg:25,step:3,pel:1,rv:2.5,q:1,fx:'shk',sp:1,note:'감전 기절',arrow:1},
+  carrow_s:{name:'전기 화살',dmg:45,step:5,pel:1,rv:2.5,q:1,fx:'shk',sp:1,note:'감전·주변 3명 연쇄',arrow:1},
   carrow_b:{name:'폭발 화살',dmg:60,step:14,pel:1,rv:8,q:1,sp:1,note:'폭발·회수 불가',arrow:1,boom:1}
 };
 var AMMO_PRICE_MULT=19.25; /* 모든 탄약 가격 배율 (탄 1발 가치 = 등급별 기본값 × 탄종 배율 rv × 이 값). 19.25 → 3급 rv1 탄 가치 616 · 6급 rv1 탄 가치 2,079 */
