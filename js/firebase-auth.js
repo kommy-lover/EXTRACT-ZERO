@@ -19,7 +19,9 @@ function sum(json,ts){var o=null;try{o=JSON.parse(json)}catch(e){}
   return '<div class="sum">현금 ₩'+fmt(o.cash)+' · 출격 '+(o.raids|0)+'회 · 탈출 '+(o.ext|0)+'회<br><span style="color:#8d9685">저장 시각 '+when(ts)+'</span></div>'}
 function idOk(s){return /^[a-z0-9_]{3,20}$/.test(s)}
 function mail(id){return id.toLowerCase()+DOM}
-function idFrom(u){return u&&u.email?u.email.replace(DOM,''):''}
+/* v431: 비번 초기화를 받은 계정의 메일은 '아이디.번호@...' (아이디에는 . 이 올 수 없음) */
+function acctMail(id,g){return id.toLowerCase()+(g?'.'+g:'')+DOM}
+function idFrom(u){return u&&u.email?u.email.replace(DOM,'').replace(/\.\d+$/,''):''}
 function errTxt(e){var c=e&&e.code||'';
   if(c==='auth/email-already-in-use')return '이미 사용 중인 아이디입니다';
   if(c==='auth/weak-password')return '비밀번호는 6자 이상이어야 합니다';
@@ -118,7 +120,9 @@ function push(){
   S.busy=true;btn();var ts=Date.now();
   /* v215: 올리기 전에 서버에 적용 안 한 압수가 있는지 확인 — 있으면 먼저 적용하고, 지금 적용할 수 없으면 덮어쓰지 않는다 */
   S.cur=docRef().get().then(function(snap){
-    var x=snap.exists?snap.data():null,q=x&&szOrders(x);
+    var x=snap.exists?snap.data():null;
+    if(x&&x.moved){kicked();throw {code:'moved'}}
+    var q=x&&szOrders(x);
     if(q&&cl().uid===S.user.uid){if(XZG.busy()){S.pendSz=x;throw {code:'seize-wait'}}szRun(q);j=ls().getItem(KEY)}
     return docRef().set({data:j,ts:ts,v:1})}).then(function(){setCl({uid:S.user.uid,ts:ts,dirty:false});rkPush(j)}).catch(function(e){var c=cl();c.dirty=true;setCl(c);var b=$('cloudBtn');if(b)b.className='err'}).then(function(){S.busy=false;btn()});
   return S.cur
@@ -160,6 +164,9 @@ function sync(){
     var c=cl(),local=ls().getItem(KEY);
     if(!snap.exists){if(local)push();return}
     var d=snap.data();
+    if(d.moved)return kicked();
+    /* v431: 비번 초기화로 옮겨진 저장 — 이 기기의 옛 계정 저장은 같은 계정의 것으로 본다 */
+    if(d.prev&&c.uid===d.prev){c.uid=S.user.uid;setCl(c)}
     if(local===d.data){if(c.uid!==S.user.uid||c.ts!==d.ts||c.dirty)setCl({uid:S.user.uid,ts:d.ts,dirty:false});return}
     if(szTake(d))return;
     if(ask&&local&&local!==d.data){if(isFreshSave(local))return useCloud(d);return choose(d,local,c.uid===S.user.uid?c.ts:0)}
@@ -168,6 +175,11 @@ function sync(){
     if(d.ts>c.ts){if(c.dirty&&local&&local!==d.data&&!isFreshSave(local))return choose(d,local,c.ts);return useCloud(d)}
     if(c.dirty)push()
   }).catch(function(e){var b=$('cloudBtn');if(b)b.className='err'})
+}
+/* v431: 관리자가 비번을 초기화한 계정의 옛 로그인은 끊는다 (이 기기 저장은 그대로 둔다) */
+function kicked(){
+  if(!S.user)return;S.askNext=false;
+  S.auth.signOut().then(function(){openMod();view();msg('비밀번호가 초기화되었습니다. 새 비밀번호로 다시 로그인하세요')}).catch(function(){})
 }
 function choose(d,local,lts){
   S.choosing=true;openMod();
@@ -189,7 +201,7 @@ function startUser(){
   S.db.collection('friends').doc(uid).get().then(function(d){F.m=(d.exists&&d.data().m)||{};F.loaded=true;procInbox();resumePend();rerender()}).catch(function(){F.loaded=true});
   if(unsubS)unsubS();
   unsubS=S.db.collection('saves').doc(uid).onSnapshot(function(d){
-    if(!d.exists)return;var x=d.data();if(!x.adm)return;
+    if(!d.exists)return;var x=d.data();if(x.moved)return kicked();if(!x.adm)return;
     if(szTake(x))return;
     var c=cl();if(c.uid===uid&&x.ts<=c.ts)return;if(ls().getItem(KEY)===x.data)return;
     if(window.XZG&&XZG.inRaid()){S.pendAdm=x;return}
@@ -435,7 +447,7 @@ function giftForm(){
 
 /* ===== v73: 관리자 도구 (서버 규칙이 admin 계정만 허용) ===== */
 var AD={dt:null,tg:'me',mode:'item',cat:'all',q:'',sel:null,who:'',names:null,cat0:null,pl:null};
-function isAdm(){return !!S.user&&idFrom(S.user)==='admin'}
+function isAdm(){return !!S.user&&S.user.email===mail('admin')}
 window.xzIsAdm=isAdm;
 window.xzLog=function(t,p,x){LOG(t,p,x)};
 window.xzMyId=function(){try{return S.user?myId():''}catch(e){return ''}};
@@ -570,7 +582,7 @@ function adRankHtml(){
 }
 function adPlDraw(){
   var box=$('adPl');if(!box||!AD.pl)return;
-  box.innerHTML=adRankHtml()+'<div class="row" style="margin:8px 0"><button id="adDsAll">모든 플레이어 할인 상점 보기</button></div>'+AD.pl.map(function(r,i){return '<div class="li"><span><b>'+esc(r.name)+'</b><br><span style="color:#aab3a2;font-size:12px">'+(r.has?('₩'+fmt(r.cash)+' · 보관함 '+r.sn+'/'+r.cap+'칸 · 출격 '+r.raids+'회 · 탈출 '+r.ext+'회<br>'+when(r.ts)):'저장 없음')+(r.bk?'<br>백업 '+when(r.bk.at):'')+'</span></span>'+(r.has?'<button data-vs="'+i+'">보관함</button><button data-ds="'+i+'">할인상점</button><button data-dt="'+i+'">'+(AD.dt===r.uid?'닫기':'상세')+'</button>':'')+(r.uid===S.user.uid?'':'<button class="dng" data-rs="'+i+'">초기화</button>'+(r.bk?'<button data-rt="'+i+'">되돌리기</button>':''))+'</div>'+(AD.dt===r.uid?adDetail(r):'')}).join('')||'<div class="note">플레이어가 없습니다.</div>';
+  box.innerHTML=adRankHtml()+'<div class="row" style="margin:8px 0"><button id="adDsAll">모든 플레이어 할인 상점 보기</button></div>'+AD.pl.map(function(r,i){return '<div class="li"><span><b>'+esc(r.name)+'</b><br><span style="color:#aab3a2;font-size:12px">'+(r.has?('₩'+fmt(r.cash)+' · 보관함 '+r.sn+'/'+r.cap+'칸 · 출격 '+r.raids+'회 · 탈출 '+r.ext+'회<br>'+when(r.ts)):'저장 없음')+(r.bk?'<br>백업 '+when(r.bk.at):'')+'</span></span>'+(r.has?'<button data-vs="'+i+'">보관함</button><button data-ds="'+i+'">할인상점</button><button data-dt="'+i+'">'+(AD.dt===r.uid?'닫기':'상세')+'</button>':'')+(r.uid===S.user.uid||r.name==='admin'?'':'<button data-pr="'+i+'">'+(AD.pwr===r.uid?'닫기':'비번')+'</button>')+(r.uid===S.user.uid?'':'<button class="dng" data-rs="'+i+'">초기화</button>'+(r.bk?'<button data-rt="'+i+'">되돌리기</button>':''))+'</div>'+(AD.pwr===r.uid?adPwHtml(r,i):'')+(AD.dt===r.uid?adDetail(r):'')}).join('')||'<div class="note">플레이어가 없습니다.</div>';
   Array.prototype.forEach.call(box.querySelectorAll('[data-rs]'),function(e){e.onclick=function(){if(this.getAttribute('data-c')){adReset(AD.pl[+this.getAttribute('data-rs')])}else{this.setAttribute('data-c','1');this.textContent='정말 초기화?'}}});
   Array.prototype.forEach.call(box.querySelectorAll('[data-vs]'),function(e){e.onclick=function(){var r=AD.pl[+this.getAttribute('data-vs')];closeMod();try{XZG.viewStash(r.name,r.o,r.uid===S.user.uid?null:function(amt,picks){return adSeize(r,amt,picks)})}catch(x){msg('보관함을 열 수 없습니다')}}});
   /* v322: 관리자 — 할인 상점 열람. 누른 플레이어를 펼쳐서 보여 주고, 나머지 플레이어도 아래에서 펼쳐 볼 수 있다 */
@@ -581,6 +593,12 @@ function adPlDraw(){
   Array.prototype.forEach.call(box.querySelectorAll('[data-ds]'),function(e){e.onclick=function(){adShops(AD.pl[+this.getAttribute('data-ds')].name)}});
   var dsAll=$('adDsAll');if(dsAll)dsAll.onclick=function(){adShops('')};
   Array.prototype.forEach.call(box.querySelectorAll('[data-dt]'),function(e){e.onclick=function(){var r=AD.pl[+this.getAttribute('data-dt')];AD.dt=AD.dt===r.uid?null:r.uid;adPlDraw()}});
+  Array.prototype.forEach.call(box.querySelectorAll('[data-pr]'),function(e){e.onclick=function(){var r=AD.pl[+this.getAttribute('data-pr')];AD.pwr=AD.pwr===r.uid?null:r.uid;AD.pwv='';adPlDraw()}});
+  Array.prototype.forEach.call(box.querySelectorAll('[data-prgo]'),function(e){e.onclick=function(){
+    var r=AD.pl[+this.getAttribute('data-prgo')],pw=$('adPwNew').value.trim();AD.pwv=pw;
+    if(pw.length<6){msg('새 비밀번호는 6자 이상이어야 합니다');return}
+    if(!this.getAttribute('data-c')){this.setAttribute('data-c','1');this.textContent='정말 초기화? 한 번 더';return}
+    adPwReset(r,pw)}});
   var cp=$('adRankCopy');if(cp)cp.onclick=function(){var t=adRankText(adRankRows()),b=this;try{navigator.clipboard.writeText(t).then(function(){b.textContent='복사됨'},function(){b.textContent='복사 실패'})}catch(e){b.textContent='복사 실패'}};
   Array.prototype.forEach.call(box.querySelectorAll('[data-rt]'),function(e){e.onclick=function(){if(this.getAttribute('data-c')){adRestore(AD.pl[+this.getAttribute('data-rt')])}else{this.setAttribute('data-c','1');this.textContent='정말 되돌리기?'}}})
 }
@@ -595,6 +613,47 @@ function adRestore(r){
   msg('되돌리는 중…',true);
   S.db.collection('backups').doc(r.uid).get().then(function(d){if(!d.exists)throw {code:'none'};return S.db.collection('saves').doc(r.uid).set({data:d.data().data,ts:Date.now(),v:1,adm:true})})
   .then(function(){LOG('adm',r.name,'저장 되돌리기');msg(r.name+' 저장을 되돌렸습니다',true);adLoad()}).catch(function(e){msg(e&&e.code==='none'?'백업이 없습니다':errTxt(e))})
+}
+/* v431: 관리자 — 비밀번호 초기화.
+   남의 비밀번호는 바꿀 수 없으므로, 임시 비번의 새 인증 계정을 만들고 저장·친구·우편을 그 계정으로 옮긴다.
+   서버 쓰기는 한 번에 묶어서(batch) 하나라도 거부되면 아무것도 바뀌지 않는다. 필요한 규칙: firestore-admin.rules */
+function adPwHtml(r,i){
+  if(!AD.pwv)AD.pwv=String(Math.floor(100000+Math.random()*900000));
+  return '<div class="li" style="display:block;background:#161a14"><label for="adPwNew">'+esc(r.name)+' 의 임시 비밀번호 (6자 이상)</label><input id="adPwNew" autocapitalize="none" spellcheck="false" autocomplete="off" value="'+esc(AD.pwv)+'">'+
+    '<div class="note">초기화하면 옛 비밀번호는 못 씁니다. 임시 비밀번호를 본인에게 알려 주세요. 저장·친구·우편은 그대로입니다.</div><div class="row"><button class="dng" data-prgo="'+i+'">비밀번호 초기화</button></div></div>'
+}
+function adPwReset(r,pw){
+  if(AD.pwBusy)return;AD.pwBusy=true;msg('초기화 중…',true);
+  var db=S.db,name=r.name,old=r.uid,app=null,auth=null,nu=null,done=false;
+  function col(c){return db.collection(c)}
+  Promise.all([col('saves').doc(old).get(),col('friends').doc(old).get(),col('inbox').doc(old).collection('items').get(),col('backups').doc(old).get(),col('friends').get(),col('pwgen').doc(name).get()]).then(function(a){
+    var sv=a[0],fr=a[1],box=a[2],bk=a[3],all=a[4],g=a[5].exists?(a[5].data().g|0):0;
+    app=firebase.initializeApp(FB_CONFIG,'pwreset'+Date.now());auth=app.auth();
+    function make(n,left){return auth.createUserWithEmailAndPassword(acctMail(name,n),pw).then(function(c){nu=c.user;return n},function(e){if(e&&e.code==='auth/email-already-in-use'&&left>0)return make(n+1,left-1);throw e})}
+    return auth.setPersistence('none').then(function(){return make(g+1,20)}).then(function(n){
+      var b=db.batch(),uid=nu.uid,ts=Date.now();
+      b.set(col('pwgen').doc(name),{g:n,at:ts});
+      b.set(col('names').doc(name),{uid:uid});
+      if(sv.exists){b.set(col('saves').doc(uid),Object.assign({},sv.data(),{prev:old}));b.set(col('saves').doc(old),{moved:true},{merge:true})}
+      else b.set(col('saves').doc(old),{data:'{}',ts:ts,v:1,moved:true});
+      if(fr.exists){b.set(col('friends').doc(uid),fr.data());b.delete(col('friends').doc(old))}
+      var mails=[];box.forEach(function(d){mails.push({id:d.id,x:d.data()})});
+      mails.slice(0,150).forEach(function(m){b.set(col('inbox').doc(uid).collection('items').doc(m.id),m.x);b.delete(col('inbox').doc(old).collection('items').doc(m.id))});
+      if(bk.exists)b.set(col('backups').doc(uid),bk.data());
+      /* 다른 사람들의 친구 목록이 새 계정을 가리키게 한다 */
+      all.forEach(function(d){var m=(d.data()||{}).m||{};if(d.id===old||m[old]===undefined)return;var o={};o[uid]=m[old];o[old]=fsv().delete();b.set(col('friends').doc(d.id),{m:o},{merge:true})});
+      b.delete(col('ranks').doc(old));
+      return b.commit().then(function(){done=true})
+    })
+  }).then(function(){
+    LOG('adm',name,'비밀번호 초기화');AD.pwr=null;AD.names=null;adLoad();msg(name+' 비밀번호를 초기화했습니다 · 임시 비번 '+pw,true)
+  }).catch(function(e){
+    var c=e&&e.code||'';
+    msg(c==='permission-denied'||c==='firestore/permission-denied'?'서버 규칙이 막고 있습니다. Firestore 규칙에 firestore-admin.rules 내용을 추가하세요':errTxt(e))
+  }).then(function(){
+    var p=nu&&!done?nu.delete().catch(function(){}):Promise.resolve();
+    return p.then(function(){if(app)return app.delete()})
+  }).catch(function(){}).then(function(){AD.pwBusy=false})
 }
 function adBind(){
   Array.prototype.forEach.call(document.querySelectorAll('[data-adt]'),function(e){e.onclick=function(){AD.tg=this.getAttribute('data-adt');if(AD.tg!=='me'&&!AD.names)adNames(function(){renderMain()});renderMain()}});
@@ -710,15 +769,20 @@ function view(){
   '<label for="cmId">아이디 (영문 소문자·숫자·_ 3~20자)</label><input id="cmId" autocomplete="username" autocapitalize="none" spellcheck="false">'+
   '<label for="cmPw">비밀번호 (6자 이상)</label><input id="cmPw" type="password" autocomplete="current-password">'+
   '<div class="row"><button class="pri" id="cmIn">로그인</button><button id="cmUp">회원가입</button></div><div class="row"><button id="cmClose">닫기</button></div>'+
-  '<div class="msg" id="cloudMsg"></div><div class="note">비밀번호를 잊으면 복구할 수 없습니다. 계정 저장은 로그인한 뒤 자동으로 올라갑니다.</div>';
+  '<div class="msg" id="cloudMsg"></div><div class="note">비밀번호를 잊으면 관리자에게 초기화를 요청하세요. 계정 저장은 로그인한 뒤 자동으로 올라갑니다.</div>';
   function go(create){
     var id=($('cmId').value||'').trim().toLowerCase(),pw=$('cmPw').value||'';
     if(!idOk(id)){msg('아이디 형식을 확인하세요');return}
     if(pw.length<6){msg('비밀번호는 6자 이상이어야 합니다');return}
     msg('처리 중…',true);
-    var p=create?S.auth.createUserWithEmailAndPassword(mail(id),pw):S.auth.signInWithEmailAndPassword(mail(id),pw);
+    var p=create?S.auth.createUserWithEmailAndPassword(mail(id),pw):signIn(id,pw);
     S.askNext=true;p.then(function(){view()}).catch(function(e){S.askNext=false;msg(errTxt(e))})}
   $('cmIn').onclick=function(){go(false)};$('cmUp').onclick=function(){go(true)};$('cmClose').onclick=closeMod;
+}
+/* v431: 로그인 전에 pwgen/{아이디} 로 초기화 횟수를 확인 (문서가 없거나 규칙이 없으면 0) */
+function signIn(id,pw){
+  return S.db.collection('pwgen').doc(id).get().then(function(d){return d.exists?(d.data().g|0):0},function(){return 0})
+    .then(function(g){return S.auth.signInWithEmailAndPassword(acctMail(id,g),pw)})
 }
 function mount(){
   var hub=$('hub');if(!hub||$('cloudBtn'))return;

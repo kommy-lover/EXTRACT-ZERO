@@ -41,7 +41,7 @@ function fbReady(){return window.firebase&&firebase.apps&&firebase.apps.length}
 function waitFb(cb){var n=0;(function t(){if(fbReady())return cb(null);if(++n>50)return cb(new Error('nofb'));setTimeout(t,200)})()}
 function me(){try{return firebase.auth().currentUser}catch(e){return null}}
 function db(){return firebase.firestore()}
-function nameOf(u){return u&&u.email?u.email.replace('@extractzero.game',''):'player'}
+function nameOf(u){return u&&u.email?u.email.replace('@extractzero.game','').replace(/\.\d+$/,''):'player'}
 function rcode(){var s='';for(var i=0;i<6;i++)s+=AL.charAt(Math.floor(Math.random()*AL.length));return s}
 function errTxt(e){var c=e&&e.code||'';if(c==='resource-exhausted')return '서버 무료 사용량을 초과했습니다. 내일 다시 시도하세요';if(c==='permission-denied')return '서버 규칙에 rooms 가 없습니다 (firestore.rules 를 게시하세요)';return '오류: '+(c||(e&&e.message)||'알 수 없음')}
 /* v233: 후보를 다 모을 때까지 기다리지 않는다. 외부 주소(중계를 쓰면 중계 주소)가 나오면 잠깐 뒤 바로 보낸다 */
