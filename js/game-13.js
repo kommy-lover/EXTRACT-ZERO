@@ -327,7 +327,7 @@ function drawPirBoats(now){
   });
 }
 /* ===== v407 지하 화물칸: 갑판 해치로 내려가 밀수품을 턴다. 처음 내려간 순간부터 물이 차고, 다 차면 해치가 잠긴다 ===== */
-var HOLD_T=40,HOLD_DMG=15,HOLD_W=900,HOLD_H=1100,HATCH_T=.8,HOLD_VIS=330;
+var HOLD_T=45,HOLD_DMG=15,HOLD_W=900,HOLD_H=1100,HATCH_T=.8,HOLD_VIS=330;
 function holdRect(){return {x:W-HOLD_W-150,y:Math.round(H/2-HOLD_H/2),w:HOLD_W,h:HOLD_H}}
 function inHold(x,y){if(!(R&&R.ship))return false;var h=holdRect();return x>h.x-30&&x<h.x+h.w+30&&y>h.y-30&&y<h.y+h.h+30}
 function hatchPos(){return {x:shipX(2200),y:H/2}}
