@@ -1125,6 +1125,7 @@ function nearWp(s){
   return b||freePoint(0);
 }
 function pickWaypoint(s){
+  if(s.beat&&musWaypoint(s))return;
   if(s.guard&&R.bank){var gb=R.bank.bld;for(var q=0;q<30;q++){var gx=rnd(gb.x+gb.t+30,gb.x+gb.w-gb.t-30),gy=rnd(gb.y+gb.t+30,gb.y+gb.h-gb.t-30);if(pointFree(gx,gy,16)){s.target={x:gx,y:gy};s.wpT=0;s.state='patrol';s.waiting=0;return}}}
   var list=wps.filter(function(w){var d=dist(w.x,w.y,s.x,s.y);return d>200&&d<950});
   if(R.map.indoor||R.map.prison)list=list.filter(function(w){return los(s.x,s.y,w.x,w.y)});

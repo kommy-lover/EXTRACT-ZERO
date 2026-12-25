@@ -530,6 +530,8 @@ function mpWorld(o){
   if(o.k==='hold'){if(R.ship&&R.ship.holdT0==null)R.ship.holdT0=R.clock;return}
   if(o.k==='dp'){(o.l||[]).forEach(poolArrive);return}
   if(o.k==='ice'){if(R.lake&&/^\d+,\d+$/.test(o.c))iceBreak(o.c,true);return}
+  if(o.k==='mcase'){if(R.mus)musOpen(o.i|0,!!o.b,true);return}
+  if(o.k==='mpanel'){if(R.mus)musPanel(R.mus.panel,true);return}
   if(o.k==='fire'){lightDrum(o.i,true);return}
   if(o.k==='slb'){if(R.casino)slotBreak(R.casino.mach[o.i|0],true);return}
   if(o.k==='icefix'){if(R.lake&&/^\d+,\d+$/.test(o.c))iceFix(o.c,true);return}

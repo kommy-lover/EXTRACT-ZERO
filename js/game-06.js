@@ -75,7 +75,7 @@ function renderLoot(){
 var lootHover=-1;
 function autoLoot(){
   if(!lootC){
-    if(R.near){var nc=R.near;if(nc.sw){toggleBelts(nc);return}if(nc.gen){toast(nc.cpl?cplPrompt(nc):nc.fv?fvPrompt(nc):nc.hg?hgPrompt(nc):nc.rxc?'반응로 · 압력이 오르면 냉각 밸브(E 길게)로 식혀야 합니다':nc.rv?(nc.on?nc.name+' 냉각 중 · '+Math.ceil(nc.cdT)+'초 후 재사용':nc.name+'는 E를 '+RV_HOLD+'초간 누르고 있어야 합니다'):nc.crn?(nc.on?nc.name+' 가동 중':'크레인 제어실은 E를 '+CRANE_HOLD+'초간 누르고 있어야 가동됩니다'):nc.vlt?'금고는 E를 12초간 누르고 있어야 열립니다':nc.ctl?'제어실은 E를 '+CTL_HOLD+'초간 누르고 있어야 해킹됩니다':nc.brk?'배전함은 E를 '+BRK_HOLD+'초간 누르고 있어야 해킹됩니다':'발전기는 E를 8초간 누르고 있어야 가동됩니다','#e8a33a');return}if(nc.lock){tryUnlock(nc);return}if(nc.items.length||!nc.opened)openLoot(nc);else{toast('비어 있습니다');nc.opened=true;return}}
+    if(R.near){var nc=R.near;if(nc.sw){toggleBelts(nc);return}if(nc.gen){toast(nc.mc!=null||nc.mpanel?musPrompt(nc):nc.cpl?cplPrompt(nc):nc.fv?fvPrompt(nc):nc.hg?hgPrompt(nc):nc.rxc?'반응로 · 압력이 오르면 냉각 밸브(E 길게)로 식혀야 합니다':nc.rv?(nc.on?nc.name+' 냉각 중 · '+Math.ceil(nc.cdT)+'초 후 재사용':nc.name+'는 E를 '+RV_HOLD+'초간 누르고 있어야 합니다'):nc.crn?(nc.on?nc.name+' 가동 중':'크레인 제어실은 E를 '+CRANE_HOLD+'초간 누르고 있어야 가동됩니다'):nc.vlt?'금고는 E를 12초간 누르고 있어야 열립니다':nc.ctl?'제어실은 E를 '+CTL_HOLD+'초간 누르고 있어야 해킹됩니다':nc.brk?'배전함은 E를 '+BRK_HOLD+'초간 누르고 있어야 해킹됩니다':'발전기는 E를 8초간 누르고 있어야 가동됩니다','#e8a33a');return}if(nc.lock){tryUnlock(nc);return}if(nc.items.length||!nc.opened)openLoot(nc);else{toast('비어 있습니다');nc.opened=true;return}}
     else return;
   }
   var c=lootC;
@@ -289,6 +289,7 @@ function startRaid0(){
     }
   }
   if(mp.casino&&R.casino)spawnCasinoGuards(m);
+  if(mp.mus&&R.mus)spawnMusGuards(m);
   if(mp.prison&&R.prison)spawnPrisonCast(m);
   if(mp.lab){
     buildTanks();
@@ -333,6 +334,10 @@ function startRaid0(){
     toast('총을 쏘거나 큰 폭발음을 내거나 출입제한구역(붉은 바닥·미니맵 붉은 사각형)에 들어가면 전원이 적대로 돌아섭니다 · 제한구역에는 현금 금고와 정예 경비가 있습니다','#e0533f');
     toast('룰렛은 '+RL_CYC+'초마다 자동으로 돌고, 맵 중앙 전광판에 실시간 중계됩니다','#e8c14a');
     toast('슬롯머신·룰렛·블랙잭은 칩(지참금 ₩'+fmt(R.wallet0)+' + 금고 현금)으로 베팅합니다 · E 로 앉으면 전체 화면 도박이 열리고 시간은 계속 흐릅니다 · 큰돈을 따면 경비의 주목도가 오릅니다 · 탈출하면 남은 칩이 현금으로 환급되고, 사망·실종하면 전부 잃습니다','#f0c040');
+  }
+  if(mp.mus){
+    toast('야간 박물관 · 진열장(미니맵 금색)은 락픽으로 '+MUS_PICK_T+'초 만에 조용히 열거나, 총으로 '+MUS_CASE_HP+'발 쏴서 깨세요 (깨면 경보)','#c9a6e8');
+    toast('붉은 레이저에 닿으면 경보 · 점선이 보이면 곧 켜집니다 · 관제실 보안 패널(E '+MUS_PANEL_T+'초)로 '+MUS_OFF_T+'초 정지','#e0533f');
   }
   if(mp.prison){
     toast('교도소 폭동 · 감방 문은 전부 잠겨 있습니다. 구획마다 전기 제어실(E '+CTL_HOLD+'초 유지)을 해킹하면 문이 열립니다 · 제어실은 복도뿐 아니라 구획 바깥벽의 노란 정비 통로로도 들어갈 수 있습니다 (나만 지날 수 있고 통과 중에는 매우 느려집니다)','#e07a3a');
@@ -587,13 +592,13 @@ function update(dt){
   }else P.exT=Math.max(0,P.exT-dt*2);
   /* interaction target */
   var best=null,bd=72;
-  for(i=0;i<conts.length;i++){var c=conts[i],dd=dist(P.x,P.y,c.x,c.y);if(!c.buried&&dd<bd&&los(P.x,P.y,c.x,c.y)){bd=dd;best=c}}
+  for(i=0;i<conts.length;i++){var c=conts[i],dd=dist(P.x,P.y,c.x,c.y);if(!c.buried&&dd<bd&&(c.mc!=null||los(P.x,P.y,c.x,c.y))){bd=dd;best=c}}
   if(hasPick())solids.forEach(function(door){if(door.kind!=='lock'||door.cell)return;var d0=dist(P.x,P.y,door.x+door.w/2,door.y+door.h/2);if(d0>=52||d0>=bd)return;var lk=conts.filter(function(x){return x.lock&&x.rect===door})[0];if(!lk)lk=door.pickCont||(door.pickCont={lock:true,vid:door.vid||'문',name:'잠긴 문',x:0,y:0,w:18,h:18,rect:door});lk.x=door.x+door.w/2;lk.y=door.y+door.h/2;bd=d0;best=lk});
   if(R.prison&&hasPick())R.prison.cells.forEach(function(ce){if(!ce.locked)return;var d0=dist(P.x,P.y,ce.door.x+ce.door.w/2,ce.door.y+ce.door.h/2);if(d0<52&&d0<bd){bd=d0;best=ce.door.pickCont||(ce.door.pickCont={lock:true,vid:'감방',name:'잠긴 감방 문',x:ce.door.x+ce.door.w/2,y:ce.door.y+ce.door.h/2,w:18,h:18,rect:ce.door,cell:ce})}});
   if(P.downed)best=null;R.near=best;
-  if(keys.KeyE&&best&&best.gen&&!best.sw&&(!best.on||turRehack(best))&&!(best.hg&&!hospBO())&&!(best.slot&&(best.cd>0||!best.safe))&&!CG.open&&!lootC&&!paused){
+  if(keys.KeyE&&best&&best.gen&&!best.sw&&(!best.on||turRehack(best))&&!(best.mc!=null&&!hasPick())&&!(best.hg&&!hospBO())&&!(best.slot&&(best.cd>0||!best.safe))&&!CG.open&&!lootC&&!paused){
     R.gc=(R.gc||0)+dt;R.gcN=(R.gcN||0)-dt;
-    if(R.gcN<=0){R.gcN=2;alertScavs(best.x,best.y,(best.brk||best.ctl||best.trt||best.rv||best.slot)?340:best.vlt?900:650);if(!best.brk&&!best.trt)sfxTick(130,.25,.08,'sawtooth')}
+    if(R.gcN<=0){R.gcN=2;if(best.mc==null&&!best.mpanel)alertScavs(best.x,best.y,(best.brk||best.ctl||best.trt||best.rv||best.slot)?340:best.vlt?900:650);if(!best.brk&&!best.trt&&best.mc==null&&!best.mpanel)sfxTick(130,.25,.08,'sawtooth')}
     if(R.gc>=genHold(best)){R.gc=0;R.gcN=0;useGen(best)}
   }else{R.gc=0;R.gcN=0}
   R.dm=null;
@@ -628,6 +633,7 @@ function updBullets(dt){
     for(j=0;j<solids.length;j++){var r=solids[j];
       if(r.riv||r.x>maxx||r.x+r.w<minx||r.y>maxy||r.y+r.h<miny)continue;
       var t=rayRect(sx,sy,ux,uy,r,tHit);if(t<tHit){tHit=t;hitRect=true;hr=r}}
+    var glass=R.mus&&hr&&hr.kind==='case'?hr:null;
     if(R.ref&&(b.src==='p'||b.src==='r'||b.src==='a'))refBullet(sx,sy,ux,uy,tHit);
     if(R.mines.length&&b.src==='p'&&!b.gl){var bm=bulletMine(sx,sy,ux,uy,tHit);if(bm){bullets.splice(i,1);explodeMine(bm,'b');continue}}
     var target=null,rtgt=null,slotT=null;
@@ -658,6 +664,7 @@ function updBullets(dt){
       if(ex!=null){bullets.splice(i,1);glBlast(sx+ux*ex,sy+uy*ex,b.dmg,b.src==='r'?b.owner:null);if(state!=='raid'&&!R.spec)return;continue}
       b.x=nx;b.y=ny;b.dist+=len;continue;
     }
+    if(glass&&b.src==='p'&&hitRect&&hr===glass&&!target&&!rtgt)musHit(glass);
     var dart=b.ar&&b.src==='p';
     if(dart&&(rtgt||(target&&scavs.indexOf(target)<0)||(!target&&hitRect)))dartDrop(sx+ux*Math.max(0,tHit-12),sy+uy*Math.max(0,tHit-12),b.cls,b.vx,b.vy,b.ar);
     if(dart&&b.ar!=='cdart'&&target&&scavs.indexOf(target)>=0)(R.stuck||(R.stuck=[])).push({s:target,c:b.cls,t:0,cal:b.ar}); /* 박힌 화살은 죽을 때 떨어진다 */
@@ -689,7 +696,7 @@ function updBullets(dt){
 /* ============ RENDER ============ */
 function computeVis(){
   var cand=[],i;
-  for(i=0;i<solids.length;i++){var r=solids[i];if(r.x>P.x+VIS_R||r.x+r.w<P.x-VIS_R||r.y>P.y+VIS_R||r.y+r.h<P.y-VIS_R||r.riv||r.kind==='drum'||(R.ship&&(r.x+r.w/2>=holdRect().x-60)!==inHold(P.x,P.y)))continue;cand.push(r)}
+  for(i=0;i<solids.length;i++){var r=solids[i];if(r.x>P.x+VIS_R||r.x+r.w<P.x-VIS_R||r.y>P.y+VIS_R||r.y+r.h<P.y-VIS_R||r.riv||r.kind==='drum'||r.kind==='case'||(R.ship&&(r.x+r.w/2>=holdRect().x-60)!==inHold(P.x,P.y)))continue;cand.push(r)}
   R.cand=cand;
   var N=180,poly=[];
   for(i=0;i<N;i++){
@@ -704,7 +711,7 @@ function computeVis(){
   function addRv(x,y,rad){
     if(Math.abs(x-cam.x)>mx+rad||Math.abs(y-cam.y)>my+rad)return;
     var cd=[],k,j,pl=[];
-    for(k=0;k<solids.length;k++){var q=solids[k];if(q.riv||q.x>x+rad||q.x+q.w<x-rad||q.y>y+rad||q.y+q.h<y-rad||q.kind==='drum')continue;cd.push(q)}
+    for(k=0;k<solids.length;k++){var q=solids[k];if(q.riv||q.x>x+rad||q.x+q.w<x-rad||q.y>y+rad||q.y+q.h<y-rad||q.kind==='drum'||q.kind==='case')continue;cd.push(q)}
     for(k=0;k<72;k++){var a2=k/72*TAU,ux=Math.cos(a2),uy=Math.sin(a2),t2=rad;
       for(j=0;j<cd.length;j++){var h2=rayRect(x,y,ux,uy,cd[j],t2);if(h2<t2)t2=h2}
       pl.push(x+ux*(t2+1),y+uy*(t2+1))}
@@ -950,6 +957,7 @@ function render(){
   if(R.ship)drawShip(now,vx,vy,vw,vh);
   if(R.train)drawTrain(now,vx,vy,vw,vh);
   if(R.fac)drawFactory(now,vx,vy,vw,vh);
+  if(R.mus)drawMus(now,vx,vy,vw,vh);
   if(R.mines.length||blasts.length||(R.mtr&&R.mtr.length))drawMines(now,vx,vy,vw,vh);
   if((R.barr&&R.barr.length)||R.gb)drawBarr(now);
   drawDarts(now);
@@ -976,6 +984,7 @@ function render(){
       ctx.stroke();ctx.fillStyle='#3a4046';ctx.fillRect(r.x,r.y+r.h-8,r.w,8);continue}
     if(r.kind==='silo2')continue;
     if(r.kind==='silo'){var sr=r.sr,scx=r.cx,scy=r.cy;ctx.fillStyle='#4a5048';ctx.beginPath();ctx.arc(scx,scy,sr,0,TAU);ctx.fill();ctx.strokeStyle='#2a2e28';ctx.lineWidth=4;ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.08)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(scx,scy,sr*.62,0,TAU);ctx.stroke();ctx.fillStyle='#3a3f38';ctx.beginPath();ctx.arc(scx,scy,sr*.22,0,TAU);ctx.fill();continue}
+    if(r.kind==='case')continue;
     if(r.kind==='drum'){drawDrum(r,now);continue}
     if(r.kind==='sea')continue;
     if(r.kind==='cargo'){drawCargo(r,now);continue}
@@ -1207,6 +1216,7 @@ function drawMini(){
     R.lab.gens.forEach(function(g){mctx.fillStyle=g.on?'#79b665':'#e0533f';mctx.fillRect(g.x*k-3,g.y*k-3,6,6)});
     if(!R.lab.open&&R.lab.lock){mctx.fillStyle='#e0533f';mctx.fillRect(R.lab.lock.x*k,R.lab.lock.y*k,Math.max(2,R.lab.lock.w*k),3)}
   }
+  if(R.mus)musMini(k);
   if(R.port){
     R.port.lights.forEach(function(l){mctx.fillStyle=l.on?'#fff3b0':'#555';mctx.beginPath();mctx.arc(l.x*k,l.y*k,2.5,0,TAU);mctx.fill();
       if(l.on){mctx.strokeStyle='rgba(255,243,176,.55)';mctx.lineWidth=1.5;mctx.beginPath();mctx.moveTo(l.x*k,l.y*k);mctx.lineTo((l.x+Math.cos(l.a)*LIGHT_RANGE)*k,(l.y+Math.sin(l.a)*LIGHT_RANGE)*k);mctx.stroke()}});
