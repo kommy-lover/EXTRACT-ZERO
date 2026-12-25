@@ -346,7 +346,7 @@ var CRAFTS=[{id:'antiGel',mat:'sample',n:2},{id:'fastInj',mat:'sample',n:3},{id:
 var CRAFT_THR=['tScout','tCombat','tCover','tGas','tRad','tFrost','tFlash','tSmoke','tHeal','tHealX','tDrone','tDroneX','tCluster','tClusterX','tSample','tHerb','tRelic','tSerum','tKey','tRelay','tDcore','tRebar','tSteel'];
 var PICK_RECIPE={mat:'cuff',n:2,val:4000,rar:4};
 /* v382 특수 장비(k:'tool'): 제작으로만 얻고 가방 1칸씩. med=재료가 의료품 · mat=맵 재료 · max=출격당 휴대 상한 */
-var SHIELD_HP=5,SHIELD_ARC=1.15,SHIELD_SHOT_T=.35;
+var SHIELD_HP=10,SHIELD_ARC=1.15,SHIELD_SHOT_T=.35;
 /* v384: 재장전·사격 중에는 방패를 옆(조준 방향 왼쪽)으로 돌린다 — 그동안 정면은 안 막히고 옆이 막힌다 */
 function shieldSide(){return !!(P.rel||P.shT>0)}
 function shieldAng(){return P.ang-(shieldSide()?Math.PI/2:0)}
@@ -354,10 +354,12 @@ var TOOLS={
   shield:{name:'휴대용 방패',ico:'방패',mat:'steel',n:4,val:14000,rar:4,max:2,desc:'들고 있는 것만으로 앞에서 오는 총알 '+SHIELD_HP+'발을 막고 부서짐 (재장전·사격 중에는 옆으로 돌아감)'}
 };
 var TOOL_IDS=Object.keys(TOOLS);
-function toolItem(id,n,hp){var t=TOOLS[id],it={k:'tool',id:id,n:n||1,r:t.rar,v:t.val};if(id==='shield'){it.hp=hp>0?Math.min(SHIELD_HP,hp):SHIELD_HP;it.v=Math.round(t.val*it.hp/SHIELD_HP)}return it}
+function toolItem(id,n,hp){var t=TOOLS[id],it={k:'tool',id:id,n:n||1,r:t.rar,v:t.val};if(id==='shield'){it.mx=SHIELD_HP;it.hp=hp>0?Math.min(SHIELD_HP,hp):SHIELD_HP;it.v=Math.round(t.val*it.hp/SHIELD_HP)}return it}
 function stashToolCount(id){var n=0;SAVE.stash.forEach(function(s){if(s.k==='tool'&&s.id===id)n+=s.n||1});return n}
 function toolMatHave(id){return stashMatCount(TOOLS[id].mat)}
 function toolMatName(id){return MATS[TOOLS[id].mat].name}
+/* v433: 방패 내구 5 → 10. 예전 방패(mx 없음)는 남은 비율 그대로 올려 준다 */
+function shieldUp(s){if(s&&s.k==='tool'&&s.id==='shield'&&s.mx!==SHIELD_HP){if(s.hp>0)s.hp=Math.min(SHIELD_HP,Math.round(s.hp*SHIELD_HP/(s.mx||5)));s.mx=SHIELD_HP}}
 /* v383: 없어진 특수 장비(자가 소생 주사·갈고리 로프)를 이미 만든 사람에게는 재료를 돌려준다 */
 var TOOL_GONE={revive:{k:'med',id:'serumP',n:2},hook:{k:'mat',id:'blade',n:3}};
 function toolsRefund(){
@@ -457,7 +459,7 @@ try{
   if(sv&&typeof sv==='object'){for(var k0 in sv)SAVE[k0]=sv[k0]}
   else{var o1=JSON.parse(LS.getItem('xz.save.v1')||'null');if(o1&&typeof o1==='object')['raids','ext','dead','best','total'].forEach(function(k){if(typeof o1[k]==='number')SAVE[k]=o1[k]})}
 }catch(e){}
-function normSave(){try{toolsRefund();(SAVE.stash||[]).forEach(normAmmo);if(typeof LD!=='undefined'&&LD&&LD.ammo)Object.keys(LD.ammo).forEach(function(c){if(isGL(c)&&LD.ammo[c])LD.ammo[c].c=glC(LD.ammo[c].c||2)})}catch(e){}}
+function normSave(){try{toolsRefund();(SAVE.stash||[]).forEach(shieldUp);(SAVE.stash||[]).forEach(normAmmo);if(typeof LD!=='undefined'&&LD&&LD.ammo)Object.keys(LD.ammo).forEach(function(c){if(isGL(c)&&LD.ammo[c])LD.ammo[c].c=glC(LD.ammo[c].c||2)})}catch(e){}}
 function persist(){if(window.__noPersist)return;try{capCash()}catch(e){}try{LS.setItem('xz.save.v2',JSON.stringify(SAVE));if(window.XZC)XZC.queue()}catch(e){}}
 function nid(){return SAVE.uid++}
 
