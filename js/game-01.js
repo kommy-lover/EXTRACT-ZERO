@@ -346,19 +346,19 @@ var CRAFTS=[{id:'antiGel',mat:'sample',n:2},{id:'fastInj',mat:'sample',n:3},{id:
 var CRAFT_THR=['tScout','tCombat','tCover','tGas','tRad','tFrost','tFlash','tSmoke','tHeal','tHealX','tDrone','tDroneX','tCluster','tClusterX','tSample','tHerb','tRelic','tSerum','tKey','tRelay','tDcore','tRebar','tSteel'];
 var PICK_RECIPE={mat:'cuff',n:2,val:4000,rar:4};
 /* v382 특수 장비(k:'tool'): 제작으로만 얻고 가방 1칸씩. med=재료가 의료품 · mat=맵 재료 · max=출격당 휴대 상한 */
-var SHIELD_HP=10,SHIELD_ARC=1.15,SHIELD_SHOT_T=.35;
+var SHIELD_HP=20,SHIELD_ARC=1.15,SHIELD_SHOT_T=.35;
 /* v384: 재장전·사격 중에는 방패를 옆(조준 방향 왼쪽)으로 돌린다 — 그동안 정면은 안 막히고 옆이 막힌다 */
 function shieldSide(){return !!(P.rel||P.shT>0)}
 function shieldAng(){return P.ang-(shieldSide()?Math.PI/2:0)}
 var TOOLS={
-  shield:{name:'휴대용 방패',ico:'방패',mat:'steel',n:4,val:14000,rar:4,max:2,desc:'들고 있는 것만으로 앞에서 오는 총알 '+SHIELD_HP+'발을 막고 부서짐 (재장전·사격 중에는 옆으로 돌아감)'}
+  shield:{name:'휴대용 방패',ico:'방패',mat:'steel',n:4,val:14000,rar:4,max:1,desc:'들고 있는 것만으로 앞에서 오는 총알 '+SHIELD_HP+'발을 막고 부서짐 (재장전·사격 중에는 옆으로 돌아감)'}
 };
 var TOOL_IDS=Object.keys(TOOLS);
 function toolItem(id,n,hp){var t=TOOLS[id],it={k:'tool',id:id,n:n||1,r:t.rar,v:t.val};if(id==='shield'){it.mx=SHIELD_HP;it.hp=hp>0?Math.min(SHIELD_HP,hp):SHIELD_HP;it.v=Math.round(t.val*it.hp/SHIELD_HP)}return it}
 function stashToolCount(id){var n=0;SAVE.stash.forEach(function(s){if(s.k==='tool'&&s.id===id)n+=s.n||1});return n}
 function toolMatHave(id){return stashMatCount(TOOLS[id].mat)}
 function toolMatName(id){return MATS[TOOLS[id].mat].name}
-/* v433: 방패 내구 5 → 10. 예전 방패(mx 없음)는 남은 비율 그대로 올려 준다 */
+/* v434: 방패 내구 20 (v433 에서 10, 처음엔 5). 예전 방패(mx 없음)는 남은 비율 그대로 올려 준다 */
 function shieldUp(s){if(s&&s.k==='tool'&&s.id==='shield'&&s.mx!==SHIELD_HP){if(s.hp>0)s.hp=Math.min(SHIELD_HP,Math.round(s.hp*SHIELD_HP/(s.mx||5)));s.mx=SHIELD_HP}}
 /* v383: 없어진 특수 장비(자가 소생 주사·갈고리 로프)를 이미 만든 사람에게는 재료를 돌려준다 */
 var TOOL_GONE={revive:{k:'med',id:'serumP',n:2},hook:{k:'mat',id:'blade',n:3}};
@@ -367,7 +367,7 @@ function toolsRefund(){
   var back=[];SAVE.stash=SAVE.stash.filter(function(s){var g=s.k==='tool'&&TOOL_GONE[s.id];if(!g)return true;var n=g.n*(s.n||1);back.push(g.k==='mat'?matItem(g.id,n):{k:'med',id:g.id,n:n});return false});
   back.forEach(function(it){if(!stashAdd(it)){it.uid=nid();SAVE.stash.push(it)}});
 }
-function ldToolCount(id){return Math.max(0,Math.floor(+(LD.tl&&LD.tl[id])||0))}
+function ldToolCount(id){return Math.max(0,Math.min(TOOLS[id].max,Math.floor(+(LD.tl&&LD.tl[id])||0)))}
 function ldToolMax(id){return Math.min(TOOLS[id].max,stashToolCount(id))}
 function toolSetLD(id,n){if(!TOOLS[id])return;if(!LD.tl)LD.tl={};LD.tl[id]=Math.max(0,Math.min(Math.floor(+n)||0,ldToolMax(id)))}
 /* 출격: 보관함에서 꺼내 가방에 담는다 (방패는 성한 것부터) */
