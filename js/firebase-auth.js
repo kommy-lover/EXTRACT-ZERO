@@ -616,7 +616,7 @@ function adRestore(r){
 }
 /* v431: 관리자 — 비밀번호 초기화.
    남의 비밀번호는 바꿀 수 없으므로, 임시 비번의 새 인증 계정을 만들고 저장·친구·우편을 그 계정으로 옮긴다.
-   서버 쓰기는 한 번에 묶어서(batch) 하나라도 거부되면 아무것도 바뀌지 않는다. 필요한 규칙: firestore-admin.rules */
+   서버 쓰기는 한 번에 묶어서(batch) 하나라도 거부되면 아무것도 바뀌지 않는다. 필요한 규칙: firestore.rules */
 function adPwHtml(r,i){
   if(!AD.pwv)AD.pwv=String(Math.floor(100000+Math.random()*900000));
   return '<div class="li" style="display:block;background:#161a14"><label for="adPwNew">'+esc(r.name)+' 의 임시 비밀번호 (6자 이상)</label><input id="adPwNew" autocapitalize="none" spellcheck="false" autocomplete="off" value="'+esc(AD.pwv)+'">'+
@@ -649,7 +649,7 @@ function adPwReset(r,pw){
     LOG('adm',name,'비밀번호 초기화');AD.pwr=null;AD.names=null;adLoad();msg(name+' 비밀번호를 초기화했습니다 · 임시 비번 '+pw,true)
   }).catch(function(e){
     var c=e&&e.code||'';
-    msg(c==='permission-denied'||c==='firestore/permission-denied'?'서버 규칙이 막고 있습니다. Firestore 규칙에 firestore-admin.rules 내용을 추가하세요':errTxt(e))
+    msg(c==='permission-denied'||c==='firestore/permission-denied'?'서버 규칙이 막고 있습니다. Firestore 규칙을 firestore.rules 내용으로 바꾸세요':errTxt(e))
   }).then(function(){
     var p=nu&&!done?nu.delete().catch(function(){}):Promise.resolve();
     return p.then(function(){if(app)return app.delete()})

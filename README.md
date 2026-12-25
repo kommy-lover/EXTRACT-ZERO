@@ -1,4 +1,4 @@
-# Extract Zero (v431, 파일 분할판)
+# Extract Zero (v432, 파일 분할판)
 
 `index.html` 을 열면 실행됩니다. GitHub Pages 에 그대로 올리면 됩니다 (빌드 단계 없음).
 

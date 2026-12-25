@@ -1,0 +1,135 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'admin@extractzero.game';
+    }
+
+    // v431 비번 초기화: 로그인 전에 읽는 초기화 횟수 (다른 정보는 없음)
+    match /pwgen/{name} {
+      allow get: if true;
+      allow write: if isAdmin();
+    }
+
+    match /saves/{uid} {
+      allow read, write: if request.auth != null && (request.auth.uid == uid || isAdmin());
+    }
+
+    match /backups/{uid} {
+      allow read, write: if isAdmin();
+    }
+
+    match /names/{name} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.auth.token.email == name + '@extractzero.game'
+        && request.resource.data.keys().hasOnly(['uid']);
+      // v431: 초기화한 계정도 지울 수 있게 메일 대신 uid 로 확인 (옛 계정은 못 지움)
+      allow delete: if request.auth != null
+        && resource.data.uid == request.auth.uid
+        && name != 'admin';
+      allow create, update: if isAdmin();
+    }
+
+    // v124 총합 자산 순위: 저장 시 ranks/{uid} = {name, total, ts}
+    // 계정 창에서 전체를 읽어 내 등수를 계산하고, 계정 삭제 시 지운다.
+    match /ranks/{uid} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name','total','ts','day','best'])
+        && request.resource.data.name is string
+        && get(/databases/$(database)/documents/names/$(request.resource.data.name)).data.uid == request.auth.uid
+        && request.resource.data.total is number
+        && request.resource.data.ts is number
+        // v128 오늘의 순위: day = 한국 날짜 'YYYY-MM-DD', best = 오늘 최고 출격 이익
+        && (!('day' in request.resource.data) || (request.resource.data.day is string && request.resource.data.day.size() == 10))
+        && (!('best' in request.resource.data) || request.resource.data.best is number);
+      allow delete: if request.auth != null && (request.auth.uid == uid || isAdmin());
+    }
+
+    match /friends/{uid} {
+      allow read, write: if request.auth != null && (request.auth.uid == uid || isAdmin());
+    }
+
+    match /inbox/{uid}/items/{id} {
+      allow read, delete: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow create: if isAdmin();
+      allow create: if request.auth != null
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.keys().hasOnly(['type','from','fromName','item','cash','ts','code','text'])
+        && request.resource.data.type in ['req','accept','gift','inv']
+        && request.resource.data.item is string
+        && request.resource.data.item.size() < 8000
+        && request.resource.data.cash is number
+        // v228 우편 쪽지: 선물(type gift)에만 붙일 수 있고 400자까지
+        && (!('text' in request.resource.data)
+            || (request.resource.data.type == 'gift'
+                && request.resource.data.text is string
+                && request.resource.data.text.size() <= 400))
+        && (request.resource.data.type != 'gift'
+            || isAdmin()
+            || uid in get(/databases/$(database)/documents/friends/$(request.auth.uid)).data.m)
+        // v200 친구 방 초대: 내 친구에게만, 6자리 방 코드 필수. 다른 종류에는 code 를 못 붙인다
+        && (request.resource.data.type == 'inv'
+            ? (request.resource.data.code is string && request.resource.data.code.size() == 6
+               && uid in get(/databases/$(database)/documents/friends/$(request.auth.uid)).data.m)
+            : !('code' in request.resource.data));
+    }
+
+    match /logs/{id} {
+      allow read: if request.auth != null
+        && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid','name','type','peer','text','ts'])
+        && request.resource.data.type in ['send','recv','adm','craft']
+        && request.resource.data.text is string
+        && request.resource.data.text.size() < 800
+        && request.resource.data.ts is number
+        && (request.resource.data.type != 'adm' || isAdmin());
+      allow update: if false;
+      // v126: 7일 지난 로그만 삭제 가능 (본인 것 또는 관리자)
+      allow delete: if request.auth != null
+        && (resource.data.uid == request.auth.uid || isAdmin())
+        && resource.data.ts < request.time.toMillis() - 604800000;
+    }
+    // v129 멀티플레이: 방 코드(6자리) 문서 + WebRTC 시그널링(sig). 방장만 방을 고치고 지울 수 있다.
+    match /rooms/{code} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && code.matches('[A-Z0-9]{6}')
+        && request.resource.data.host == request.auth.uid
+        && request.resource.data.keys().hasOnly(['host','hostName','max','state','map','mode','ts'])
+        && request.resource.data.max is number
+        && request.resource.data.max >= 2 && request.resource.data.max <= 10
+        && request.resource.data.state in ['lobby','playing'];
+      allow update: if request.auth != null
+        && resource.data.host == request.auth.uid
+        && request.resource.data.host == request.auth.uid
+        && request.resource.data.keys().hasOnly(['host','hostName','max','state','map','mode','ts'])
+        && request.resource.data.state in ['lobby','playing'];
+      allow delete: if request.auth != null && resource.data.host == request.auth.uid;
+
+      match /sig/{sid} {
+        function roomHost() {
+          return get(/databases/$(database)/documents/rooms/$(code)).data.host == request.auth.uid;
+        }
+        allow read: if request.auth != null;
+        allow create: if request.auth != null
+          && exists(/databases/$(database)/documents/rooms/$(code))
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['uid','name','offer','ts'])
+          && request.resource.data.offer is string && request.resource.data.offer.size() < 20000
+          && request.resource.data.name is string && request.resource.data.name.size() < 40;
+        allow update: if request.auth != null && roomHost()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer','reject'])
+          && (!('answer' in request.resource.data) || (request.resource.data.answer is string && request.resource.data.answer.size() < 20000));
+        allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || roomHost());
+      }
+    }
+  }
+}
