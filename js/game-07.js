@@ -257,29 +257,78 @@ function clearLD(){
   LD.mine=0;LD.mp={};LD.tp={};
   LD.pick=0;LD.tl={};
 }
+/* v456: 자동 선택은 '있는 만큼 전부'가 아니라 한 판에 쓸 만큼만 챙긴다. 양과 추가 항목은 SAVE.auto 에 저장 */
+var AUTO_LV=[
+  {name:'적게',small:3,mid:1,big:0,mags:3},
+  {name:'보통',small:4,mid:2,big:1,mags:5},
+  {name:'많이',small:6,mid:3,big:2,mags:8}
+];
+/* 앞에 있는 것부터 (싸고 무난한 순) 개수만큼 채운다 */
+var AUTO_SMALL=['bandage','gauze'],AUTO_MID=['ifak','fieldK','herbK','pain','trauma','frostM','catM','powM'],AUTO_BIG=['grizzly','surg','fastInj','regen','nanoK','rescueI','blood'];
+var AUTO_EXTRA=[['cure','해독·화상약'],['rep','수리 키트'],['guard','방호제'],['thr','투척류']];
+function autoCfg(){
+  var c=SAVE.auto;if(!c||typeof c!=='object')c=SAVE.auto={lv:1,cure:1,rep:0,guard:0,thr:0};
+  if(!AUTO_LV[c.lv])c.lv=1;return c;
+}
+function autoSet(k,v){var c=autoCfg();if(k==='lv')c.lv=v;else c[k]=c[k]?0:1;persist()}
+/* ids 순서대로 합계 n 개까지 담고, 담은 개수를 돌려준다 */
+function autoMeds(ids,n){
+  var got=0;
+  ids.forEach(function(m){
+    if(got>=n||!MEDS[m])return;
+    var q=Math.min(n-got,stashMedCount(m),MED_CAP[m]);
+    if(q>0){LD.med[m]=q;got+=q}
+  });
+  return got;
+}
 function autoBest(){
   clearLD();
-  var used={};
+  var cfg=autoCfg(),L=AUTO_LV[cfg.lv],used={};
   SLOTS.forEach(function(s){if(s[0]==='mel')return;var c=cands(s[0]).filter(function(it){return !used[it.uid]})[0];if(c){LD[s[0]]=c.uid;used[c.uid]=1}});
-  var need=neededCals();
+  var need=neededCals(),want={},arrow=false;
+  ['w0','w1','w2'].forEach(function(k){var it=LD[k]?stashFind(LD[k]):null;if(!it||WEAP[it.w.id].free)return;var d=WEAP[it.w.id];want[d.cal]=(want[d.cal]||0)+d.mag*L.mags});
   Object.keys(need).forEach(function(c){
     var bc=0;for(var k=6;k>=1;k--)if(stashCount(c,k)>0){bc=k;break}
     if(!bc)return;
-    var a=LD.ammo[c],av=stashCount(c,bc),best=0;a.c=bc;
-    QTY[c].forEach(function(q){if(q<=Math.min(av,120))best=q});
-    a.n=best;
+    var n=want[c]||0;
+    if(ARROW_CALS.indexOf(c)>=0){if(arrow)return;arrow=true;n=L.mags*3} /* 화살은 한 종류만 */
+    if(!n)return;
+    n=isGL(c)?Math.min(n,L.mags*2):Math.max(L.mags*4,Math.min(n,L.mags*30));
+    LD.ammo[c].c=bc;LD.ammo[c].n=Math.min(stashCount(c,bc),n);
   });
-  var guard=0;
-  while(ldUsed()>ldCap()&&guard++<30){
-    var trimmed=false;
-    Object.keys(need).forEach(function(c){if(trimmed)return;var a=LD.ammo[c],ix=QTY[c].indexOf(a.n);if(ix>0){a.n=QTY[c][ix-1];trimmed=true}});
-    if(!trimmed)break;
+  var short=[];
+  if(autoMeds(AUTO_SMALL,L.small)<L.small)short.push('작은 회복');
+  if(autoMeds(AUTO_MID,L.mid)<L.mid)short.push('중간 회복');
+  if(autoMeds(AUTO_BIG,L.big)<L.big)short.push('큰 회복');
+  var mp=MAPS[SAVE.map]||{};
+  if(cfg.cure){
+    if(mp.gas||mp.rad){autoMeds(['antiD','antiGel','serumP'],2);autoMeds(['gasF'],2)}
+    else if(mp.fire)autoMeds(['burnk','antiGel'],2);
   }
-  MEDNAMES.forEach(function(m){
-    var mx=MED_CAP[m];
-    for(var q=Math.min(mx,stashMedCount(m));q>=0;q--){LD.med[m]=q;if(ldUsed()<=ldCap())break}
+  if(cfg.rep){if(LD.armor)autoMeds(['repA','repB'],1);if(LD.helmet)autoMeds(['repH','repHB'],1)}
+  if(cfg.guard)autoMeds(['guard','guardL','guardH','guardP','guardX'],2);
+  if(cfg.thr)[[['tShopFrag','tFrag'],2],[['tShopFlash','tFlash'],1],[['tShopSmoke','tSmoke'],1]].forEach(function(g){
+    var left=g[1];g[0].forEach(function(id){if(!THR[id]||left<=0)return;var q=Math.min(left,stashThrCount(id));if(q>0){LD.tp[id]=q;left-=q}});
   });
-  hubMsg('보관함의 최고 등급 장비로 자동 선택했습니다','#79b665');
+  /* 가방 칸이 넘치면 투척류, 그다음 탄부터 줄인다 */
+  var guard=0;
+  while(ldUsed()>ldCap()&&guard++<60){
+    var t=Object.keys(LD.tp).filter(function(id){return LD.tp[id]>0})[0];
+    if(t){LD.tp[t]--;continue}
+    var c2=Object.keys(need).filter(function(c){return LD.ammo[c].n>0})[0];
+    if(!c2)break;
+    LD.ammo[c2].n=Math.max(0,LD.ammo[c2].n-30);
+  }
+  hubMsg('자동 선택 ('+L.name+') 완료'+(short.length?' · 보관함에 부족: '+short.join(', '):''),short.length?'#e8a33a':'#79b665');
+}
+/* 자동 선택 설정 (접기) */
+function autoCfgHtml(){
+  var c=autoCfg(),L=AUTO_LV[c.lv];
+  var b='<div class="ammorow"><span class="lb">챙기는 양</span><div class="chips">'+AUTO_LV.map(function(x,i){return chipHtml('autoOpt','lv',i,x.name,c.lv===i)}).join('')+'</div></div>'+
+    '<div class="hint">작은 회복(붕대 등) '+L.small+'개 · 중간(IFAK 등) '+L.mid+'개 · 큰(그리즐리 등) '+L.big+'개 · 총알 탄창 '+L.mags+'개분 안팎</div>'+
+    '<div class="ammorow"><span class="lb">같이 챙기기</span><div class="chips">'+AUTO_EXTRA.map(function(x){return chipHtml('autoOpt',x[0],0,x[1],!!c[x[0]])}).join('')+'</div></div>'+
+    '<div class="hint">해독·화상약은 독가스·방사능·불 맵에서만 챙깁니다</div>';
+  return foldBox('auto','자동 선택 설정',L.name,false,'#4fd1c5',b);
 }
 function sellBtn(it,mode){
   var p=mode==='all'?Math.round(itemValue(it)*SELL):unitSell(it),key=it.uid+':'+mode,conf=HUB.confirm===key;
@@ -375,7 +424,7 @@ function renderStash(){
   if(hidN)h+='<div class="hint" style="margin-top:8px">보관함에 없는 소모품 '+hidN+'종은 숨겼습니다</div>';
   h+='<div class="capbar'+(over?' over':'')+'"><span>가방 슬롯</span><span>'+used+' / '+cap+(over?' · 초과':'')+'</span></div><div class="capline"><i style="width:'+Math.min(100,used/cap*100)+'%"></i></div>';
   h+='<div class="rowbar"><span>반입 장비 가치 ₩'+fmt(lv)+'</span><span style="color:'+(lock0?'#e0533f':'#79b665')+'">['+m0.name+'] 최소 ₩'+fmt(m0.minVal)+(lock0?' · 부족':'')+'</span></div>';
-  h+='<div class="btns"><button type="button" class="btn sm" data-act="auto">최고 장비 자동 선택</button><button type="button" class="btn sm" data-act="clear">모두 해제</button></div>';
+  h+='<div class="btns"><button type="button" class="btn sm" data-act="auto">최고 장비 자동 선택</button><button type="button" class="btn sm" data-act="clear">모두 해제</button></div>'+autoCfgHtml();
   h+='<button class="btn primary" id="go" type="button" data-act="go"'+((over||lock0)?' disabled':'')+'>'+(SAVE.issue?'제식 세트로 출격 · ':'출격 · ')+m0.name+'</button>';
   h+=prRowHtml('pc');
   h+='</div>';
