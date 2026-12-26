@@ -1244,4 +1244,5 @@ function drawMini(){
   mctx.fillStyle='#e8a33a';mctx.beginPath();mctx.moveTo(6,0);mctx.lineTo(-4,-4);mctx.lineTo(-4,4);mctx.closePath();mctx.fill();mctx.restore();
   mctx.strokeStyle='rgba(232,163,58,.35)';mctx.lineWidth=1;mctx.beginPath();mctx.arc(P.x*k,P.y*k,VIS_R*k,0,TAU);mctx.stroke();
   if(R.alarm.t>0){var apl=.5+.5*Math.sin(performance.now()/150);mctx.strokeStyle='rgba(224,83,63,'+(.5+.5*apl)+')';mctx.lineWidth=2;mctx.beginPath();mctx.arc(R.alarm.x*k,R.alarm.y*k,8+apl*6,0,TAU);mctx.stroke()}
+  else if(R.hunt&&R.hunt.t>0){mctx.strokeStyle='rgba(232,194,58,.8)';mctx.lineWidth=1.5;mctx.setLineDash([3,3]);mctx.beginPath();mctx.arc(R.hunt.x*k,R.hunt.y*k,HUNT_R*k,0,TAU);mctx.stroke();mctx.setLineDash([])}
 }

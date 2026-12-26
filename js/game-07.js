@@ -9,7 +9,7 @@ function updateHUD(){
   var otx=!nearest?'':'가장 가까운 탈출 지점 '+nearest.id+' · '+Math.round(nd/12)+'m';
   if(R.map.snow){var bzz=R.bliz;otx+=bzz.on?' · [눈보라 '+Math.ceil(bzz.end-R.clock)+'초]':(bzz.next-R.clock<12?' · [눈보라 임박 '+Math.ceil(bzz.next-R.clock)+'초]':'');if(P.temp!=null)otx+=' · [체온 '+Math.ceil(P.temp)+'%'+(P.wet?' · 물에 빠짐':'')+']'}
   if(R.train)otx+=trHud();
-  if(R.alarm.t>0)otx+=' · [경보 '+Math.ceil(R.alarm.t)+'초]';
+  if(R.alarm.t>0)otx+=' · [경보 '+Math.ceil(R.alarm.t)+'초]';else if(R.hunt&&R.hunt.t>0)otx+=' · [수색 중 '+Math.ceil(R.hunt.t)+'초]';
   if(R.casino)otx+=' · [칩 ₩'+fmt(R.wallet)+(R.casino.hot?' · 경계 중':' · 평온'+(R.casino.heat>=20?' · 주목 '+Math.round(R.casino.heat)+'%':''))+']';
   if(R.casino&&casRlStake()>0){var rn=casRlNow();otx+=' · [룰렛 '+(rn.ph==='bet'?'마감 '+Math.ceil(rn.left)+'초':'회전 중')+']'}
   if(R.map.mines)otx+=' · [전역 지뢰밭'+(R.mdef?' · 해체 '+R.mdef:'')+']';

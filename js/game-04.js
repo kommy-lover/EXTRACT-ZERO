@@ -735,11 +735,32 @@ function openLock(c,why){
   unlockDoor(c.rect,c);conts=conts.filter(function(x){return x!==c});
   toast(LN(c.vid)+' 개방'+(why?' · '+why:''),'#4fd1c5');sfxTick(660,.12,.08,'triangle');sfxTick(990,.14,.08,'triangle');if(!$('inv').hidden)renderInv();
 }
-var ALARM_T=30; /* v439: 90 → 30초 (모든 맵 공통) */
+var ALARM_T=20,HUNT_T=25,HUNT_R=450; /* v440: 경보 20초 → 끝난 뒤 HUNT_T초 동안 주변 수색 (모든 맵 공통) */
+function huntStart(){
+  var al=R.alarm,i,s,d;R.hunt={t:HUNT_T,x:al.x,y:al.y};
+  if(R.mus)musCall(al.x,al.y,1600);
+  for(i=0;i<scavs.length;i++){s=scavs[i];s.hunt=false;if(s.dead||s.dummy||s.state==='combat'||(s.cage&&s.cage.locked))continue;
+    d=dist(s.x,s.y,al.x,al.y);if(R.mus?!s.musAl:!(s.state==='search'||(d<900&&sameFl(s.x,al.x)&&trSame(s.y,al.y))))continue;
+    s.hunt=true;s.state='search';huntPoint(s)}
+}
+/* 수색 중심 둘레의 빈 자리 하나 */
+function huntPoint(s){
+  var h=R.hunt,x=h.x,y=h.y;
+  for(var k=0;k<12;k++){var a=rnd(0,TAU),r=rnd(80,HUNT_R),px=clamp(h.x+Math.cos(a)*r,40,W-40),py=clamp(h.y+Math.sin(a)*r,40,H-40);
+    if(pointFree(px,py,16)){x=px;y=py;break}}
+  s.target={x:x,y:y};s.searchT=0;s.alertT=0;
+}
+function updHunt(dt){
+  var h=R.hunt,i,s;if(!h||h.t<=0)return;
+  /* 수색하던 스캐브가 플레이어를 찾으면 수색 중심을 옮기고 시간을 다시 채운다 */
+  for(i=0;i<scavs.length;i++){s=scavs[i];if(s.hunt&&!s.dead&&s.state==='combat'&&s.lastKnown){h.x=s.lastKnown.x;h.y=s.lastKnown.y;h.t=HUNT_T;return}}
+  h.t-=dt;
+  if(h.t<=0){for(i=0;i<scavs.length;i++){s=scavs[i];if(s.hunt){s.hunt=false;s.musAl=false;if(!s.dead&&s.state==='search'){pickWaypoint(s);s.react=0}}}toast('스캐브가 수색을 포기했습니다','#79b665')}
+}
 function triggerAlarm(x,y,why,remote){
   if(!remote&&mpOn())mpEv({k:'alm',x:Math.round(x),y:Math.round(y),why:String(why||'')});
   if(remote){for(var ai=0;ai<alarms.length;ai++){var pa=alarms[ai];if(pa&&Math.abs(pa.x-x)<40&&Math.abs(pa.y-y)<40)pa.used=true}}
-  var al=R.alarm;al.t=ALARM_T;al.x=x;al.y=y;
+  var al=R.alarm;al.t=ALARM_T;R.hunt=null;al.x=x;al.y=y;
   toast('경보 발령! '+why+' · '+ALARM_T+'초간 스캐브가 이 지점으로 집결합니다','#e0533f');sfxTick(880,.3,.1,'sawtooth');
   if(R.mus){musCall(x,y,1600);return}
   for(var i=0;i<scavs.length;i++){var s=scavs[i];if(s.dead||s.state==='combat')continue;
@@ -1358,7 +1379,7 @@ function updEnv(dt){
   if(wdS&&!wdS.auto&&!wdS.sec&&wdS.range>=1200)smT=1.25+.65*clamp((wdS.range-1200)/1200,0,1);
   P.scopeM=(P.scopeM||1)+(smT-(P.scopeM||1))*Math.min(1,dt*4);
   VIS_R=(VIS_BASE-(R.map.snow?370*z.k:0))*(P.visT>0?P.visM:1)*P.scopeM;
-  if(al.t>0){al.t-=dt;if(al.t<=0){al.t=0;al.cd=20;toast('경보가 해제되었습니다','#79b665')}}
+  if(al.t>0){al.t-=dt;if(al.t<=0){al.t=0;al.cd=20;huntStart();toast('경보 해제 · 스캐브가 주변을 수색합니다','#e8a33a')}}
   else if(al.cd>0)al.cd-=dt;
   for(i=0;i<alarms.length;i++){var a=alarms[i];if(a.used)continue;
     if(dist(P.x,P.y,a.x,a.y)<a.r){a.used=true;triggerAlarm(a.x,a.y,'경보기를 건드렸습니다')}}
@@ -1372,6 +1393,7 @@ function updEnv(dt){
   if(R.ship)updShip(dt);
   if(R.train)updTrain(dt);
   if(R.mus)updMus(dt);
+  updHunt(dt);
   if(R.fac)updFactory(dt);
   if(R.alt)updAlt(dt);
 }
