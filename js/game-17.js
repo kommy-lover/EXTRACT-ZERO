@@ -3,28 +3,32 @@
    v446: 티켓 종류 × 성향(화력·생존·균형)마다 세트가 하나씩 정해져 있고(SAVE.tk.r), 구성이 전부 보인다. 마음에 안 들면
    돈을 내고 화력·생존·균형 세트를 각각 통째로 다시 뽑는다. '출격 준비'로 걸면(SAVE.issue) 다음 출격 때 평소 장비 대신 그 세트만 들고 나간다(보관함 장비는 그대로).
    티켓은 실제로 출격할 때 1장 쓰고, 그때 그 세트는 비워져 다음에는 새로 뽑힌다. 탈출해서 가져오면 내 것, 죽으면 사라진다.
-   기본 티켓은 2시간마다 자동 보급 + 관리자 지급, 고급·정예는 관리자 지급만(hr:0). 보유 한도를 넘는 티켓은 티켓 우편함(SAVE.tk.m = 종류별 [도착 시각, 장수])으로 가고 7일 안에 안 받으면 삭제된다. */
+   기본 티켓은 2시간마다 자동 보급 + 관리자 지급, 고급·정예·특수는 관리자 지급만(hr:0). 보유 한도를 넘는 티켓은 티켓 우편함(SAVE.tk.m = 종류별 [도착 시각, 장수])으로 가고 7일 안에 안 받으면 삭제된다. */
 var ISS_T={
-  b:{name:'기본 제식',col:'#79b665',cap:180000,max:5,hr:2,fee:5000},
-  a:{name:'고급 제식',col:'#4aa3e0',cap:450000,max:3,hr:0,fee:15000},
-  e:{name:'정예 제식',col:'#e8a33a',cap:1000000,max:2,hr:0,fee:40000}
+  b:{name:'기본 제식',col:'#79b665',cap:100000,max:5,hr:2,fee:5000},
+  a:{name:'고급 제식',col:'#4aa3e0',cap:200000,max:3,hr:0,fee:15000},
+  e:{name:'정예 제식',col:'#e8a33a',cap:500000,max:2,hr:0,fee:40000},
+  x:{name:'특수 제식',col:'#c774e8',cap:1000000,max:2,hr:0,fee:80000}
 };
 var ISS_S={f:'화력 중심',s:'생존 중심',b:'균형'};
 /* 등급 범위 [최소,최대]: h 헬멧 · ar 방탄복 · pk 배낭 · rg 리그 · am 총알 / w 주무기 후보 · sd 보조무기 후보 · mg 예비탄(탄창 몇 개분) · md 치료템 묶음 후보 */
 var ISS_P={
-  b:{f:{h:[1,2],ar:[1,2],pk:[1,2],rg:[1,2],am:[2,4],w:['ak74','famas','brksmg','mac10','uzi','aks74u','smg','mp5'],sd:['glock','makarov','m1911'],mg:6,md:[{bandage:2,ifak:1},{gauze:3,trauma:2},{bandage:3,pain:1}]},
+  b:{f:{h:[1,2],ar:[1,2],pk:[1,2],rg:[1,1],am:[1,2],w:['ak74','aks74u','smg','uzi','mac10','mp5'],sd:['glock','makarov'],mg:4,md:[{bandage:2,ifak:1},{gauze:3,trauma:2},{bandage:3,pain:1}]},
+     s:{h:[1,2],ar:[2,2],pk:[1,2],rg:[1,2],am:[1,2],w:['smg','uzi','shot','mini14','mosin','garand','mp5'],mg:3,md:[{bandage:3,ifak:2},{bandage:4,pain:2},{trauma:3,gauze:4}]},
+     b:{h:[1,2],ar:[1,2],pk:[1,2],rg:[1,2],am:[1,2],w:['smg','uzi','mp5','mini14','aks74u','mosin'],mg:4,md:[{bandage:2,ifak:1},{bandage:3,trauma:2},{ifak:1,gauze:3}]}},
+  a:{f:{h:[1,2],ar:[1,2],pk:[1,2],rg:[1,2],am:[2,4],w:['ak74','famas','brksmg','mac10','uzi','aks74u','smg','mp5'],sd:['glock','makarov','m1911'],mg:6,md:[{bandage:2,ifak:1},{gauze:3,trauma:2},{bandage:3,pain:1}]},
      s:{h:[2,3],ar:[2,3],pk:[2,3],rg:[2,3],am:[2,3],w:['smg','uzi','shot','mini14','mosin','garand','mp5'],mg:4,md:[{bandage:3,ifak:3,trauma:1},{bandage:4,ifak:2,pain:2},{trauma:4,ifak:2,gauze:4}]},
      b:{h:[2,3],ar:[2,3],pk:[2,3],rg:[1,2],am:[2,3],w:['ar','mp5','mini14','aks74u','spas','smg','sks'],mg:5,md:[{bandage:2,ifak:2},{bandage:3,trauma:3},{ifak:1,pain:2,gauze:3}]}},
-  a:{f:{h:[2,3],ar:[2,3],pk:[3,4],rg:[3,4],am:[3,5],w:['scarh','hk416','rpk74','vector','aa12','lmg','m60','p90','honey'],sd:['deagle','anaconda','g18'],mg:6,md:[{bandage:2,ifak:2},{ifak:1,adren:2},{trauma:3,pain:2}]},
+  e:{f:{h:[2,3],ar:[2,3],pk:[3,4],rg:[3,4],am:[3,5],w:['scarh','hk416','rpk74','vector','aa12','lmg','m60','p90','honey'],sd:['deagle','anaconda','g18'],mg:6,md:[{bandage:2,ifak:2},{ifak:1,adren:2},{trauma:3,pain:2}]},
      s:{h:[4,5],ar:[4,5],pk:[3,4],rg:[3,4],am:[3,4],w:['ar','m14','mp5','spas','sks','asval','kar98','mp7'],mg:4,md:[{bandage:3,grizzly:2,surg:1,pain:2},{grizzly:3,surg:1,ifak:2},{bandage:3,surg:2,pain:3}]},
      b:{h:[3,4],ar:[3,4],pk:[3,4],rg:[3,4],am:[3,4],w:['hk416','m14','famas','vector','scarh','ar','mp7','saiga'],mg:5,md:[{bandage:2,grizzly:2,pain:1},{ifak:3,surg:1},{grizzly:1,adren:2,pain:2}]}},
-  e:{f:{h:[4,5],ar:[4,5],pk:[4,5],rg:[4,5],am:[4,6],w:['hk416a','xm7','mg3','mk48','minigun','m110','awm','axmc','usas','negev'],sd:['revolver','deagle'],mg:6,md:[{grizzly:2,adren:2},{surg:2,adren:2},{blood:1,adren:3}]},
+  x:{f:{h:[4,5],ar:[4,5],pk:[4,5],rg:[4,5],am:[4,6],w:['hk416a','xm7','mg3','mk48','minigun','m110','awm','axmc','usas','negev'],sd:['revolver','deagle'],mg:6,md:[{grizzly:2,adren:2},{surg:2,adren:2},{blood:1,adren:3}]},
      s:{h:[5,6],ar:[5,6],pk:[4,5],rg:[4,5],am:[4,5],w:['hk416','hk416a','scarh','asval','vss','xm7','m110','sr25'],mg:5,md:[{grizzly:3,surg:3,blood:3},{surg:4,blood:3,adren:2},{grizzly:3,blood:4,pain:3}]},
      b:{h:[4,5],ar:[4,5],pk:[4,5],rg:[4,5],am:[4,5],w:['xm7','hk416a','m110','sr25','mg3','vss','lmgap','scarh','hk416'],mg:5,md:[{grizzly:2,surg:1,adren:1},{blood:2,grizzly:2},{surg:2,adren:2,pain:2}]}}
 };
-/* 투척류(상점 판매품만): 성향별 [기본, 고급, 정예] 개수 */
-var ISS_THR={f:{tShopFrag:[2,3,4],tShopFlash:[0,1,1]},s:{tShopSmoke:[1,2,2],tShopFlash:[1,1,2]},b:{tShopFrag:[1,2,2],tShopSmoke:[1,1,1],tShopFlash:[0,0,1]}};
-function issThr(k,s){var i={b:0,a:1,e:2}[k],o={};Object.keys(ISS_THR[s]).forEach(function(id){var n=ISS_THR[s][id][i];if(n)o[id]=n});return o}
+/* 투척류(상점 판매품만): 성향별 [기본, 고급, 정예, 특수] 개수 */
+var ISS_THR={f:{tShopFrag:[1,2,3,4],tShopFlash:[0,0,1,1]},s:{tShopSmoke:[1,1,2,2],tShopFlash:[0,1,1,2]},b:{tShopFrag:[1,1,2,2],tShopSmoke:[0,1,1,1],tShopFlash:[0,0,0,1]}};
+function issThr(k,s){var i={b:0,a:1,e:2,x:3}[k],o={};Object.keys(ISS_THR[s]).forEach(function(id){var n=ISS_THR[s][id][i];if(n)o[id]=n});return o}
 var ISS_MAIL_MAX=999,ISS_TTL=7*864e5;
 
 function issTk(){
@@ -66,6 +70,9 @@ function issTick(){
     for(;i<=c;i++)mailed+=issAdd(k,1,last+i*per);
     t.t[k]=last+c*per;ch=true;
   });
+  /* v454: 한도가 바뀌기 전에 뽑아 둔 세트는 지금 한도로 다시 뽑는다 (출격 준비해 둔 세트 포함) */
+  Object.keys(t.r).forEach(function(x){var o=t.r[x];if(o&&ISS_T[o.tier]&&o.lim!==ISS_T[o.tier].cap){delete t.r[x];ch=true}});
+  var q=SAVE.issue;if(q&&ISS_T[q.tier]&&q.lim!==ISS_T[q.tier].cap){var nq=issSet(q.tier,q.style);if(nq){if(q.v!==2)issAdd(q.tier,1);SAVE.issue=nq;ch=true}}
   /* 투척류가 생기기 전에 뽑아 둔 세트에는 채워 준다 */
   Object.keys(t.r).map(function(x){return t.r[x]}).concat(SAVE.issue||[]).forEach(function(o){if(o&&!o.th&&ISS_T[o.tier]&&WEAP[o.w]){o.th=issThr(o.tier,o.style);o.val=issValue(o);ch=true}
     if(o&&!o.fill&&ISS_T[o.tier]&&WEAP[o.w]){issTopUp(o);ch=true}});
@@ -112,7 +119,7 @@ function issValue(o){
   return Math.round(v);
 }
 /* 한도에 남은 돈은 힐템과 총알로 채운다. 힐템은 따로 보관 한도 안에서만 늘리고(가방 칸을 안 씀), 총알은 총 탄약 칸에 들어간다 */
-var ISS_EXTRA={b:['bandage','trauma','ifak','pain','grizzly'],a:['ifak','pain','grizzly','adren','surg'],e:['grizzly','adren','surg','blood']};
+var ISS_EXTRA={b:['bandage','trauma','ifak','pain'],a:['bandage','trauma','ifak','pain','grizzly'],e:['ifak','pain','grizzly','adren','surg'],x:['grizzly','adren','surg','blood']};
 function issTopUp(o){
   var cap=ISS_T[o.tier].cap,val=issValue(o),base={},spentA=0,spentM=0;
   Object.keys(o.ammo).forEach(function(c){base[c]=o.ammo[c]});
@@ -124,20 +131,20 @@ function issTopUp(o){
     if(A.length&&(!M.length||spentA<=spentM)){var c=pick(A),cost=roundVal(c,o.cls)*10;o.ammo[c]+=10;val+=cost;spentA+=cost}
     else{var m=pick(M);o.med[m]=(o.med[m]||0)+1;val+=MEDS[m].val;spentM+=MEDS[m].val}
   }
-  o.fill=1;o.val=issValue(o);return o;
+  o.fill=1;o.lim=cap;o.val=issValue(o);return o;
 }
 /* 한도 안의 후보 중에서 고른다. 되도록 한도의 60% 이상을 채운 것 */
 function issRoll(k,s){
   var cap=ISS_T[k].cap,ok=[],low=null;
   for(var i=0;i<300;i++){var o=issRoll1(k,s);if(!low||o.val<low.val)low=o;if(o.val<=cap)ok.push(o)}
   if(!ok.length)return low.val<=cap?issTopUp(low):null;
-  var good=ok.filter(function(o){return o.val>=cap*.6});
+  var good=ok.filter(function(o){return o.val>=cap*(k==='b'?.35:.6)}) /* 기본은 싼 총도 고루 나오게 */;
   return issTopUp(pick(good.length?good:ok));
 }
 /* 이 종류·성향의 세트 (없으면 지금 뽑아 둔다. 출격해서 쓰기 전까지 그대로) */
 function issSet(k,s){
   var r=issTk().r,o=r[k+s];
-  if(!o||!WEAP[o.w]||(o.sec&&!WEAP[o.sec])){o=issRoll(k,s);if(o)r[k+s]=o}
+  if(!o||o.lim!==ISS_T[k].cap||!WEAP[o.w]||(o.sec&&!WEAP[o.sec])){o=issRoll(k,s);if(o)r[k+s]=o}
   return o;
 }
 function issDraw(k,s){
