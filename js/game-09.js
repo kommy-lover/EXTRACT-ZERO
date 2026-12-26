@@ -258,7 +258,7 @@ function zStep(s,dt){
     }else s.spd=0;
   }else if(s.state==='search'){
     var q=s.lastKnown||s.target;
-    if(q&&dist(s.x,s.y,q.x,q.y)>46){s.ang=angToward(s.ang,Math.atan2(q.y-s.y,q.x-s.x),md*4);scavGo(s,q.x,q.y,s.subj?s.msp:105,md)}else{s.ang+=md*1.6;s.spd=0}
+    if(q&&dist(s.x,s.y,q.x,q.y)>46){s.ang=angToward(s.ang,Math.atan2(q.y-s.y,q.x-s.x),md*4);scavGo(s,q.x,q.y,s.subj?s.msp:s.hunt?HUNT_SPD:105,md)}else{s.ang+=md*1.6;s.spd=0}
   }else if(!(s.route&&detStep(s,md)))s.spd=0;
   /* 위치 보정: 받은 오차를 부드럽게 나눠 적용 */
   if(s.ex||s.ey){var k=1-Math.exp(-dt*5),mx=s.ex*k,my=s.ey*k;s.x+=mx;s.y+=my;s.ex-=mx;s.ey-=my;if(Math.abs(s.ex)+Math.abs(s.ey)<1)s.ex=s.ey=0}

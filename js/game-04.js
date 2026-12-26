@@ -735,20 +735,27 @@ function openLock(c,why){
   unlockDoor(c.rect,c);conts=conts.filter(function(x){return x!==c});
   toast(LN(c.vid)+' 개방'+(why?' · '+why:''),'#4fd1c5');sfxTick(660,.12,.08,'triangle');sfxTick(990,.14,.08,'triangle');if(!$('inv').hidden)renderInv();
 }
-var ALARM_T=20,HUNT_T=25,HUNT_R=450; /* v440: 경보 20초 → 끝난 뒤 HUNT_T초 동안 주변 수색 (모든 맵 공통) */
+var ALARM_T=20,HUNT_T=45,HUNT_R0=200,HUNT_R=1100,HUNT_SPD=140; /* v442: 수색 범위가 HUNT_R0 → HUNT_R 로 넓어진다 */
+function huntRad(){var h=R.hunt;return HUNT_R0+(HUNT_R-HUNT_R0)*clamp((HUNT_T-h.t)/(HUNT_T*.85),0,1)}
+/* v440: 경보 20초 → 끝난 뒤 HUNT_T초 동안 주변 수색 (모든 맵 공통) */
 function huntStart(){
-  var al=R.alarm,i,s,d;R.hunt={t:HUNT_T,x:al.x,y:al.y};
+  var al=R.alarm,i,s,d;R.hunt={t:HUNT_T,x:al.x,y:al.y};var nh=0;
   if(R.mus)musCall(al.x,al.y,1600);
   for(i=0;i<scavs.length;i++){s=scavs[i];s.hunt=false;if(s.dead||s.dummy||s.state==='combat'||(s.cage&&s.cage.locked))continue;
     d=dist(s.x,s.y,al.x,al.y);if(R.mus?!s.musAl:!(s.state==='search'||(d<900&&sameFl(s.x,al.x)&&trSame(s.y,al.y))))continue;
-    s.hunt=true;if(huntFollow(s))continue;s.state='search';huntPoint(s)}
+    s.hunt=true;s.hsec=nh++*2.39996;s.hn=0;if(huntFollow(s))continue;s.state='search';huntPoint(s)}
 }
 function huntFollow(s){return !!(R.mpAll&&window.MPG&&MPG.zFollow(s))}
 /* 수색 중심 둘레의 빈 자리 하나 */
 function huntPoint(s){
-  var h=R.hunt,x=h.x,y=h.y;
-  for(var k=0;k<12;k++){var a=rnd(0,TAU),r=rnd(80,HUNT_R),px=clamp(h.x+Math.cos(a)*r,40,W-40),py=clamp(h.y+Math.sin(a)*r,40,H-40);
-    if(pointFree(px,py,16)){x=px;y=py;break}}
+  var h=R.hunt,rad=huntRad(),n=s.hn=(s.hn||0)+1,x=h.x,y=h.y;
+  /* 맡은 방향을 안쪽·바깥쪽, 좌우로 번갈아 훑고 네 번마다 옆 구역으로 돌아간다 */
+  var base=(s.hsec||0)+Math.floor(n/4)*.9;
+  for(var k=0;k<14;k++){var a=base+((n%3)-1)*.55+rnd(-.2,.2)+(k>5?rnd(-1.5,1.5):0),r=rad*(n%2?1:.55)*(k>9?rnd(.4,1):1),
+      px=clamp(h.x+Math.cos(a)*r,60,W-60),py=clamp(h.y+Math.sin(a)*r,60,H-60);
+    var w=null,wd=220;for(var j=0;j<wps.length;j++){var d=dist(px,py,wps[j].x,wps[j].y);if(d<wd){wd=d;w=wps[j]}} /* 문·통로 지점이 가까우면 그쪽으로 */
+    if(w){px=w.x;py=w.y}
+    if(pointFree(px,py,16)&&dist(px,py,s.x,s.y)>90){x=px;y=py;break}}
   s.target={x:x,y:y};s.lastKnown={x:x,y:y};s.searchT=0;s.alertT=0;
 }
 function updHunt(dt){

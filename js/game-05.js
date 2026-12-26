@@ -1327,10 +1327,10 @@ function updScav(s,dt){
     s.aimT=0;
     if(R.map.snow)followTrail(s);
     var t=s.target||{x:s.x,y:s.y},dd=Math.hypot(t.x-s.x,t.y-s.y);
-    if(dd>46){var a2=Math.atan2(t.y-s.y,t.x-s.x);s.ang=angToward(s.ang,a2,dt*4);scavGo(s,t.x,t.y,s.subj?s.msp:105,dt)}
+    if(dd>46){var a2=Math.atan2(t.y-s.y,t.x-s.x);s.ang=angToward(s.ang,a2,dt*4);scavGo(s,t.x,t.y,s.subj?s.msp:s.hunt?HUNT_SPD:105,dt)}
     else{s.searchT+=dt;s.ang+=dt*1.6;s.spd=0}
     s.alertT=(s.alertT||0)+dt;
-    if(s.hunt&&R.hunt&&R.hunt.t>0){if(s.searchT>1.5||s.alertT>8)huntPoint(s)}
+    if(s.hunt&&R.hunt&&R.hunt.t>0){if(s.searchT>1.3||s.alertT>9)huntPoint(s)}
     else if(s.searchT>5||s.alertT>14){
       if(R.alarm.t>0&&!R.mus){var ax2=R.alarm.x+rnd(-140,140),ay2=R.alarm.y+rnd(-140,140);s.target=pointFree(ax2,ay2,14)?{x:ax2,y:ay2}:{x:R.alarm.x,y:R.alarm.y};s.searchT=0;s.alertT=0}
       else{pickWaypoint(s);s.react=0}
