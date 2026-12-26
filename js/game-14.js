@@ -69,6 +69,7 @@ function buildTrainPre(t){
 }
 function buildTrain(){
   var T=R.train,iy=T.iy,hh=TR_CH/2;
+  etrBuild();
   T.cars.forEach(function(c){
     var f=c.i/(T.n-1),n=c.type==='guard'?3:c.type==='engine'?3:c.type==='coach'?3:2,k,tr;
     for(k=0;k<n;k++)for(tr=0;tr<60;tr++){
@@ -112,6 +113,7 @@ function trStation(){
 }
 function trTunnel(){
   var c=R.clock-TR_TUN_FIRST;if(c<0)return {st:0};
+  if(etrNow().st)return {st:0}; /* 적 열차가 붙어 있는 동안은 터널 없음 */
   var i=Math.floor(c/TR_TUN_P),t=c-i*TR_TUN_P,s=TR_TUN_FIRST+i*TR_TUN_P,m=Math.floor((s+14)/TR_ST_P);
   if(m>=1&&s<m*TR_ST_P+TR_ST_DUR+5)return {st:0}; /* 역 정차와 겹치는 터널은 없다 */
   if(t<TR_TUN_WARN)return {st:1,i:i,left:TR_TUN_WARN-t};
@@ -150,6 +152,7 @@ function updTrain(dt){
   if(T.seek<=0){T.seek=3;
     for(i=0;i<scavs.length;i++){var b=scavs[i];if(!b.chase||b.dead||b.state==='combat'||(R.mpAll&&window.MPG&&MPG.zFollow(b))||!alive||trRoof(b.y)!==roof)continue;
       b.state='search';b.target={x:P.x,y:P.y};b.searchT=0;b.alertT=0}}
+  etrUpd(dt);if(state!=='raid'&&!R.spec)return;
   /* 사다리 */
   if(!alive)return;
   var lad=trLadderAt(P.x,P.y);
@@ -238,6 +241,7 @@ function drawTrainGround(now,vx,vy,vw,vh){
     ctx.fillStyle='#23282c';ctx.fillRect(gx-6,T.iy+84,TR_GAP+12,14);
     ctx.fillStyle='rgba(20,18,14,.85)';ctx.fillRect(gx-4,T.ry-TR_ROOF/2,TR_GAP+8,TR_ROOF);
     ctx.fillStyle='#5a5f62';ctx.fillRect(gx-4,T.ry-22,TR_GAP+8,44)}
+  etrDrawGround();
   ctx.restore();
 }
 /* 사람 위에 그리는 것: 사다리, 떨어져 나가는 칸, 터널 */
@@ -247,6 +251,7 @@ function drawTrain(now,vx,vy,vw,vh){
   trLadders(roof?T.ry:T.iy-64).forEach(function(l){ctx.strokeStyle='#d8c060';ctx.lineWidth=4;ctx.beginPath();
     ctx.moveTo(l.x-14,l.y-24);ctx.lineTo(l.x-14,l.y+24);ctx.moveTo(l.x+14,l.y-24);ctx.lineTo(l.x+14,l.y+24);
     for(var j=-18;j<=18;j+=9){ctx.moveTo(l.x-14,l.y+j);ctx.lineTo(l.x+14,l.y+j)}ctx.stroke()});
+  etrDraw();
   var ct=R.clock-T.cutT;
   if(ct>=0&&ct<5){var d=60*ct*ct,y=roof?T.ry-TR_ROOF/2:T.iy-TR_CH/2,hh=roof?TR_ROOF:TR_CH;
     ctx.globalAlpha=clamp(1-ct/5,0,1);
@@ -268,7 +273,7 @@ function drawTrainMask(now,vx,vy,vw,vh){
 }
 function drawTrainText(){
   var T=R.train,U=trTunnel(),roof=trRoof(P.y);
-  ctx.save();ctx.textAlign='center';ctx.font='900 13px "Noto Sans KR",sans-serif';
+  ctx.save();etrText();ctx.textAlign='center';ctx.font='900 13px "Noto Sans KR",sans-serif';
   if(!R.spec){
     var lad=null;trLadders(roof?T.ry:T.iy-64).forEach(function(l){if(dist(l.x,l.y,P.x,P.y)<150&&(!lad||dist(l.x,l.y,P.x,P.y)<dist(lad.x,lad.y,P.x,P.y)))lad=l});
     if(lad){ctx.fillStyle='#ffe08a';ctx.fillText(roof?'사다리 · 위에 서면 내려감':'사다리 · 위에 서면 지붕으로',lad.x,lad.y-32)}
@@ -280,5 +285,5 @@ function drawTrainText(){
 }
 function trHud(){
   var S=trStation(),T=R.train;
-  return ' · ['+(S.on?'역 정차 '+Math.ceil(S.left)+'초':'다음 역 '+Math.ceil(S.left)+'초')+'] · ['+(trRoof(P.y)?'지붕':'객차')+']';
+  return ' · ['+(S.on?'역 정차 '+Math.ceil(S.left)+'초':'다음 역 '+Math.ceil(S.left)+'초')+'] · ['+(trRoof(P.y)?'지붕':'객차')+']'+etrHud();
 }

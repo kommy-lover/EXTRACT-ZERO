@@ -326,6 +326,7 @@ function startRaid0(){
     toast('금고를 열면 경보가 울리고 은행 셔터가 25초 봉쇄되며, 외곽에서 정예 증원 6웨이브가 몰려옵니다. 금고 안에는 이 맵에서만 나오는 초고가 물품이 하나 들어 있습니다 (정규 ₩150만 · 기밀 ₩450만 · 극비 ₩1,400만)','#e0533f');
   }
   if(mp.train){
+    toast('1분쯤 지나면 적 무장 열차가 옆에 붙습니다 · 지붕에서 발판으로 건너가 털고 '+ETR_STAY+'초 안에 돌아오세요 · 객차 안에서는 창문 사격을 C 로 피하세요','#ff6a3a');
     toast('달리는 화물열차 · 꼬리칸에서 기관차 쪽으로 돌파하세요. 탈출은 3분마다 오는 역 정차 40초 동안만 가능합니다','#d98a4a');
     toast('연결 발판의 사다리로 지붕에 오르면 빠릅니다 · 터널은 C 로 엎드리기 · 앞쪽에서 연결고리(E)를 끊으면 뒤 칸의 적이 떨어져 나갑니다','#e8a33a');
   }
@@ -1209,6 +1210,7 @@ function drawMini(){
   if(R.ship){var zh=holdRect(),zx=(zh.x-60)*k; /* v421: 미니맵도 지금 있는 쪽만 */
     if(viewInHold()){mctx.fillStyle='#04070a';mctx.fillRect(0,0,zx,mmc.height)}
     else{mctx.fillStyle='#10405e';mctx.fillRect(zx,0,mmc.width-zx,mmc.height)}}
+  if(R.train)etrMini(k);
   if(R.train){if(R.train.cut){mctx.fillStyle='rgba(0,0,0,.7)';mctx.fillRect(0,0,R.train.cut*k,mmc.height)}mctx.fillStyle='#d8d0b8';mctx.font='700 9px monospace';mctx.textAlign='left';mctx.fillText('지붕',3,(R.train.ry-150)*k);mctx.fillText('객차 → 기관차',3,(R.train.iy-210)*k)}
   if(R.lake)for(var ik in R.lake.cells){var ic=R.lake.cells[ik];if(ic.hole){mctx.fillStyle='#16364a';mctx.fillRect((ic.x-ICE_CS/2)*k,(ic.y-ICE_CS/2)*k,ICE_CS*k,ICE_CS*k)}}
   if(R.lab){

@@ -475,6 +475,7 @@ function poolBuild(){
   if(R.map.bank&&R.bank)for(i=0;i<R.bank.maxW*3;i++)park(spawnScav(W/2,H/2,m.id==='n'?3:m.id==='c'?4:5),'bank');
   if(R.ship)for(i=0;i<pirTotal();i++)park(mkPirate(i),'pir');
   if(R.train)for(i=0;i<TR_PUR_WAVES*trPurPer();i++)park(mkBandit(),'bnd');
+  if(R.train)for(i=0;i<ETR_AT.length*etrGunners();i++)park(mkBandit(),'etr');
   if(R.alt)R.alt.forEach(function(c,ai){var n=m.id==='n'?2:m.id==='c'?3:4;
     for(k=0;k<n;k++)park(mkGuardian(c,W/2,H/2),'g'+ai)});
 }
@@ -526,6 +527,7 @@ function mpWorld(o){
       break}
     return}
   if(o.k==='mx'){for(var mi=0;mi<R.mines.length;mi++){var mm=R.mines[mi];if(!mm.dead&&Math.abs(mm.x-o.x)<4&&Math.abs(mm.y-o.y)<4){mm.dead=true;if(o.boom)mineRemote(mm);break}}return}
+  if(o.k==='etr'){if(R.train){var ex0=+o.x;if(ex0>=0&&ex0<=W-ETR_LEN&&(o.i|0)>=0&&(o.i|0)<ETR_AT.length)etrDock(o.i|0,ex0,true)}return}
   if(o.k==='cpl'){if(R.train&&+o.x>0){conts.forEach(function(c){if(c.cpl&&Math.abs(c.cutX-o.x)<3)c.on=true});trCut(+o.x)}return}
   if(o.k==='hold'){if(R.ship&&R.ship.holdT0==null)R.ship.holdT0=R.clock;return}
   if(o.k==='dp'){(o.l||[]).forEach(poolArrive);return}
