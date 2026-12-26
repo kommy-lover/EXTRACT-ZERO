@@ -22,6 +22,9 @@ var ISS_P={
      s:{h:[5,6],ar:[5,6],pk:[4,5],rg:[4,5],am:[4,5],w:['hk416','hk416a','scarh','asval','vss','xm7','m110','sr25'],mg:5,md:[{grizzly:3,surg:3,blood:3},{surg:4,blood:3,adren:2},{grizzly:3,blood:4,pain:3}]},
      b:{h:[4,5],ar:[4,5],pk:[4,5],rg:[4,5],am:[4,5],w:['xm7','hk416a','m110','sr25','mg3','vss','lmgap','scarh','hk416'],mg:5,md:[{grizzly:2,surg:1,adren:1},{blood:2,grizzly:2},{surg:2,adren:2,pain:2}]}}
 };
+/* 투척류(상점 판매품만): 성향별 [기본, 고급, 정예] 개수 */
+var ISS_THR={f:{tShopFrag:[2,3,4],tShopFlash:[0,1,1]},s:{tShopSmoke:[1,2,2],tShopFlash:[1,1,2]},b:{tShopFrag:[1,2,2],tShopSmoke:[1,1,1],tShopFlash:[0,0,1]}};
+function issThr(k,s){var i={b:0,a:1,e:2}[k],o={};Object.keys(ISS_THR[s]).forEach(function(id){var n=ISS_THR[s][id][i];if(n)o[id]=n});return o}
 var ISS_MAIL_MAX=999,ISS_TTL=7*864e5;
 
 function issTk(){
@@ -63,6 +66,8 @@ function issTick(){
     for(;i<=c;i++)mailed+=issAdd(k,1,last+i*per);
     t.t[k]=last+c*per;ch=true;
   });
+  /* 투척류가 생기기 전에 뽑아 둔 세트에는 채워 준다 */
+  Object.keys(t.r).map(function(x){return t.r[x]}).concat(SAVE.issue||[]).forEach(function(o){if(o&&!o.th&&ISS_T[o.tier]&&WEAP[o.w]){o.th=issThr(o.tier,o.style);o.val=issValue(o);ch=true}});
   Object.keys(ISS_T).forEach(function(k){
     if((t.n[k]|0)>0)Object.keys(ISS_S).forEach(function(s){var had=t.r[k+s];if(issSet(k,s)!==had)ch=true});
   });
@@ -87,7 +92,7 @@ function issAmmoN(wid,mags){
 }
 function issRoll1(k,s){
   var p=ISS_P[k][s],g=function(r){return ri(r[0],r[1])};
-  var o={v:2,tier:k,style:s,helmet:g(p.h),armor:g(p.ar),pack:g(p.pk),rig:g(p.rg),cls:g(p.am),w:pick(p.w),sec:p.sd?pick(p.sd):null,ammo:{},med:Object.assign({},pick(p.md))};
+  var o={v:2,tier:k,style:s,helmet:g(p.h),armor:g(p.ar),pack:g(p.pk),rig:g(p.rg),cls:g(p.am),w:pick(p.w),sec:p.sd?pick(p.sd):null,ammo:{},med:Object.assign({},pick(p.md)),th:issThr(k,s)};
   return issFill(o);
 }
 /* 총이 정해지면 예비탄과 총 가치를 다시 계산 */
@@ -102,6 +107,7 @@ function issValue(o){
   [o.w,o.sec].forEach(function(id){if(id)v+=WEAP[id].val+WEAP[id].mag*roundVal(WEAP[id].cal,o.cls)});
   Object.keys(o.ammo).forEach(function(c){v+=roundVal(c,o.cls)*o.ammo[c]});
   Object.keys(o.med).forEach(function(m){v+=MEDS[m].val*o.med[m]});
+  Object.keys(o.th||{}).forEach(function(id){v+=THR[id].val*o.th[id]});
   return Math.round(v);
 }
 /* 한도 안의 후보 중에서 고른다. 되도록 한도의 60% 이상을 채운 것 */
@@ -160,6 +166,7 @@ function issEquip(p){
   Object.keys(o.ammo).forEach(function(c){p.ga[c]={c:o.cls,n:o.ammo[c]}});
   p.pouch={};p.kitRem={};MEDNAMES.forEach(function(m){p.pouch[m]=o.med[m]||0});
   p.cur=0;p.issue=o.tier;
+  P=p;Object.keys(o.th||{}).forEach(function(id){addToInv(thrItem(id,o.th[id]))});
 }
 /* ---- 화면 ---- */
 function issLeft(k){
@@ -172,7 +179,7 @@ function issSetHtml(o){
   var guns=WEAP[o.w].name+(o.sec?' + '+WEAP[o.sec].name:'');
   var ammo=Object.keys(o.ammo).map(function(c){return CAL[c].name+' '+ROMAN[o.cls]+'급 '+o.ammo[c]+'발'}).join(' · ');
   var med=Object.keys(o.med).map(function(m){return MEDS[m].name+' ×'+o.med[m]}).join(' · ');
-  return '<small>'+parts.join(' · ')+'</small><small>총: '+guns+'</small><small>총알: '+ammo+' (장전분 별도)</small><small>힐템: '+med+'</small>';
+  return '<small>'+parts.join(' · ')+'</small><small>총: '+guns+'</small><small>총알: '+ammo+' (장전분 별도)</small><small>힐템: '+med+'</small><small>투척: '+(Object.keys(o.th||{}).map(function(id){return THR[id].name+' ×'+o.th[id]}).join(' · ')||'없음')+'</small>';
 }
 var ISS_SHORT={f:'화력',s:'생존',b:'균형'};
 function issCardHtml(k,s){
