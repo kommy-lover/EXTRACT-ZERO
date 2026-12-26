@@ -67,7 +67,8 @@ function issTick(){
     t.t[k]=last+c*per;ch=true;
   });
   /* 투척류가 생기기 전에 뽑아 둔 세트에는 채워 준다 */
-  Object.keys(t.r).map(function(x){return t.r[x]}).concat(SAVE.issue||[]).forEach(function(o){if(o&&!o.th&&ISS_T[o.tier]&&WEAP[o.w]){o.th=issThr(o.tier,o.style);o.val=issValue(o);ch=true}});
+  Object.keys(t.r).map(function(x){return t.r[x]}).concat(SAVE.issue||[]).forEach(function(o){if(o&&!o.th&&ISS_T[o.tier]&&WEAP[o.w]){o.th=issThr(o.tier,o.style);o.val=issValue(o);ch=true}
+    if(o&&!o.fill&&ISS_T[o.tier]&&WEAP[o.w]){issTopUp(o);ch=true}});
   Object.keys(ISS_T).forEach(function(k){
     if((t.n[k]|0)>0)Object.keys(ISS_S).forEach(function(s){var had=t.r[k+s];if(issSet(k,s)!==had)ch=true});
   });
@@ -110,13 +111,28 @@ function issValue(o){
   Object.keys(o.th||{}).forEach(function(id){v+=THR[id].val*o.th[id]});
   return Math.round(v);
 }
+/* 한도에 남은 돈은 힐템과 총알로 채운다. 힐템은 따로 보관 한도 안에서만 늘리고(가방 칸을 안 씀), 총알은 총 탄약 칸에 들어간다 */
+var ISS_EXTRA={b:['bandage','trauma','ifak','pain','grizzly'],a:['ifak','pain','grizzly','adren','surg'],e:['grizzly','adren','surg','blood']};
+function issTopUp(o){
+  var cap=ISS_T[o.tier].cap,val=issValue(o),base={},spentA=0,spentM=0;
+  Object.keys(o.ammo).forEach(function(c){base[c]=o.ammo[c]});
+  function ammoOpts(lim){return Object.keys(o.ammo).filter(function(c){return o.ammo[c]+10<=lim(c)&&roundVal(c,o.cls)*10<=cap-val})}
+  for(var i=0;i<600;i++){
+    var A=ammoOpts(function(c){return base[c]*3}),M=ISS_EXTRA[o.tier].filter(function(m){return (o.med[m]||0)<MED_CAP[m]&&MEDS[m].val<=cap-val});
+    if(!A.length&&!M.length)A=ammoOpts(function(){return 999}); /* 힐템이 다 찼으면 총알을 더 */
+    if(!A.length&&!M.length)break;
+    if(A.length&&(!M.length||spentA<=spentM)){var c=pick(A),cost=roundVal(c,o.cls)*10;o.ammo[c]+=10;val+=cost;spentA+=cost}
+    else{var m=pick(M);o.med[m]=(o.med[m]||0)+1;val+=MEDS[m].val;spentM+=MEDS[m].val}
+  }
+  o.fill=1;o.val=issValue(o);return o;
+}
 /* 한도 안의 후보 중에서 고른다. 되도록 한도의 60% 이상을 채운 것 */
 function issRoll(k,s){
   var cap=ISS_T[k].cap,ok=[],low=null;
   for(var i=0;i<300;i++){var o=issRoll1(k,s);if(!low||o.val<low.val)low=o;if(o.val<=cap)ok.push(o)}
-  if(!ok.length)return low.val<=cap?low:null;
+  if(!ok.length)return low.val<=cap?issTopUp(low):null;
   var good=ok.filter(function(o){return o.val>=cap*.6});
-  return pick(good.length?good:ok);
+  return issTopUp(pick(good.length?good:ok));
 }
 /* 이 종류·성향의 세트 (없으면 지금 뽑아 둔다. 출격해서 쓰기 전까지 그대로) */
 function issSet(k,s){
