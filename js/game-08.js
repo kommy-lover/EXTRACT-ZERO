@@ -212,7 +212,8 @@ $('hub').addEventListener('click',function(e){
   else if(a==='auto'){autoBest()}
   else if(a==='autoOpt'){autoSet(k,v)}
   else if(a==='clear'){clearLD()}
-  if(a==='mode'||a==='sel'||a==='ammoC'||a==='ammoN'||a==='med'||a==='mine'||a==='equip'||a==='unequip'||a==='pack'||a==='loadPick'||a==='auto'||a==='clear'){fixLD();saveLD()}
+  else if(a==='grpClr'){clearLDGroup(k)}
+  if(a==='mode'||a==='sel'||a==='ammoC'||a==='ammoN'||a==='med'||a==='mine'||a==='equip'||a==='unequip'||a==='pack'||a==='loadPick'||a==='auto'||a==='clear'||a==='grpClr'){fixLD();saveLD()}
   renderHub(sig);
 });
 $('hub').addEventListener('change',function(e){

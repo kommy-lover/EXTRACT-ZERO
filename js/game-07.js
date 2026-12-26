@@ -250,6 +250,13 @@ function packItem(uid){
   }else if(it.k==='pick'){if((LD.pick|0)>=stashPickCount())hubMsg('보유한 락픽을 모두 담았습니다');else LD.pick=(LD.pick|0)+1}
   else if(it.k==='tool'){if(ldToolCount(it.id)>=ldToolMax(it.id))hubMsg(TOOLS[it.id].name+'은(는) 더 담을 수 없습니다 (최대 '+TOOLS[it.id].max+'개)');else toolSetLD(it.id,ldToolCount(it.id)+1)}
 }
+/* v459: 분류 하나만 해제 — 'gear'(장비 슬롯·락픽·도구), 'med:<분류>', 'thr', 'mine' */
+function clearLDGroup(g){
+  if(g==='gear'){SLOTS.forEach(function(s){LD[s[0]]=0});LD.pick=0;LD.tl={}}
+  else if(g==='thr')LD.tp={};
+  else if(g==='mine'){LD.mine=0;LD.mp={}}
+  else if(g.indexOf('med:')===0){var c=g.slice(4);MEDNAMES.forEach(function(m){if(medCat(MEDS[m])===c)LD.med[m]=0})}
+}
 function clearLD(){
   SLOTS.forEach(function(s){LD[s[0]]=0});
   Object.keys(CAL).forEach(function(c){LD.ammo[c].n=0});
@@ -409,9 +416,11 @@ function sellBtn(it,mode){
 }
 /* v303: 다음 탐사 장비 — 구역별 접기/펼치기 (HUB.fd 에 상태 저장) */
 function foldOpen(id,def){return HUB.fd&&HUB.fd[id]!==undefined?!!HUB.fd[id]:!!def}
-function foldBox(id,title,cnt,def,col,body){
+function foldBox(id,title,cnt,def,col,body,clr){ /* v459: clr 가 있으면 제목 옆에 그 분류만 '전체 해제' (버튼 안에 버튼을 못 넣어 나란히 둔다) */
   var open=foldOpen(id,def);
-  return '<button type="button" class="grp" data-act="fold" data-k="'+esc2(id)+'" data-v="'+(def?1:0)+'" aria-expanded="'+open+'" style="--gc:'+col+';width:100%;box-sizing:border-box;cursor:pointer;background:none;border:0;border-bottom:1px solid #2b342a;text-align:left;font:inherit;color:inherit"><span style="width:14px;display:inline-block">'+(open?'▾':'▸')+'</span>'+title+'<span class="cnt">'+(cnt||'')+'</span></button>'+(open?body:'');
+  var head='<button type="button" class="grp" data-act="fold" data-k="'+esc2(id)+'" data-v="'+(def?1:0)+'" aria-expanded="'+open+'" style="--gc:'+col+';width:100%;box-sizing:border-box;cursor:pointer;background:none;border:0;border-bottom:1px solid #2b342a;text-align:left;font:inherit;color:inherit"><span style="width:14px;display:inline-block">'+(open?'▾':'▸')+'</span>'+title+'<span class="cnt">'+(cnt||'')+'</span></button>';
+  if(clr)head='<div style="display:flex;align-items:center;gap:6px"><div style="flex:1;min-width:0">'+head+'</div><button type="button" class="btn sm" data-act="grpClr" data-k="'+esc2(clr)+'" style="flex:none">전체 해제</button></div>';
+  return head+(open?body:'');
 }
 function renderStash(){
   fixLD();
@@ -440,7 +449,7 @@ function renderStash(){
   });
   h+='</div>';
   var nEq=SLOTS.filter(function(s2){return LD[s2[0]]&&stashFind(LD[s2[0]])}).length+(LD.pick?1:0)+TOOL_IDS.filter(ldToolCount).length;
-  h=hS0+foldBox('slots','장비 슬롯',nEq?'선택 '+nEq+'개':'',true,'#79b665',h);
+  h=hS0+foldBox('slots','장비 슬롯',nEq?'선택 '+nEq+'개':'',true,'#79b665',h,nEq?'gear':'');
   var need=neededCals(),hA0=h;h='';
   Object.keys(CAL).forEach(function(c){
     if(!need[c])return;
@@ -459,7 +468,7 @@ function renderStash(){
   if(h){var nAm=0;Object.keys(need).forEach(function(c2){if(need[c2]&&LD.ammo[c2]&&LD.ammo[c2].n>0)nAm++});h=hA0+foldBox('ammo','탄약',nAm?'선택 '+nAm+'종':'',false,'#e8a33a',h)}else h=hA0;
   /* 소모품·투척·지뢰: 분류별로 묶고, 보유 없는 항목은 숨기고, 맨 위에 선택 요약 */
   function ldRow(name,desc,have,cur,inner,col){return '<div class="lr2'+(cur>0?' sel':'')+'" style="--gc:'+col+'"><div class="top"><span class="nm">'+name+(cur>0?' <b style="color:'+col+'">×'+cur+'</b>':'')+'</span><span class="ds">'+desc+' · 보유 '+have+'</span></div><div class="chips">'+inner+'</div></div>'}
-  function ldGrp(name,sub,col,sel,body){return foldBox('g:'+name,name+(sub?'<small>'+sub+'</small>':''),sel>0?'선택 '+sel+'개':'',false,col,body)}
+  function ldGrp(name,sub,col,sel,body,clr){return foldBox('g:'+name,name+(sub?'<small>'+sub+'</small>':''),sel>0?'선택 '+sel+'개':'',false,col,body,sel>0?clr:'')}
   var gB={},gS={},hidN=0,pills='';
   MCAT.forEach(function(c){gB[c[0]]='';gS[c[0]]=0});
   MEDNAMES.forEach(function(m){
@@ -472,7 +481,7 @@ function renderStash(){
     if(cur>0){gS[ct]+=cur;pills+='<span class="pill" style="--gc:'+col+'">'+md.name+' ×'+cur+'</span>'}
   });
   var medH='';
-  MCAT.forEach(function(c){if(gB[c[0]])medH+=ldGrp(c[1],'',c[2],gS[c[0]],gB[c[0]])});
+  MCAT.forEach(function(c){if(gB[c[0]])medH+=ldGrp(c[1],'',c[2],gS[c[0]],gB[c[0]],'med:'+c[0])});
   var thrIds=Object.keys(THR).filter(function(id){return stashThrCount(id)>0||(LD.tp[id]||0)>0}),thrH='',thrS=0;
   thrIds.forEach(function(id){
     var have=stashThrCount(id),cur=LD.tp[id]||0,mx=Math.min(have,THR_LD_MAX),inn='';
@@ -481,7 +490,7 @@ function renderStash(){
     thrH+=ldRow(THR[id].name,THR[id].desc,have,cur,inn,'#e8583f');
     if(cur>0){thrS+=cur;pills+='<span class="pill" style="--gc:#e8583f">'+THR[id].name+' ×'+cur+'</span>'}
   });
-  if(thrH)medH+=ldGrp('투척류','보유 수량만큼 · 출격 후 Q 투척 / Z 선택','#e8583f',thrS,thrH);
+  if(thrH)medH+=ldGrp('투척류','보유 수량만큼 · 출격 후 Q 투척 / Z 선택','#e8583f',thrS,thrH,'thr');
   var smn=stashMineCount(),mpws=stashMinePws(),mineH='';
   if(smn>0||ldMineTotal()>0){
     mpws.forEach(function(pw){
@@ -491,7 +500,7 @@ function renderStash(){
       mineH+=ldRow(mineLabel(pw),'반경 '+mineBlast(pw)+' · 피해 '+mineDmg(pw),have,cur,inn,'#e8a33a');
       if(cur>0)pills+='<span class="pill" style="--gc:#e8a33a">'+mineLabel(pw)+' ×'+cur+'</span>';
     });
-    medH+=ldGrp('대인지뢰','합계 '+ldMineTotal()+'개 · 출격 후 X 위력 선택 / G 설치','#e8a33a',ldMineTotal(),mineH);
+    medH+=ldGrp('대인지뢰','합계 '+ldMineTotal()+'개 · 출격 후 X 위력 선택 / G 설치','#e8a33a',ldMineTotal(),mineH,'mine');
   }
   h+='<div class="sub" style="margin:12px 0 4px">지참 요약</div><div class="sumbar">'+(pills||'<span class="none">선택한 소모품 없음</span>')+'</div>'+medH;
   if(hidN)h+='<div class="hint" style="margin-top:8px">보관함에 없는 소모품 '+hidN+'종은 숨겼습니다</div>';
