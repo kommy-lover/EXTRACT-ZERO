@@ -215,7 +215,16 @@ function issPaneHtml(){
     h+='<div class="sr slot" style="--rc:'+T.col+'"><span class="t">티켓</span><span class="n">'+T.name+' '+n+' / '+T.max+'장<small>한도 ₩'+fmt(T.cap)+' · '+(T.hr?T.hr+'시간마다 1장 · 다음 보급 '+issLeft(k):'관리자 지급 전용')+'</small></span><span class="btns">'+b+'</span></div>';
     if(n||(o&&o.tier===k))Object.keys(ISS_S).forEach(function(s){h+=issCardHtml(k,s)});
   });
-  return foldBox('issue','제식 세트',o?'출격 준비됨':sum?'티켓 '+sum+'장':'',true,'#4fd1c5','<div class="rows" style="margin-bottom:8px">'+h+'</div>');
+  return '<div class="pane"><h4>제식 세트<small>'+(o?'출격 준비됨':'티켓 '+sum+'장')+'</small></h4><div class="rows">'+h+'</div></div>';
+}
+/* 출격 준비 탭: 제식 세트를 골라 두었으면 그 세트를 가져간다고 알려 준다 */
+function issBannerHtml(){
+  var o=SAVE.issue;if(!ISS_T||!o||!ISS_T[o.tier]||!WEAP[o.w])return '';
+  var T=ISS_T[o.tier];
+  return '<div style="margin:0 0 10px;padding:10px 12px;border:2px solid '+T.col+';border-radius:6px;background:#1c2318">'+
+    '<b style="color:'+T.col+';font-size:15px">🎫 제식 세트를 가져갑니다 · '+T.name+' '+ISS_S[o.style]+'</b>'+
+    '<div style="margin-top:4px;font-size:12px;line-height:1.6;color:#d8dfcf">아래에서 고른 장비·소모품 대신 제식 세트(₩'+fmt(o.val)+')만 들고 출격합니다. 고른 장비는 보관함에 남고, 티켓 1장을 씁니다.</div>'+
+    '<div class="btns" style="margin-top:8px"><button type="button" class="btn sm" data-act="tab" data-v="issue">세트 구성 보기</button><button type="button" class="btn sm" data-act="issDrop">제식 해제</button></div></div>';
 }
 /* 계정 우편함 화면에 티켓 우편을 같이 보여 준다 */
 window.XZT={

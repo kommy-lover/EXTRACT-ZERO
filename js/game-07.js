@@ -307,7 +307,7 @@ function renderStash(){
   h+='</div><div class="split">';
   var cap=ldCap(),used=ldUsed(),over=used>cap,lock0=lv<m0.minVal;
   /* 왼쪽: 다음 탐사 장비 */
-  h+='<div class="pane"><h4>다음 탐사 장비<small>출격하면 보관함에서 반출</small></h4>';h+=typeof issPaneHtml==='function'?issPaneHtml():'';var hS0=h;h='<div class="rows" style="margin-bottom:8px">';
+  h+='<div class="pane"><h4>다음 탐사 장비<small>출격하면 보관함에서 반출</small></h4>';h+=typeof issBannerHtml==='function'?issBannerHtml():'';var hS0=h;h='<div class="rows" style="margin-bottom:8px">';
   SLOTS.forEach(function(s){
     var it=LD[s[0]]?stashFind(LD[s[0]]):null,inf=it?itemInfo(it):null;
     h+='<div class="sr slot" style="--rc:'+(it?RC[itemRar(it)]:'#2b342a')+'"><span class="t">'+s[1]+'</span><span class="n">'+(it?inf.name+'<small>'+rarTxt(it,itemRar(it))+' · '+(inf.det||inf.sub)+'</small>':'<small>비어 있음 · 오른쪽 창고에서 장착</small>')+'</span><span class="btns">'+(it?'<button type="button" class="btn sm" data-act="sel" data-k="'+s[0]+'" data-v="0">해제</button>':'')+'</span></div>';
@@ -376,7 +376,7 @@ function renderStash(){
   h+='<div class="capbar'+(over?' over':'')+'"><span>가방 슬롯</span><span>'+used+' / '+cap+(over?' · 초과':'')+'</span></div><div class="capline"><i style="width:'+Math.min(100,used/cap*100)+'%"></i></div>';
   h+='<div class="rowbar"><span>반입 장비 가치 ₩'+fmt(lv)+'</span><span style="color:'+(lock0?'#e0533f':'#79b665')+'">['+m0.name+'] 최소 ₩'+fmt(m0.minVal)+(lock0?' · 부족':'')+'</span></div>';
   h+='<div class="btns"><button type="button" class="btn sm" data-act="auto">최고 장비 자동 선택</button><button type="button" class="btn sm" data-act="clear">모두 해제</button></div>';
-  h+='<button class="btn primary" id="go" type="button" data-act="go"'+((over||lock0)?' disabled':'')+'>출격 · '+m0.name+'</button>';
+  h+='<button class="btn primary" id="go" type="button" data-act="go"'+((over||lock0)?' disabled':'')+'>'+(SAVE.issue?'제식 세트로 출격 · ':'출격 · ')+m0.name+'</button>';
   h+=prRowHtml('pc');
   h+='</div>';
   /* 오른쪽: 창고 */
@@ -1359,10 +1359,10 @@ function cwMelMake(){
 function renderHub(sig){try{capCash()}catch(e){}
   if(typeof issTick==='function'&&state==='menu')issTick();
   normSave();relief();try{dsEnsure()}catch(e){}
-  var tabs=[['stash','보관함 · 출격 준비'],['shop','상점'],['dshop','할인 상점'],['sell','판매처'],['repair','수리소'],['craft','제작소'],['cust','공방']];
+  var tabs=[['stash','보관함 · 출격 준비'],['issue','제식'],['shop','상점'],['dshop','할인 상점'],['sell','판매처'],['repair','수리소'],['craft','제작소'],['cust','공방']];
   $('tabs').innerHTML=tabs.map(function(t){return '<button type="button" class="tab" role="tab" data-act="tab" data-v="'+t[0]+'" aria-selected="'+(HUB.tab===t[0])+'">'+t[1]+'</button>'}).join('')+'<span class="cash">₩'+fmt(SAVE.cash)+'</span>';
   var old=$('hubBody').querySelector('.list'),st=old?old.scrollTop:0;
-  $('hubBody').innerHTML=HUB.tab==='shop'?renderShop():HUB.tab==='dshop'?renderDShop():HUB.tab==='sell'?renderSell():HUB.tab==='repair'?renderRepair():HUB.tab==='craft'?renderCraft():HUB.tab==='cust'?renderCustomShop():renderStash();
+  $('hubBody').innerHTML=HUB.tab==='issue'&&typeof issPaneHtml==='function'?issPaneHtml():HUB.tab==='shop'?renderShop():HUB.tab==='dshop'?renderDShop():HUB.tab==='sell'?renderSell():HUB.tab==='repair'?renderRepair():HUB.tab==='craft'?renderCraft():HUB.tab==='cust'?renderCustomShop():renderStash();
   var nl=$('hubBody').querySelector('.list');if(nl&&old)nl.scrollTop=st;
   $('stats').innerHTML='<span>출격 <b>'+SAVE.raids+'</b></span><span>탈출 <b>'+SAVE.ext+'</b></span><span>사망·실종 <b>'+SAVE.dead+'</b></span><span>최고 수익 <b>₩'+fmt(SAVE.best)+'</b></span>';
   qsSync();
