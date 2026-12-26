@@ -189,13 +189,24 @@ function issLeft(k){
   var t=issTk(),ms=Math.max(0,(+t.t[k]||Date.now())+ISS_T[k].hr*36e5-Date.now()),m=Math.ceil(ms/6e4);
   return (m>=60?Math.floor(m/60)+'시간 ':'')+(m%60)+'분';
 }
-/* 세트 구성 전부 */
-function issSetHtml(o){
-  var parts=['헬멧 '+ROMAN[o.helmet]+'급','방탄복 '+ROMAN[o.armor]+'급','배낭 '+ROMAN[o.pack]+'급','리그 '+ROMAN[o.rig]+'급'];
-  var guns=WEAP[o.w].name+(o.sec?' + '+WEAP[o.sec].name:'');
-  var ammo=Object.keys(o.ammo).map(function(c){return CAL[c].name+' '+ROMAN[o.cls]+'급 '+o.ammo[c]+'발'}).join(' · ');
-  var med=Object.keys(o.med).map(function(m){return MEDS[m].name+' ×'+o.med[m]}).join(' · ');
-  return '<small>'+parts.join(' · ')+'</small><small>총: '+guns+'</small><small>총알: '+ammo+' (장전분 별도)</small><small>힐템: '+med+'</small><small>투척: '+(Object.keys(o.th||{}).map(function(id){return THR[id].name+' ×'+o.th[id]}).join(' · ')||'없음')+'</small>';
+/* 세트 구성: 출격 준비 탭처럼 칸별 목록. 눌러서 펼친다 */
+function issListHtml(o){
+  function row(label,it,extra){
+    var inf=itemInfo(it),rar=itemRar(it);
+    return '<div class="sr slot" style="--rc:'+RC[rar]+'"><span class="t">'+label+'</span><span class="n">'+inf.name+(extra?' <b>'+extra+'</b>':'')+'<small>'+rarTxt(it,rar)+' · '+(inf.det||inf.sub)+'</small></span></div>';
+  }
+  function grp(name,body){return '<div class="sub" style="margin:8px 0 4px">'+name+'</div><div class="rows">'+body+'</div>'}
+  var eq='';
+  SLOTS.forEach(function(sl){
+    var k=sl[0],it=null,g,id;
+    if(GEAR[k]){g=mkGear(k,o[k]);it={k:'gear',t:k,c:g.c,dur:g.dur,max:g.max}}
+    else{id=k==='w0'?o.w:k==='w2'?o.sec:null;if(id){it={k:'weapon',w:newW(id,o.cls)}}}
+    if(it)eq+=row(sl[1],it);
+  });
+  var am=Object.keys(o.ammo).map(function(c){return row('총알',{k:'ammo',cal:c,c:o.cls,n:o.ammo[c]},'×'+o.ammo[c]+'발')}).join('');
+  var med=Object.keys(o.med).map(function(m){return row('회복',{k:'med',id:m,n:o.med[m]},'×'+o.med[m])}).join('');
+  var th=Object.keys(o.th||{}).map(function(id){return row('투척',thrItem(id,o.th[id]),'×'+o.th[id])}).join('');
+  return grp('장비 슬롯',eq)+grp('탄약 (장전분 별도)',am)+(med?grp('회복',med):'')+(th?grp('투척류',th):'');
 }
 var ISS_SHORT={f:'화력',s:'생존',b:'균형'};
 function issCardHtml(k,s){
@@ -203,7 +214,8 @@ function issCardHtml(k,s){
   if(!o||!WEAP[o.w])return '';
   var b=on?'<button type="button" class="btn sm" data-act="issDrop">해제</button>':'<button type="button" class="btn sm primary" data-act="issDraw" data-k="'+k+'" data-v="'+s+'"'+(!can?' disabled':'')+'>출격 준비</button>';
   b+='<button type="button" class="btn sm" data-act="issRe" data-k="'+k+'" data-v="'+s+'"'+(!can||SAVE.cash<T.fee?' disabled':'')+'>'+ISS_SHORT[s]+' 리롤 ₩'+fmt(T.fee)+'</button>';
-  return '<div class="sr slot'+(on?' eq':'')+'" style="--rc:'+T.col+'"><span class="t">'+ISS_SHORT[s]+'</span><span class="n">'+ISS_S[s]+' · ₩'+fmt(o.val)+(on?' · <b style="color:'+T.col+'">출격 준비됨</b>':'')+issSetHtml(o)+'</span><span class="btns" style="flex-direction:column;align-items:stretch">'+b+'</span></div>';
+  return '<div class="sr slot'+(on?' eq':'')+'" style="--rc:'+T.col+'"><span class="t">'+ISS_SHORT[s]+'</span><span class="n">'+ISS_S[s]+' · ₩'+fmt(o.val)+(on?' · <b style="color:'+T.col+'">출격 준비됨</b>':'')+'<small>'+WEAP[o.w].name+(o.sec?' + '+WEAP[o.sec].name:'')+'</small>'+'</span><span class="btns" style="flex-direction:column;align-items:stretch">'+b+'</span></div>'+
+    foldBox('iss:'+k+s,ISS_SHORT[s]+' 세트 구성','',false,T.col,issListHtml(o));
 }
 function issPaneHtml(){
   if(!ISS_T)return '';
@@ -224,7 +236,8 @@ function issBannerHtml(){
   return '<div style="margin:0 0 10px;padding:10px 12px;border:2px solid '+T.col+';border-radius:6px;background:#1c2318">'+
     '<b style="color:'+T.col+';font-size:15px">🎫 제식 세트를 가져갑니다 · '+T.name+' '+ISS_S[o.style]+'</b>'+
     '<div style="margin-top:4px;font-size:12px;line-height:1.6;color:#d8dfcf">아래에서 고른 장비·소모품 대신 제식 세트(₩'+fmt(o.val)+')만 들고 출격합니다. 고른 장비는 보관함에 남고, 티켓 1장을 씁니다.</div>'+
-    '<div class="btns" style="margin-top:8px"><button type="button" class="btn sm" data-act="tab" data-v="issue">세트 구성 보기</button><button type="button" class="btn sm" data-act="issDrop">제식 해제</button></div></div>';
+    '<div class="btns" style="margin-top:8px"><button type="button" class="btn sm" data-act="tab" data-v="issue">제식 탭으로</button><button type="button" class="btn sm" data-act="issDrop">제식 해제</button></div>'+
+    '<div style="margin-top:8px">'+foldBox('iss:banner','가져가는 것','',true,T.col,issListHtml(o))+'</div></div>';
 }
 /* 계정 우편함 화면에 티켓 우편을 같이 보여 준다 */
 window.XZT={
