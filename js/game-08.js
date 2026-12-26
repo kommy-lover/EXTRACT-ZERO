@@ -201,7 +201,7 @@ $('hub').addEventListener('click',function(e){
   else if(a==='buy'){doBuy(+k)}
   else if(a==='issDraw'){issDraw(k,v)}
   else if(a==='issDrop'){issDrop()}
-  else if(a==='issRe'){issReroll(k)}
+  else if(a==='issRe'){issReroll(k,v)}
   else if(a==='issMail'){issClaim(k)}
   else if(a==='dbuy'){doDsBuy(+k,+v)}
   else if(a==='dreroll'){doDsReroll(+v)}

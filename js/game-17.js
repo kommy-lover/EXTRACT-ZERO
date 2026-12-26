@@ -1,7 +1,7 @@
 'use strict';
 /* ===== v445: 제식 세트 (티켓) =====
-   v446: 티켓 종류 × 성향(화력·생존·균형)마다 세트가 하나씩 정해져 있고(SAVE.tk.r), 구성이 전부 보인다. 마음에 안 드는 부위만
-   돈을 내고 다시 뽑는다. '출격 준비'로 걸면(SAVE.issue) 다음 출격 때 평소 장비 대신 그 세트만 들고 나간다(보관함 장비는 그대로).
+   v446: 티켓 종류 × 성향(화력·생존·균형)마다 세트가 하나씩 정해져 있고(SAVE.tk.r), 구성이 전부 보인다. 마음에 안 들면
+   돈을 내고 화력·생존·균형 세트를 각각 통째로 다시 뽑는다. '출격 준비'로 걸면(SAVE.issue) 다음 출격 때 평소 장비 대신 그 세트만 들고 나간다(보관함 장비는 그대로).
    티켓은 실제로 출격할 때 1장 쓰고, 그때 그 세트는 비워져 다음에는 새로 뽑힌다. 탈출해서 가져오면 내 것, 죽으면 사라진다.
    기본 티켓은 2시간마다 자동 보급 + 관리자 지급, 고급·정예는 관리자 지급만(hr:0). 보유 한도를 넘는 티켓은 티켓 우편함(SAVE.tk.m = 종류별 [도착 시각, 장수])으로 가고 7일 안에 안 받으면 삭제된다. */
 var ISS_T={
@@ -11,7 +11,6 @@ var ISS_T={
 };
 var ISS_S={f:'화력 중심',s:'생존 중심',b:'균형'};
 /* 등급 범위 [최소,최대]: h 헬멧 · ar 방탄복 · pk 배낭 · rg 리그 · am 총알 / w 주무기 후보 · sd 보조무기 후보 · mg 예비탄(탄창 몇 개분) · md 치료템 묶음 후보 */
-/* 리롤이 되도록 모든 범위·후보는 2가지 이상 */
 var ISS_P={
   b:{f:{h:[1,2],ar:[1,2],pk:[1,2],rg:[1,2],am:[2,4],w:['ak74','famas','brksmg','mac10','uzi','aks74u','smg','mp5'],sd:['glock','makarov','m1911'],mg:6,md:[{bandage:2,ifak:1},{gauze:3,trauma:2},{bandage:3,pain:1}]},
      s:{h:[2,3],ar:[2,3],pk:[2,3],rg:[2,3],am:[2,3],w:['smg','uzi','shot','mini14','mosin','garand','mp5'],mg:4,md:[{bandage:3,ifak:3,trauma:1},{bandage:4,ifak:2,pain:2},{trauma:4,ifak:2,gauze:4}]},
@@ -63,6 +62,9 @@ function issTick(){
     i=Math.max(i,c-Math.ceil(ISS_TTL/per)); /* 오래 비운 경우: 어차피 삭제될 것은 건너뛴다 */
     for(;i<=c;i++)mailed+=issAdd(k,1,last+i*per);
     t.t[k]=last+c*per;ch=true;
+  });
+  Object.keys(ISS_T).forEach(function(k){
+    if((t.n[k]|0)>0)Object.keys(ISS_S).forEach(function(s){var had=t.r[k+s];if(issSet(k,s)!==had)ch=true});
   });
   if(ch)persist();
   if(mailed)hubMsg('보유 한도를 넘은 제식 티켓 '+mailed+'장이 우편함에 도착했습니다 (7일 안에 받으세요)','#e8a33a');
@@ -130,24 +132,16 @@ function issDrop(quiet){
   if(o.v!==2)issAdd(o.tier,1); /* v445 에서 티켓을 이미 쓰고 뽑아 둔 세트는 돌려준다 */
   persist();if(!quiet)hubMsg('제식 세트를 해제했습니다. 티켓은 그대로이고 세트 구성도 남아 있습니다','#e8a33a');
 }
-/* 리롤: 그 부위만 지금과 다른 것으로, 가치 한도 안에서 */
-var ISS_PART={helmet:'h',armor:'ar',pack:'pk',rig:'rg',cls:'am'};
-function issOptions(o,part){
-  var p=ISS_P[o.tier][o.style],list=[],cur=o[part],r,i;
-  if(ISS_PART[part]){r=p[ISS_PART[part]];for(i=r[0];i<=r[1];i++)if(i!==cur)list.push(i)}
-  else if(part==='w')list=p.w.filter(function(x){return x!==cur});
-  else if(part==='sec')list=(p.sd||[]).filter(function(x){return x!==cur});
-  else if(part==='med'){var j=JSON.stringify(o.med);list=p.md.filter(function(x){return JSON.stringify(x)!==j})}
-  return list.map(function(v){var n=JSON.parse(JSON.stringify(o));n[part]=part==='med'?Object.assign({},v):v;return issFill(n)}).filter(function(n){return n.val<=ISS_T[o.tier].cap});
-}
-function issReroll(part){
-  var o=SAVE.issue;if(!o||o.v!==2)return;
-  var T=ISS_T[o.tier],L=issOptions(o,part);
-  if(!L.length){hubMsg('가치 한도 안에서 바꿀 수 있는 것이 없습니다 (비용 없음)','#e8a33a');return}
+/* 리롤: 돈을 내고 그 성향의 세트 전체를 지금과 다른 구성으로. 출격 준비해 둔 세트면 같이 바뀐다 */
+function issReroll(k,s){
+  var T=ISS_T[k],t=issTk();if(!T||!ISS_S[s]||!t.r[k+s]||!((t.n[k]|0)>0))return;
   if(SAVE.cash<T.fee){hubMsg('리롤 비용 ₩'+fmt(T.fee)+'이 부족합니다','#e0533f');return}
-  SAVE.cash-=T.fee;
-  var n=pick(L);SAVE.issue=n;issTk().r[n.tier+n.style]=n;persist();
-  hubMsg('리롤 완료 −₩'+fmt(T.fee),T.col);
+  var cur=JSON.stringify(t.r[k+s]),n=null;
+  for(var i=0;i<10;i++){n=issRoll(k,s);if(n&&JSON.stringify(n)!==cur)break}
+  if(!n||JSON.stringify(n)===cur){hubMsg('다른 세트를 뽑지 못했습니다 (비용 없음)','#e8a33a');return}
+  SAVE.cash-=T.fee;t.r[k+s]=n;
+  if(SAVE.issue&&SAVE.issue.tier===k&&SAVE.issue.style===s){if(SAVE.issue.v!==2)issAdd(k,1);SAVE.issue=n}
+  persist();hubMsg(ISS_S[s]+' 리롤 완료 −₩'+fmt(T.fee)+' · 가치 ₩'+fmt(n.val),T.col);
 }
 /* ---- 출격 ---- */
 function issMyAmmo(){
@@ -172,35 +166,31 @@ function issLeft(k){
   var t=issTk(),ms=Math.max(0,(+t.t[k]||Date.now())+ISS_T[k].hr*36e5-Date.now()),m=Math.ceil(ms/6e4);
   return (m>=60?Math.floor(m/60)+'시간 ':'')+(m%60)+'분';
 }
-/* 세트 구성 전부 + 부위별 리롤 버튼 */
+/* 세트 구성 전부 */
 function issSetHtml(o){
-  var T=ISS_T[o.tier],rows=[];
-  function add(part,label,name,sub){
-    var can=o.v===2&&issOptions(o,part).length>0;
-    rows.push('<div class="sr" style="--rc:'+T.col+'"><span class="t">'+label+'</span><span class="n">'+name+'<small>'+sub+'</small></span><span class="btns">'+(can?'<button type="button" class="btn sm" data-act="issRe" data-k="'+part+'"'+(SAVE.cash<T.fee?' disabled':'')+'>리롤 ₩'+fmt(T.fee)+'</button>':'<small style="color:var(--mute)">변경 불가</small>')+'</span></div>');
-  }
-  [['helmet','헬멧'],['armor','방탄복'],['pack','배낭'],['rig','리그']].forEach(function(a){
-    var g=GEAR[a[0]],c=o[a[0]];add(a[0],a[1],g.name+' '+ROMAN[c]+'급',g.max?'내구 '+g.max[c]:g.slots[c]+'칸');
-  });
-  function gun(part,label,id){var d=WEAP[id];add(part,label,d.name,CAL[d.cal].name+' · 탄창 '+d.mag+' · 예비탄 '+o.ammo[d.cal]+'발')}
-  gun('w','주무기',o.w);if(o.sec)gun('sec','보조',o.sec);
-  add('cls','총알',ROMAN[o.cls]+'급 총알',Object.keys(o.ammo).map(function(c){return CAL[c].name+' 피해 '+Math.round(calDmg(c,o.cls))}).join(' · '));
-  add('med','힐템',Object.keys(o.med).map(function(m){return MEDS[m].name+' ×'+o.med[m]}).join(' · '),'치료 아이템 묶음');
-  return rows.join('');
+  var parts=['헬멧 '+ROMAN[o.helmet]+'급','방탄복 '+ROMAN[o.armor]+'급','배낭 '+ROMAN[o.pack]+'급','리그 '+ROMAN[o.rig]+'급'];
+  var guns=WEAP[o.w].name+(o.sec?' + '+WEAP[o.sec].name:'');
+  var ammo=Object.keys(o.ammo).map(function(c){return CAL[c].name+' '+ROMAN[o.cls]+'급 '+o.ammo[c]+'발'}).join(' · ');
+  var med=Object.keys(o.med).map(function(m){return MEDS[m].name+' ×'+o.med[m]}).join(' · ');
+  return '<small>'+parts.join(' · ')+'</small><small>총: '+guns+'</small><small>총알: '+ammo+' (장전분 별도)</small><small>힐템: '+med+'</small>';
+}
+var ISS_SHORT={f:'화력',s:'생존',b:'균형'};
+function issCardHtml(k,s){
+  var T=ISS_T[k],t=issTk(),a=SAVE.issue,on=!!(a&&a.tier===k&&a.style===s),o=on?a:t.r[k+s],can=(t.n[k]|0)>0;
+  if(!o||!WEAP[o.w])return '';
+  var b=on?'<button type="button" class="btn sm" data-act="issDrop">해제</button>':'<button type="button" class="btn sm primary" data-act="issDraw" data-k="'+k+'" data-v="'+s+'"'+(!can?' disabled':'')+'>출격 준비</button>';
+  b+='<button type="button" class="btn sm" data-act="issRe" data-k="'+k+'" data-v="'+s+'"'+(!can||SAVE.cash<T.fee?' disabled':'')+'>'+ISS_SHORT[s]+' 리롤 ₩'+fmt(T.fee)+'</button>';
+  return '<div class="sr slot'+(on?' eq':'')+'" style="--rc:'+T.col+'"><span class="t">'+ISS_SHORT[s]+'</span><span class="n">'+ISS_S[s]+' · ₩'+fmt(o.val)+(on?' · <b style="color:'+T.col+'">출격 준비됨</b>':'')+issSetHtml(o)+'</span><span class="btns" style="flex-direction:column;align-items:stretch">'+b+'</span></div>';
 }
 function issPaneHtml(){
   if(!ISS_T)return '';
   var t=issTk(),o=SAVE.issue,h='',sum=0;
-  if(o&&ISS_T[o.tier]){
-    var T0=ISS_T[o.tier];
-    h+='<div class="sr slot eq" style="--rc:'+T0.col+'"><span class="t">제식</span><span class="n">'+T0.name+' · '+ISS_S[o.style]+'<small>가치 ₩'+fmt(o.val)+' / 한도 ₩'+fmt(T0.cap)+' · 출격하면 티켓 1장 사용</small></span><span class="btns"><button type="button" class="btn sm" data-act="issDrop">해제</button></span></div>'+
-      issSetHtml(o)+'<div class="hint" style="color:#e8a33a">다음 출격은 이 세트만 들고 갑니다. 아래에서 고른 장비·소모품은 보관함에 남습니다. 탈출해 가져오면 내 것이 되고, 죽으면 사라집니다.</div>';
-  }
+  if(o&&ISS_T[o.tier])h+='<div class="hint" style="color:#e8a33a">다음 출격은 <b>'+ISS_T[o.tier].name+' · '+ISS_S[o.style]+'</b> 세트만 들고 갑니다 (티켓 1장 사용). 아래에서 고른 장비·소모품은 보관함에 남습니다. 탈출해 가져오면 내 것이 되고, 죽으면 사라집니다.</div>';
   Object.keys(ISS_T).forEach(function(k){
     var T=ISS_T[k],n=t.n[k]|0,mail=issMailN(k);sum+=n;
-    var b=Object.keys(ISS_S).map(function(s){var on=o&&o.tier===k&&o.style===s;return '<button type="button" class="btn sm'+(on?' primary':'')+'" data-act="issDraw" data-k="'+k+'" data-v="'+s+'"'+(!n?' disabled':'')+'>'+ISS_S[s]+'</button>'}).join('');
-    if(mail)b+='<button type="button" class="btn sm primary" data-act="issMail" data-k="'+k+'"'+(n>=T.max?' disabled':'')+'>우편 '+mail+'장 받기</button>';
+    var b=mail?'<button type="button" class="btn sm primary" data-act="issMail" data-k="'+k+'"'+(n>=T.max?' disabled':'')+'>우편 '+mail+'장 받기</button>':'';
     h+='<div class="sr slot" style="--rc:'+T.col+'"><span class="t">티켓</span><span class="n">'+T.name+' '+n+' / '+T.max+'장<small>한도 ₩'+fmt(T.cap)+' · '+(T.hr?T.hr+'시간마다 1장 · 다음 보급 '+issLeft(k):'관리자 지급 전용')+'</small></span><span class="btns">'+b+'</span></div>';
+    if(n||(o&&o.tier===k))Object.keys(ISS_S).forEach(function(s){h+=issCardHtml(k,s)});
   });
   return foldBox('issue','제식 세트',o?'출격 준비됨':sum?'티켓 '+sum+'장':'',true,'#4fd1c5','<div class="rows" style="margin-bottom:8px">'+h+'</div>');
 }
