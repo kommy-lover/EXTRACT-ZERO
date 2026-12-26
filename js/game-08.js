@@ -210,7 +210,7 @@ $('hub').addEventListener('click',function(e){
   else if(a==='unequip'){SLOTS.forEach(function(s){if(LD[s[0]]===+k)LD[s[0]]=0})}
   else if(a==='pack'){packItem(+k)}
   else if(a==='auto'){autoBest()}
-  else if(a==='autoOpt'){autoSet(k,+v)}
+  else if(a==='autoOpt'){autoSet(k,v)}
   else if(a==='clear'){clearLD()}
   if(a==='mode'||a==='sel'||a==='ammoC'||a==='ammoN'||a==='med'||a==='mine'||a==='equip'||a==='unequip'||a==='pack'||a==='loadPick'||a==='auto'||a==='clear'){fixLD();saveLD()}
   renderHub(sig);
@@ -218,6 +218,7 @@ $('hub').addEventListener('click',function(e){
 $('hub').addEventListener('change',function(e){
   var t=e.target;if(!t||!t.dataset||!t.dataset.num)return;
   var v=Math.max(0,Math.floor(+t.value)||0),k=t.dataset.k;
+  if(t.dataset.num==='autoN'){autoSet(k,v);renderHub();return}
   if(t.dataset.num==='ammoN')LD.ammo[k].n=v;else if(t.dataset.num==='med')LD.med[k]=v;else if(t.dataset.num==='mine')LD.mp[+k]=v;else if(t.dataset.num==='thr')LD.tp[k]=v;
   fixLD();saveLD();renderHub();
   var el=$('hub').querySelector('input[data-num="'+t.dataset.num+'"][data-k="'+k+'"]');

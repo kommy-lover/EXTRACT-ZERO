@@ -266,11 +266,23 @@ var AUTO_LV=[
 /* 앞에 있는 것부터 (싸고 무난한 순) 개수만큼 채운다 */
 var AUTO_SMALL=['bandage','gauze'],AUTO_MID=['ifak','fieldK','herbK','pain','trauma','frostM','catM','powM'],AUTO_BIG=['grizzly','surg','fastInj','regen','nanoK','rescueI','blood'];
 var AUTO_EXTRA=[['cure','해독·화상약'],['rep','수리 키트'],['guard','방호제'],['thr','투척류']];
+/* v457: 무기 구성·총 등급·탄 등급·총알값·방어구 재활용까지 직접 고른다. 0 = 제한 없음 */
+var AUTO_DEF={lv:1,small:4,mid:2,big:1,mags:5,cure:1,rep:0,guard:0,thr:0,mel:0,gun:0,gunMax:0,ammoMax:0,ammoWon:0,reuse:0,durMin:0,armMax:0,bagMax:0};
+var AUTO_GUN=['전부 (주무기 2 + 보조)','주무기 1 + 보조','주무기 1만','보조무기만'];
+var AUTO_FLAG={cure:1,rep:1,guard:1,thr:1,mel:1,reuse:1};
 function autoCfg(){
-  var c=SAVE.auto;if(!c||typeof c!=='object')c=SAVE.auto={lv:1,cure:1,rep:0,guard:0,thr:0};
+  var c=SAVE.auto;if(!c||typeof c!=='object')c=SAVE.auto={};
+  Object.keys(AUTO_DEF).forEach(function(k){if(typeof c[k]!=='number'||!(c[k]>=0))c[k]=AUTO_DEF[k]});
   if(!AUTO_LV[c.lv])c.lv=1;return c;
 }
-function autoSet(k,v){var c=autoCfg();if(k==='lv')c.lv=v;else c[k]=c[k]?0:1;persist()}
+function autoSet(k,v){
+  var c=autoCfg();if(!(k in AUTO_DEF))return;
+  v=Math.max(0,Math.floor(+v)||0);
+  if(k==='lv'){var L=AUTO_LV[v];if(!L)return;c.lv=v;c.small=L.small;c.mid=L.mid;c.big=L.big;c.mags=L.mags}
+  else if(AUTO_FLAG[k])c[k]=c[k]?0:1;
+  else c[k]=v;
+  persist();
+}
 /* ids 순서대로 합계 n 개까지 담고, 담은 개수를 돌려준다 */
 function autoMeds(ids,n){
   var got=0;
@@ -281,25 +293,64 @@ function autoMeds(ids,n){
   });
   return got;
 }
+/* 설정에 맞는 장비 한 개. 재활용이면 쓰던(내구가 깎인) 것을 먼저, 그중 높은 등급·더 닳은 것부터 */
+function autoGear(slot,used,cfg){
+  var gear=slot==='helmet'||slot==='armor'||slot==='pack'||slot==='rig';
+  var mx=!gear?cfg.gunMax:(slot==='pack'||slot==='rig')?cfg.bagMax:cfg.armMax;
+  var l=cands(slot).filter(function(it){
+    if(used[it.uid])return false;
+    if(slot!=='mel'&&mx&&(gear?it.c:itemRar(it))>mx)return false;
+    return !(gear&&it.max&&it.dur/it.max*100<cfg.durMin);
+  });
+  if(gear&&cfg.reuse){
+    var old=l.filter(function(it){return it.max&&it.dur<it.max});
+    old.sort(function(a,b){return b.c-a.c||a.dur/a.max-b.dur/b.max});
+    if(old.length)return old[0];
+  }
+  return l[0];
+}
+/* 총알: 상한 등급 안에서 가장 좋은 탄. 총알값 상한이 있으면 그 안에 다 들어가는 등급으로 낮추고, 그래도 비싸면 발수를 줄인다 */
+function autoAmmo(c,n,cfg,money){
+  var top=cfg.ammoMax||6,list=[],k;
+  for(k=6;k>=1;k--)if((!isGL(c)||GL_GR[k])&&k<=top&&stashCount(c,k)>0)list.push(k);
+  if(!list.length)return false;
+  var use=list[0],q=Math.min(n,stashCount(c,use));
+  if(cfg.ammoWon){
+    var fit=list.filter(function(g){return roundVal(c,g)*Math.min(n,stashCount(c,g))<=money})[0];
+    use=fit||list[list.length-1];q=Math.min(n,stashCount(c,use),Math.floor(money/roundVal(c,use)));
+  }
+  LD.ammo[c].c=use;LD.ammo[c].n=Math.max(0,q);return true;
+}
 function autoBest(){
   clearLD();
-  var cfg=autoCfg(),L=AUTO_LV[cfg.lv],used={};
-  SLOTS.forEach(function(s){if(s[0]==='mel')return;var c=cands(s[0]).filter(function(it){return !used[it.uid]})[0];if(c){LD[s[0]]=c.uid;used[c.uid]=1}});
-  var need=neededCals(),want={},arrow=false;
-  ['w0','w1','w2'].forEach(function(k){var it=LD[k]?stashFind(LD[k]):null;if(!it||WEAP[it.w.id].free)return;var d=WEAP[it.w.id];want[d.cal]=(want[d.cal]||0)+d.mag*L.mags});
-  Object.keys(need).forEach(function(c){
-    var bc=0;for(var k=6;k>=1;k--)if(stashCount(c,k)>0){bc=k;break}
-    if(!bc)return;
-    var n=want[c]||0;
-    if(ARROW_CALS.indexOf(c)>=0){if(arrow)return;arrow=true;n=L.mags*3} /* 화살은 한 종류만 */
-    if(!n)return;
-    n=isGL(c)?Math.min(n,L.mags*2):Math.max(L.mags*4,Math.min(n,L.mags*30));
-    LD.ammo[c].c=bc;LD.ammo[c].n=Math.min(stashCount(c,bc),n);
+  var cfg=autoCfg(),used={},short=[];
+  var slots=['helmet','armor','pack','rig'].concat([['w0','w1','w2'],['w0','w2'],['w0'],['w2']][cfg.gun]||['w0','w1','w2']);
+  if(cfg.mel)slots.push('mel');
+  slots.forEach(function(k){
+    var it=autoGear(k,used,cfg);
+    if(it){LD[k]=it.uid;used[it.uid]=1}
+    else if(k!=='mel'&&k!=='w1')short.push(SLOTS.filter(function(s){return s[0]===k})[0][1]);
   });
-  var short=[];
-  if(autoMeds(AUTO_SMALL,L.small)<L.small)short.push('작은 회복');
-  if(autoMeds(AUTO_MID,L.mid)<L.mid)short.push('중간 회복');
-  if(autoMeds(AUTO_BIG,L.big)<L.big)short.push('큰 회복');
+  var need=neededCals(),want={},arrow=false;
+  ['w0','w1','w2'].forEach(function(k){var it=LD[k]?stashFind(LD[k]):null;if(!it||WEAP[it.w.id].free)return;var d=WEAP[it.w.id];want[d.cal]=(want[d.cal]||0)+d.mag*cfg.mags});
+  var cals=Object.keys(need).filter(function(c){
+    if(!cfg.mags)return false;
+    if(ARROW_CALS.indexOf(c)>=0){ /* 화살은 한 종류만 */
+      if(arrow||![1,2,3,4,5,6].some(function(k){return stashCount(c,k)>0&&(!cfg.ammoMax||k<=cfg.ammoMax)}))return false;
+      arrow=true;want[c]=cfg.mags*3;return true;
+    }
+    return !!want[c];
+  });
+  var money=cfg.ammoWon;
+  cals.forEach(function(c,i){
+    var n=want[c];
+    if(ARROW_CALS.indexOf(c)<0)n=isGL(c)?Math.min(n,cfg.mags*2):Math.max(cfg.mags*4,Math.min(n,cfg.mags*30));
+    if(!autoAmmo(c,n,cfg,money/(cals.length-i))){short.push(CAL[c].name+' 탄');return}
+    money=Math.max(0,money-roundVal(c,LD.ammo[c].c)*LD.ammo[c].n);
+  });
+  if(autoMeds(AUTO_SMALL,cfg.small)<cfg.small)short.push('작은 회복');
+  if(autoMeds(AUTO_MID,cfg.mid)<cfg.mid)short.push('중간 회복');
+  if(autoMeds(AUTO_BIG,cfg.big)<cfg.big)short.push('큰 회복');
   var mp=MAPS[SAVE.map]||{};
   if(cfg.cure){
     if(mp.gas||mp.rad){autoMeds(['antiD','antiGel','serumP'],2);autoMeds(['gasF'],2)}
@@ -319,16 +370,37 @@ function autoBest(){
     if(!c2)break;
     LD.ammo[c2].n=Math.max(0,LD.ammo[c2].n-30);
   }
-  hubMsg('자동 선택 ('+L.name+') 완료'+(short.length?' · 보관함에 부족: '+short.join(', '):''),short.length?'#e8a33a':'#79b665');
+  var low=MODES[SAVE.mode]&&ldValue()<MODES[SAVE.mode].minVal;
+  hubMsg('자동 선택 완료'+(short.length?' · 조건에 맞는 것이 없거나 부족: '+short.join(', '):'')+(low?' · ['+MODES[SAVE.mode].name+'] 최소 장비 가치에 못 미칩니다':''),short.length||low?'#e8a33a':'#79b665');
 }
 /* 자동 선택 설정 (접기) */
 function autoCfgHtml(){
-  var c=autoCfg(),L=AUTO_LV[c.lv];
-  var b='<div class="ammorow"><span class="lb">챙기는 양</span><div class="chips">'+AUTO_LV.map(function(x,i){return chipHtml('autoOpt','lv',i,x.name,c.lv===i)}).join('')+'</div></div>'+
-    '<div class="hint">작은 회복(붕대 등) '+L.small+'개 · 중간(IFAK 등) '+L.mid+'개 · 큰(그리즐리 등) '+L.big+'개 · 총알 탄창 '+L.mags+'개분 안팎</div>'+
-    '<div class="ammorow"><span class="lb">같이 챙기기</span><div class="chips">'+AUTO_EXTRA.map(function(x){return chipHtml('autoOpt',x[0],0,x[1],!!c[x[0]])}).join('')+'</div></div>'+
-    '<div class="hint">해독·화상약은 독가스·방사능·불 맵에서만 챙깁니다</div>';
-  return foldBox('auto','자동 선택 설정',L.name,false,'#4fd1c5',b);
+  var c=autoCfg();
+  function row(label,inner){return '<div class="ammorow"><span class="lb">'+label+'</span><div class="chips">'+inner+'</div></div>'}
+  function opts(k,list){return list.map(function(x){return chipHtml('autoOpt',k,x[0],x[1],c[k]===x[0],x[2])}).join('')}
+  function num(k,label){return '<input class="numin" type="number" inputmode="numeric" min="0" step="1" value="'+c[k]+'" data-num="autoN" data-k="'+k+'" aria-label="'+label+'">'}
+  function flag(k,label){return chipHtml('autoOpt',k,0,label,!!c[k])}
+  function grades(k,names){return opts(k,[[0,'제한 없음']].concat([1,2,3,4,5,6].map(function(g){return [g,names(g),RC[g]]})))}
+  function cls(g){return ROMAN[g]+'급'}
+  var b='<div class="sub" style="margin:8px 0 4px">총</div>'+
+    row('무기 구성',opts('gun',AUTO_GUN.map(function(x,i){return [i,x]})))+
+    row('총 등급 상한',grades('gunMax',function(g){return RN[g]}))+
+    row('근접 무기',flag('mel','챙기기'))+
+    '<div class="sub" style="margin:10px 0 4px">총알</div>'+
+    row('탄 등급 상한',grades('ammoMax',cls))+
+    row('총알값 상한',opts('ammoWon',[[0,'제한 없음'],[5000,'5천'],[10000,'1만'],[30000,'3만'],[50000,'5만'],[100000,'10만']])+num('ammoWon','총알값 상한 직접 입력')+'<span style="align-self:center;color:var(--mute);font-size:12px">원</span>')+
+    row('탄창 몇 개분',num('mags','탄창 몇 개분'))+
+    '<div class="sub" style="margin:10px 0 4px">방어구·가방</div>'+
+    row('방어구 재활용',flag('reuse','쓰던 것 먼저'))+
+    row('최소 내구',opts('durMin',[[0,'상관없음'],[30,'30% 이상'],[50,'50% 이상'],[70,'70% 이상'],[100,'새것만']]))+
+    row('헬멧·방탄복 상한',grades('armMax',cls))+
+    row('배낭·리그 상한',grades('bagMax',cls))+
+    '<div class="sub" style="margin:10px 0 4px">회복·기타</div>'+
+    row('챙기는 양',AUTO_LV.map(function(x,i){return chipHtml('autoOpt','lv',i,x.name,c.small===x.small&&c.mid===x.mid&&c.big===x.big&&c.mags===x.mags)}).join(''))+
+    row('작은 회복 개수',num('small','작은 회복 개수'))+row('중간 회복 개수',num('mid','중간 회복 개수'))+row('큰 회복 개수',num('big','큰 회복 개수'))+
+    row('같이 챙기기',AUTO_EXTRA.map(function(x){return flag(x[0],x[1])}).join(''))+
+    '<div class="hint">설정을 바꾼 뒤 \'자동 선택\'을 누르면 적용됩니다. 총알값은 장전돼 있는 탄을 뺀 예비탄 기준입니다</div>';
+  return foldBox('auto','자동 선택 설정',AUTO_GUN[c.gun]?AUTO_GUN[c.gun].split(' (')[0]:'',false,'#4fd1c5',b);
 }
 function sellBtn(it,mode){
   var p=mode==='all'?Math.round(itemValue(it)*SELL):unitSell(it),key=it.uid+':'+mode,conf=HUB.confirm===key;
@@ -424,7 +496,7 @@ function renderStash(){
   if(hidN)h+='<div class="hint" style="margin-top:8px">보관함에 없는 소모품 '+hidN+'종은 숨겼습니다</div>';
   h+='<div class="capbar'+(over?' over':'')+'"><span>가방 슬롯</span><span>'+used+' / '+cap+(over?' · 초과':'')+'</span></div><div class="capline"><i style="width:'+Math.min(100,used/cap*100)+'%"></i></div>';
   h+='<div class="rowbar"><span>반입 장비 가치 ₩'+fmt(lv)+'</span><span style="color:'+(lock0?'#e0533f':'#79b665')+'">['+m0.name+'] 최소 ₩'+fmt(m0.minVal)+(lock0?' · 부족':'')+'</span></div>';
-  h+='<div class="btns"><button type="button" class="btn sm" data-act="auto">최고 장비 자동 선택</button><button type="button" class="btn sm" data-act="clear">모두 해제</button></div>'+autoCfgHtml();
+  h+='<div class="btns"><button type="button" class="btn sm" data-act="auto">설정대로 자동 선택</button><button type="button" class="btn sm" data-act="clear">모두 해제</button></div>'+autoCfgHtml();
   h+='<button class="btn primary" id="go" type="button" data-act="go"'+((over||lock0)?' disabled':'')+'>'+(SAVE.issue?'제식 세트로 출격 · ':'출격 · ')+m0.name+'</button>';
   h+=prRowHtml('pc');
   h+='</div>';
