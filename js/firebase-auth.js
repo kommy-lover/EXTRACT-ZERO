@@ -215,7 +215,7 @@ function startUser(){
       else if(x.type==='accept')XZN.push('req','친구가 되었어요',nm+' 님이 친구 요청을 수락했어요','req');
       else if(x.type==='inv')XZN.push('inv','방 초대',nm+' 님이 멀티 방에 초대했어요','inv')})}catch(e){}
     firstInbox=false;
-    MB=[];q.forEach(function(d){var x=d.data();x.id=d.id;if(x.type!=='inv'||!PR[x.id])MB.push(x)});
+    MB=[];q.forEach(function(d){var x=d.data();x.id=d.id;if(mailOld(x)){d.ref&&d.ref.delete().catch(function(){});return}if(x.type!=='inv'||!PR[x.id])MB.push(x)});
     MB.sort(function(a,b){return (b.ts||0)-(a.ts||0)});procInbox();btn();rerender()},function(){})
 }
 function stopUser(){if(unsub){unsub();unsub=null}if(unsubS){unsubS();unsubS=null}F={m:{},loaded:false};MB=[];GF=null;TAB='info'}
@@ -234,6 +234,11 @@ function procInbox(){
 function rerender(){if(!(S.open&&S.user&&!S.choosing))return;var a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')&&$('cloudBody').contains(a))return;renderMain()}
 function friendList(){return Object.keys(F.m).map(function(u){return {uid:u,name:F.m[u]}}).sort(function(a,b){return a.name<b.name?-1:1})}
 /* v228: 우편 쪽지 — 400자, UTF-8 100바이트까지 무료, 넘는 부분은 10바이트마다 ₩15,000. 선물과 함께 보내면 서버 쓰기 1번 */
+/* v446: 모든 우편은 도착 후 7일 안에 받지 않으면 삭제. 이 규칙 전에 온 우편은 적용 시각부터 7일 */
+var MAIL_TTL=7*864e5,MAIL_SINCE=Date.parse('2026-12-26T10:30:00+09:00');
+function mailExp(x){return Math.max(+x.ts||0,MAIL_SINCE)+MAIL_TTL}
+function mailOld(x){return Date.now()>=mailExp(x)}
+function mailLeft(x){var h=Math.max(1,Math.ceil((mailExp(x)-Date.now())/36e5));return '<small style="color:#8d9685"> · '+(h>=24?Math.floor(h/24)+'일 ':'')+(h%24)+'시간 뒤 삭제</small>'}
 var NOTE_MAX=400,NOTE_FREE=100,NOTE_UNIT=10,NOTE_PRICE=15000;
 function noteBytes(s){return new TextEncoder().encode(s).length}
 function noteFee(s){return Math.ceil(Math.max(0,noteBytes(s)-NOTE_FREE)/NOTE_UNIT)*NOTE_PRICE}
@@ -334,6 +339,7 @@ function pend(){return rd('xz.pend')||{}}
 function setPend(o){wr('xz.pend',o)}
 function claim(x){
   if(S.claiming)return;
+  if(mailOld(x)){mbDoc(x.id).delete().catch(function(){});msg('7일이 지나 삭제된 우편입니다');return}
   var cd=rd('xz.claimed')||[];
   if(cd.indexOf(x.id)>=0){mbDoc(x.id).delete().catch(function(){});return}
   var it=null;
@@ -411,7 +417,7 @@ function giftForm(){
   :'<label for="gfAmt">금액 (보유 ₩'+fmt(window.XZG?XZG.cash():0)+')</label><input id="gfAmt" type="number" inputmode="numeric" min="1" value="1000">')+
   noteBox('쪽지')+'<div class="note" id="gfFee"></div>'+
   '<div class="row"><button class="pri" id="gfSend">보내기</button><button id="gfBack">뒤로</button></div><div class="msg" id="cloudMsg"></div>'+
-  '<div class="note">친구가 다음에 접속하면 우편함에서 받을 수 있습니다. 보낸 선물은 되돌릴 수 없습니다.'+(GF.mode==='item'?'':' 쪽지만 보내려면 금액을 0으로 두세요.')+'</div>';
+  '<div class="note">친구가 다음에 접속하면 우편함에서 받을 수 있습니다. 7일 안에 받지 않으면 삭제되고, 보낸 선물은 되돌릴 수 없습니다.'+(GF.mode==='item'?'':' 쪽지만 보내려면 금액을 0으로 두세요.')+'</div>';
   var nt=$('gfNote');nt.value=GF.text||'';
   nt.oninput=function(){GF.text=this.value;var f=noteFee(this.value.trim());$('gfFee').textContent=noteBytes(this.value.trim())+'바이트 · '+(f?'쪽지 비용 ₩'+fmt(f):'무료 ('+NOTE_FREE+'바이트까지)')};
   nt.oninput();
@@ -725,8 +731,9 @@ function renderMain(){
   }else if(TAB==='admin'&&isAdm()){
     h=adHtml()
   }else{
+    MB=MB.filter(function(x){if(!mailOld(x))return true;mbDoc(x.id).delete().catch(function(){});return false});
     var ms=MB.filter(function(x){return x.type==='req'||x.type==='gift'});
-    h=ms.length?ms.map(function(x,i){return '<div class="li"><span>'+mailText(x)+'</span>'+(x.type==='req'?'<button class="pri" data-ac="'+i+'">수락</button><button data-dc="'+i+'">거절</button>':'<button class="pri" data-cl="'+i+'">'+(isNote(x)?'확인':'받기')+'</button>')+'</div>'}).join(''):'';
+    h=ms.length?ms.map(function(x,i){return '<div class="li"><span>'+mailText(x)+mailLeft(x)+'</span>'+(x.type==='req'?'<button class="pri" data-ac="'+i+'">수락</button><button data-dc="'+i+'">거절</button>':'<button class="pri" data-cl="'+i+'">'+(isNote(x)?'확인':'받기')+'</button>')+'</div>'}).join(''):'';
     var tm=window.XZT?XZT.mail():[];
     h+=tm.map(function(x){return '<div class="li"><span>🎫 '+esc(x.text)+'</span><button class="pri" data-tkm="'+x.k+'">받기</button></div>'}).join('');
     if(!h)h='<div class="note">받은 우편이 없습니다.</div>';
