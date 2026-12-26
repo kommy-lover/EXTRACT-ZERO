@@ -735,11 +735,12 @@ function openLock(c,why){
   unlockDoor(c.rect,c);conts=conts.filter(function(x){return x!==c});
   toast(LN(c.vid)+' 개방'+(why?' · '+why:''),'#4fd1c5');sfxTick(660,.12,.08,'triangle');sfxTick(990,.14,.08,'triangle');if(!$('inv').hidden)renderInv();
 }
+var ALARM_T=30; /* v439: 90 → 30초 (모든 맵 공통) */
 function triggerAlarm(x,y,why,remote){
   if(!remote&&mpOn())mpEv({k:'alm',x:Math.round(x),y:Math.round(y),why:String(why||'')});
   if(remote){for(var ai=0;ai<alarms.length;ai++){var pa=alarms[ai];if(pa&&Math.abs(pa.x-x)<40&&Math.abs(pa.y-y)<40)pa.used=true}}
-  var al=R.alarm;al.t=90;al.x=x;al.y=y;
-  toast('경보 발령! '+why+' · 90초간 스캐브가 이 지점으로 집결합니다','#e0533f');sfxTick(880,.3,.1,'sawtooth');
+  var al=R.alarm;al.t=ALARM_T;al.x=x;al.y=y;
+  toast('경보 발령! '+why+' · '+ALARM_T+'초간 스캐브가 이 지점으로 집결합니다','#e0533f');sfxTick(880,.3,.1,'sawtooth');
   if(R.mus){musCall(x,y,1600);return}
   for(var i=0;i<scavs.length;i++){var s=scavs[i];if(s.dead||s.state==='combat')continue;
     if(R.mpAll&&window.MPG&&MPG.zFollow&&MPG.zFollow(s))continue;

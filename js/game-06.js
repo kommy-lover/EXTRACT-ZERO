@@ -394,7 +394,7 @@ function startRaid0(){
   if(mp.gas)toast(mp.indoor?'독가스 방 4~5곳: 방어구 무시 초당 4 피해 · 방 안 전리품은 한 단계 높습니다 · 정화 필터는 10초간 면역':'독가스 구역: 방어구 무시 초당 4 피해 · 구역 안 전리품은 한 단계 높습니다 · 정화 필터/제독제 권장','#b9d94a');
   if(mp.vault&&!mp.pv){
     toast('보안실 A·B 는 잠겨 있습니다 · 카드키: '+R.capKeys.map(function(id){return id+'=정예 경비대장'}).concat(R.safeKeys.map(function(id){return id+'=경비실 금고'})).join(' / '),'#4fd1c5');
-    toast('경비대장을 처치하면 경보가 울려 90초간 스캐브가 그 지점으로 집결합니다','#e0533f');
+    toast('경비대장을 처치하면 경보가 울려 '+ALARM_T+'초간 스캐브가 그 지점으로 집결합니다','#e0533f');
   }
 }
 /* 탈출 성공 시 모든 장비·전리품을 보관함으로 반입 (가득 차면 가치 낮은 것부터 자동 판매) */

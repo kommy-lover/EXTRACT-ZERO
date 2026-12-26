@@ -1561,7 +1561,7 @@ function spawnCasinoGuards(m){
     }
   });
 }
-/* 발각: 총성·큰 소음은 평소 어그로, 출입제한구역 침입은 경보(90초간 집결)까지 */
+/* 발각: 총성·큰 소음은 평소 어그로, 출입제한구역 침입은 경보(30초간 집결)까지 */
 function casHot(why,alarm){
   var C=R&&R.casino;if(!C||C.hot)return;
   C.hot=true;
