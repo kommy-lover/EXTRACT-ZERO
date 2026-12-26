@@ -1242,6 +1242,7 @@ function drawMini(){
   scavs.forEach(function(s){if(s.dead||!s.gps||(R.ship&&(s.x>=holdRect().x-60)!==viewInHold()))return;
     var gp=.5+.5*Math.sin(performance.now()/160);mctx.fillStyle='#ff5fd2';mctx.strokeStyle='rgba(255,95,210,'+(.3+.6*gp)+')';mctx.lineWidth=1.5;
     mctx.beginPath();mctx.arc(s.x*k,s.y*k,3,0,TAU);mctx.fill();mctx.beginPath();mctx.arc(s.x*k,s.y*k,5+3*gp,0,TAU);mctx.stroke()});
+  if(admOn('see')&&R.mpAll&&window.MPG)MPG.alive().forEach(function(r){mctx.fillStyle=r.col;mctx.fillRect(r.x*k-3,r.y*k-3,6,6)});
   if(admOn('see'))scavs.forEach(function(s){if(s.dead)return;mctx.fillStyle='#e0533f';mctx.fillRect(s.x*k-2,s.y*k-2,4,4)});
   mctx.save();mctx.translate(P.x*k,P.y*k);mctx.rotate(P.ang);
   mctx.fillStyle='#e8a33a';mctx.beginPath();mctx.moveTo(6,0);mctx.lineTo(-4,-4);mctx.lineTo(-4,4);mctx.closePath();mctx.fill();mctx.restore();

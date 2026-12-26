@@ -374,6 +374,7 @@ window.MPG={
     if(r.dn){out({t:'rv',id:me,to:t.id,hp:d.hp||0});toast(r.name+' 소생 · '+d.name,'#79b665')}
     else{out({t:'hl',id:me,to:t.id,m:id});toast(r.name+'에게 '+d.name+' 사용','#79b665')}
     sfxTick(700,.12,.07,'triangle')},
+  zKill:function(s){out({t:'zd',id:me,k:s.sk,d:99999,tq:1})},
   zTarget:zTarget,zFollow:zFollow,zStep:zStep,zShot:zShot,zMelee:zMelee,zAlert:zAlert,zFlush:zFlush,zPos:zPos,zAuth:zAuth,
   world:function(o){o.t='w';o.id=me;out(o)},myId:function(){return me},mateId:function(id){var r=RPL[id];return !!(r&&mate(r))},isAuth:function(){return zAuth()===me},
   drop:gdrop,boxInit:boxInit,boxTake:boxTake,boxLate:boxLate,scavDied:scavDied,
@@ -717,9 +718,10 @@ function rangeFinish(){
 $('rangeBtn').addEventListener('click',startRange);
 $('resBox').addEventListener('click',function(e){if(e.target.id==='rgAgain'){state='menu';startRange()}});
 
-/* ===== v231: 관리자 인게임 도구 — admin 계정, 혼자 하는 레이드에서만. ` 키 또는 🛠 버튼 ===== */
+/* ===== v231: 관리자 인게임 도구 — admin 계정 전용. ` 키 또는 🛠 버튼 =====
+   v453: 멀티에서도 사용. 스캐브 소환은 다른 기기와 동기화되지 않아 혼자 할 때만, 아이템 소환은 바닥 대신 내 가방으로 바로 넣는다 */
 var ADM={god:false,ammo:false,see:false,tp:false,sp:false,noai:false,open:false,run:null};
-function admOk(){return state==='raid'&&!!R&&!R.tut&&!R.mpAll&&!R.spec&&!!(window.xzIsAdm&&window.xzIsAdm())}
+function admOk(){return state==='raid'&&!!R&&!R.tut&&!R.spec&&!!(window.xzIsAdm&&window.xzIsAdm())}
 function admOn(k){return ADM[k]&&admOk()}
 function admUsed(){if(R)R.admUsed=true}
 function admTick(){
@@ -739,11 +741,11 @@ var admPan=document.createElement('div');admPan.id='admPan';admPan.hidden=true;d
 admPan.innerHTML='<div class="g">'+
   [['god','무적'],['ammo','탄약 무한'],['see','전체 시야'],['tp','지도 순간이동']].map(function(x){return '<button type="button" data-t="'+x[0]+'">'+x[1]+'</button>'}).join('')+
   [['kill','스캐브 전부 제거'],['time','시간 +5분'],['out','즉시 탈출']].map(function(x){return '<button type="button" data-a="'+x[0]+'">'+x[1]+'</button>'}).join('')+
-  '</div><div style="margin-top:8px;color:#e8a33a">스캐브 소환</div>'+
+  '</div><div id="admSpw"><div style="margin-top:8px;color:#e8a33a">스캐브 소환</div>'+
   '<div class="r"><label style="flex:1.7">종류<select id="admSk">'+ADM_SK.map(function(x){return '<option value="'+x[0]+'">'+x[1]+'</option>'}).join('')+'</select></label><label>등급 1~5<input id="admSt" type="number" min="1" max="5" value="2"></label><label>마릿수<input id="admSn" type="number" min="1" max="20" value="1"></label></div>'+
   '<div class="r">'+[['admHm','헬멧'],['admAm','방탄복']].map(function(x){return '<label>'+x[1]+'<select id="'+x[0]+'"><option value="">종류 기본값</option><option value="0">없음</option>'+[1,2,3,4,5,6].map(function(c){return '<option value="'+c+'">'+c+'등급</option>'}).join('')+'</select></label>'}).join('')+'</div>'+
   '<div class="g" style="margin-top:6px;grid-template-columns:1fr"><button type="button" data-t="noai">AI 없이 소환 (가만히 서 있음)</button></div>'+
-  '<div class="g" style="margin-top:6px"><button type="button" data-a="spawn">주변에 소환</button><button type="button" data-t="sp">누른 곳에 소환</button></div>'+
+  '<div class="g" style="margin-top:6px"><button type="button" data-a="spawn">주변에 소환</button><button type="button" data-t="sp">누른 곳에 소환</button></div></div>'+
   '<input id="admQ" placeholder="아이템 이름 검색" autocomplete="off"><select id="admSel" size="5" aria-label="소환할 아이템"></select>'+
   '<div class="r"><label>수량<input id="admN" type="number" min="1" value="1"></label><label>등급 1~6<input id="admC" type="number" min="1" max="6" value="6"></label></div>'+
   '<div class="g" style="margin-top:6px;grid-template-columns:1fr"><button type="button" data-a="give">발밑에 소환 (E 로 줍기)</button></div>';
@@ -754,6 +756,7 @@ function admList(){
   $('admSel').innerHTML=admCat.map(function(x,i){return !q||x.name.toLowerCase().indexOf(q)>=0?'<option value="'+i+'">'+String(x.name).replace(/[<>&]/g,'')+'</option>':''}).join('');
 }
 function admDraw(){
+  var mp=!!(R&&R.mpAll);$('admSpw').hidden=mp;admPan.querySelector('[data-a=give]').textContent=mp?'내 가방에 넣기':'발밑에 소환 (E 로 줍기)';
   Array.prototype.forEach.call(admPan.querySelectorAll('[data-t]'),function(e){e.className=ADM[e.getAttribute('data-t')]?'on':''});
   $('mm').style.pointerEvents=admOn('tp')?'auto':'';$('mm').style.cursor=admOn('tp')?'crosshair':'';
 }
@@ -781,6 +784,7 @@ function admMake(kind,x,y,tier){
 }
 /* (x,y) 근처의 빈 자리에 n 마리 */
 function admSpawn(x,y,near){
+  if(R.mpAll)return;
   var kind=$('admSk').value,tier=clamp(Math.round(+$('admSt').value)||1,1,5),n=clamp(Math.round(+$('admSn').value)||1,1,20),made=0;
   var hm=$('admHm').value,am=$('admAm').value;
   for(var i=0;i<n;i++)for(var tr=0;tr<80;tr++){
@@ -807,14 +811,16 @@ function admDo(a){
   if(!admOk())return;
   if(a==='spawn'){admSpawn(P.x,P.y,true);return}
   admUsed();
-  if(a==='kill'){var n=0;scavs.forEach(function(s){if(!s.dead){killScav(s);n++}});toast('스캐브 '+n+'명 제거','#e8a33a')}
+  if(a==='kill'){var n=0;scavs.forEach(function(s){if(s.dead)return;
+    if(R.mpAll&&window.MPG&&MPG.zFollow(s))MPG.zKill(s);else killScav(s);n++});toast('스캐브 '+n+'명 제거','#e8a33a')}
   else if(a==='time'){R.time+=300;R.total+=300;toast('남은 시간 +5분','#e8a33a')}
   else if(a==='out'){R.exitId=R.exitId||(extracts[0]&&extracts[0].id);ADM.open=false;endRaid('extract');admSync()}
   else if(a==='give'){
     var x=admCat&&admCat[$('admSel').value];if(!x){toast('소환할 아이템을 고르세요','#e8a33a');return}
     var num=Math.max(1,Math.round(+$('admN').value)||1),stack=['ammo','med','mine','thr','mat','part'].indexOf(x.t)>=0,times=stack?1:Math.min(20,num);
-    for(var i=0;i<times;i++){var it=window.XZG.make(x,stack?num:1,+$('admC').value||6,12);if(!it)break;it.uid=nid();if(it.w)it.w.uid=nid();dropItem(it)}
-    toast(x.name+' 소환 · E 로 주우세요','#e8a33a');
+    for(var i=0;i<times;i++){var it=window.XZG.make(x,stack?num:1,+$('admC').value||6,12);if(!it)break;it.uid=nid();if(it.w)it.w.uid=nid();
+      if(!R.mpAll)dropItem(it);else if(!lootAdd(it)){toast('가방이 가득 찼습니다','#e0533f');return}}
+    toast(R.mpAll?x.name+' 가방에 넣었습니다':x.name+' 소환 · E 로 주우세요','#e8a33a');
   }
 }
 admBtn.addEventListener('click',function(){admBtn.blur();admToggle()});
