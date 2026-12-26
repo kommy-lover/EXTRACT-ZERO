@@ -199,6 +199,9 @@ $('hub').addEventListener('click',function(e){
   else if(a==='sellSel'){sellSelected()}
   else if(a==='expand'){var ep=expandPrice();if(SAVE.cash<ep)hubMsg('잔액이 부족합니다','#e0533f');else{SAVE.cash-=ep;SAVE.cap=stashCap()+STASH_STEP;persist();hubMsg('보관함 +'+STASH_STEP+'칸 확장 (현재 '+stashCap()+'칸) −₩'+fmt(ep),'#79b665')}}
   else if(a==='buy'){doBuy(+k)}
+  else if(a==='issDraw'){issDraw(k,v)}
+  else if(a==='issDrop'){issDrop()}
+  else if(a==='issMail'){issClaim(k)}
   else if(a==='dbuy'){doDsBuy(+k,+v)}
   else if(a==='dreroll'){doDsReroll(+v)}
   else if(a==='buyAmmo'){buyAmmo(k,+v)}

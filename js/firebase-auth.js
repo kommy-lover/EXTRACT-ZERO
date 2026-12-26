@@ -375,7 +375,7 @@ function mailText(x){
 }
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 var RCOL=['#444','#9aa39a','#6fbf5a','#4aa3e0','#a566e0','#e8a33a','#e0533f','#ffffff'];
-var CATS=[['all','전체'],['weapon','무기'],['gear','방어구'],['ammo','탄약'],['med','의약품'],['thrmine','투척·지뢰'],['matpart','재료'],['val','물품']];
+var CATS=[['all','전체'],['weapon','무기'],['gear','방어구'],['ammo','탄약'],['med','의약품'],['thrmine','투척·지뢰'],['matpart','재료'],['val','물품'],['ticket','티켓']];
 function catOf(k){return k==='weapon'?'weapon':k==='gear'?'gear':k==='ammo'?'ammo':k==='med'?'med':(k==='thr'||k==='mine')?'thrmine':(k==='mat'||k==='part'||k==='pick'||k==='tool')?'matpart':'val'}
 var GS={cat:'all',q:'',sel:null,items:[]};
 function pickList(){
@@ -385,7 +385,7 @@ function pickList(){
 }
 function drawPick(){
   var cs=$('gfChips'),ls2=$('gfList');if(!cs||!ls2)return;
-  cs.innerHTML=CATS.map(function(c){var n=c[0]==='all'?GS.items.length:GS.items.filter(function(i){return catOf(i.k)===c[0]}).length;
+  cs.innerHTML=CATS.filter(function(c){return c[0]!=='ticket'}).map(function(c){var n=c[0]==='all'?GS.items.length:GS.items.filter(function(i){return catOf(i.k)===c[0]}).length;
     return '<button type="button" data-cat="'+c[0]+'" class="'+(GS.cat===c[0]?'cur':'')+'">'+c[1]+' '+n+'</button>'}).join('');
   var L=pickList();
   ls2.innerHTML=L.length?L.map(function(i){return '<div class="pit'+(GS.sel&&GS.sel.uid===i.uid?' sel':'')+'" data-u="'+i.uid+'"><i style="background:'+(RCOL[i.r]||RCOL[1])+'"></i><b>'+esc(i.name)+'<small>'+esc(i.sub)+'</small></b><em>'+(i.n>1?'×'+fmt(i.n):'')+'</em></div>'}).join(''):'<div class="note" style="padding:10px">해당하는 아이템이 없습니다.</div>';
@@ -726,7 +726,10 @@ function renderMain(){
     h=adHtml()
   }else{
     var ms=MB.filter(function(x){return x.type==='req'||x.type==='gift'});
-    h=ms.length?ms.map(function(x,i){return '<div class="li"><span>'+mailText(x)+'</span>'+(x.type==='req'?'<button class="pri" data-ac="'+i+'">수락</button><button data-dc="'+i+'">거절</button>':'<button class="pri" data-cl="'+i+'">'+(isNote(x)?'확인':'받기')+'</button>')+'</div>'}).join(''):'<div class="note">받은 우편이 없습니다.</div>';
+    h=ms.length?ms.map(function(x,i){return '<div class="li"><span>'+mailText(x)+'</span>'+(x.type==='req'?'<button class="pri" data-ac="'+i+'">수락</button><button data-dc="'+i+'">거절</button>':'<button class="pri" data-cl="'+i+'">'+(isNote(x)?'확인':'받기')+'</button>')+'</div>'}).join(''):'';
+    var tm=window.XZT?XZT.mail():[];
+    h+=tm.map(function(x){return '<div class="li"><span>🎫 '+esc(x.text)+'</span><button class="pri" data-tkm="'+x.k+'">받기</button></div>'}).join('');
+    if(!h)h='<div class="note">받은 우편이 없습니다.</div>';
     window.__ms=ms
   }
   b.innerHTML=tabs+h+'<div class="row"><button id="cmClose">닫기</button></div><div class="msg" id="cloudMsg"></div>';
@@ -746,6 +749,7 @@ function renderMain(){
   Array.prototype.forEach.call(b.querySelectorAll('[data-lgs]'),function(e){e.onclick=function(){LG.all=this.getAttribute('data-lgs')==='all';LG.rows=null;renderMain()}});
   Array.prototype.forEach.call(b.querySelectorAll('[data-run]'),function(e){e.onclick=function(){LG.sel=+this.getAttribute('data-run');renderMain()}});
   Array.prototype.forEach.call(b.querySelectorAll('[data-runback]'),function(e){e.onclick=function(){LG.sel=null;renderMain()}});
+  Array.prototype.forEach.call(b.querySelectorAll('[data-tkm]'),function(e){e.onclick=function(){var r=XZT.claim(this.getAttribute('data-tkm'));renderMain();msg(r,true)}});
   if($('fdAdd'))$('fdAdd').onclick=addFriend;
   if($('pwBtn'))$('pwBtn').onclick=changePw;
   if($('dlBtn'))$('dlBtn').onclick=delAcct;

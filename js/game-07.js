@@ -98,6 +98,7 @@ function cands(slot){
 function neededCals(){var n={};['w0','w1','w2'].forEach(function(k){var it=LD[k]?stashFind(LD[k]):null;if(it&&!WEAP[it.w.id].free){n[WEAP[it.w.id].cal]=true;if(WEAP[it.w.id].bow)ARROW_CALS.forEach(function(c){n[c]=true})}});return n}
 function ldCap(){var p=LD.pack?stashFind(LD.pack):null,r=LD.rig?stashFind(LD.rig):null;return 4+(p?GEAR.pack.slots[p.c]:0)+(r?GEAR.rig.slots[r.c]:0)}
 function ldUsed(){
+  if(SAVE.issue)return 0;
   var need=neededCals(),u=0;
   u+=Math.max(0,Math.floor(+LD.pick)||0);
   TOOL_IDS.forEach(function(id){u+=ldToolCount(id)});
@@ -107,6 +108,7 @@ function ldUsed(){
   return u;
 }
 function ldValue(){
+  if(SAVE.issue)return SAVE.issue.val; /* v445: 제식 세트 대기 중이면 세트 가치로 입장 조건 확인 */
   var v=0;
   SLOTS.forEach(function(s){var it=LD[s[0]]?stashFind(LD[s[0]]):null;if(it)v+=itemValue(it)});
   var need=neededCals();
@@ -305,7 +307,7 @@ function renderStash(){
   h+='</div><div class="split">';
   var cap=ldCap(),used=ldUsed(),over=used>cap,lock0=lv<m0.minVal;
   /* 왼쪽: 다음 탐사 장비 */
-  h+='<div class="pane"><h4>다음 탐사 장비<small>출격하면 보관함에서 반출</small></h4>';var hS0=h;h='<div class="rows" style="margin-bottom:8px">';
+  h+='<div class="pane"><h4>다음 탐사 장비<small>출격하면 보관함에서 반출</small></h4>';h+=typeof issPaneHtml==='function'?issPaneHtml():'';var hS0=h;h='<div class="rows" style="margin-bottom:8px">';
   SLOTS.forEach(function(s){
     var it=LD[s[0]]?stashFind(LD[s[0]]):null,inf=it?itemInfo(it):null;
     h+='<div class="sr slot" style="--rc:'+(it?RC[itemRar(it)]:'#2b342a')+'"><span class="t">'+s[1]+'</span><span class="n">'+(it?inf.name+'<small>'+rarTxt(it,itemRar(it))+' · '+(inf.det||inf.sub)+'</small>':'<small>비어 있음 · 오른쪽 창고에서 장착</small>')+'</span><span class="btns">'+(it?'<button type="button" class="btn sm" data-act="sel" data-k="'+s[0]+'" data-v="0">해제</button>':'')+'</span></div>';
@@ -942,11 +944,12 @@ function renderCraft(){
   return h;
 }
 /* v70: 친구 선물용 다리 — 클라우드 모듈이 보관함·현금을 안전하게 다룬다 */
-var GOK={gear:1,ammo:1,med:1,mine:1,part:1,mat:1,thr:1,weapon:1,melee:1,val:1,pick:1};
+var GOK={ticket:1,gear:1,ammo:1,med:1,mine:1,part:1,mat:1,thr:1,weapon:1,melee:1,val:1,pick:1};
 function gOk(it){
   if(!it||typeof it!=='object'||!GOK[it.k])return false;
   if(it.n!=null){it.n=Math.round(+it.n);if(!(it.n>=1&&it.n<=999999))return false}
   switch(it.k){
+    case 'ticket':return !!ISS_T[it.t]&&it.n>=1;
     case 'gear':return !!GEAR[it.t]&&it.c>=1&&it.c<=6;
     case 'ammo':return !!CAL[it.cal]&&it.n>=1;
     case 'med':return !!MEDS[it.id];
@@ -972,14 +975,17 @@ window.XZG={
     delete out.uid;if(out.w)delete out.w.uid;
     persist();try{fixLD();renderHub()}catch(e){}return out},
   give:function(it){
-    if(!gOk(it))return false;it=JSON.parse(JSON.stringify(it));delete it.uid;if(it.w)delete it.w.uid;
+    if(!gOk(it))return false;
+    if(it.k==='ticket'){issAdd(it.t,it.n);persist();try{renderHub()}catch(e){}return true}
+    it=JSON.parse(JSON.stringify(it));delete it.uid;if(it.w)delete it.w.uid;
     var ok=stashAdd(it);if(ok){persist();try{renderHub()}catch(e){}}return ok},
   runlog:function(){return SAVE.runlog||[]},
   valid:function(it){return gOk(it)},
-  fits:function(it){if(!gOk(it))return false;if(it.k==='ammo'||it.k==='med'||it.k==='mine'||it.k==='part'||it.k==='mat'||it.k==='thr'||it.k==='pick'||it.k==='tool'){for(var i=0;i<SAVE.stash.length;i++)if(sameStack(SAVE.stash[i],it))return true}return SAVE.stash.length<stashCap()},
+  fits:function(it){if(!gOk(it))return false;if(it.k==='ticket')return true;if(it.k==='ammo'||it.k==='med'||it.k==='mine'||it.k==='part'||it.k==='mat'||it.k==='thr'||it.k==='pick'||it.k==='tool'){for(var i=0;i<SAVE.stash.length;i++)if(sameStack(SAVE.stash[i],it))return true}return SAVE.stash.length<stashCap()},
   /* v73: 관리자 전용 — 모든 아이템 카탈로그와 생성기 */
   catalog:function(){
     var o=[],id;
+    Object.keys(ISS_T).forEach(function(i){o.push({cat:'ticket',t:'ticket',id:i,name:ISS_T[i].name+' 티켓',r:6,sub:'제식 세트 · 보유 한도 '+ISS_T[i].max+'장 (넘치면 우편함)'})});
     weapIds().forEach(function(i){var w=WEAP[i];o.push({cat:'weapon',t:'weapon',id:i,name:w.name,r:w.rar,sub:'무기'})});
     Object.keys(GEAR).forEach(function(i){o.push({cat:'gear',t:'gear',id:i,name:GEAR[i].name,r:6,sub:'방어구 · 등급 선택'})});
     Object.keys(CAL).forEach(function(i){o.push({cat:'ammo',t:'ammo',id:i,name:CAL[i].name,r:4,sub:'탄약 · 등급 선택'})});
@@ -997,6 +1003,7 @@ window.XZG={
   make:function(sp,n,c,pw){
     n=Math.max(1,Math.min(999999,Math.round(+n)||1));c=Math.round(+c)||6;
     switch(sp.t){
+      case 'ticket':return {k:'ticket',t:sp.id,n:Math.min(n,ISS_MAIL_MAX)};
       case 'weapon':{var wc=clamp(c,1,6);var cal=WEAP[sp.id].cal,mx=(QTY[cal]||[0,0,0]).length-1;return {k:'weapon',w:newW(sp.id,clamp(wc,1,Math.max(1,mx))),r:WEAP[sp.id].rar,n:1}}
       case 'gear':{var g=GEAR[sp.id],cc=clamp(c,1,6);return gearItem(sp.id,mkGear(sp.id,cc))}
       case 'ammo':{var mx2=(QTY[sp.id]||[0,0]).length-1;return {k:'ammo',cal:sp.id,c:clamp(c,1,Math.max(1,mx2)),n:n}}
@@ -1012,6 +1019,7 @@ window.XZG={
     return null},
   grant:function(sp,n,c,pw){
     var it=XZG.make(sp,n,c,pw);if(!it)return 0;
+    if(it.k==='ticket'){issAdd(it.t,it.n);persist();try{renderHub()}catch(e){}return it.n}
     var stack=it.k==='ammo'||it.k==='med'||it.k==='mine'||it.k==='part'||it.k==='mat'||it.k==='thr'||it.k==='pick'||it.k==='tool';
     var cnt=stack?1:Math.min(Math.max(1,Math.round(+n)||1),60),done=0;
     for(var i=0;i<cnt;i++){var x=i?XZG.make(sp,n,c,pw):it;if(!stashAdd(x))break;done++}
@@ -1349,6 +1357,7 @@ function cwMelMake(){
   });
 })();
 function renderHub(sig){try{capCash()}catch(e){}
+  if(typeof issTick==='function'&&state==='menu')issTick();
   normSave();relief();try{dsEnsure()}catch(e){}
   var tabs=[['stash','보관함 · 출격 준비'],['shop','상점'],['dshop','할인 상점'],['sell','판매처'],['repair','수리소'],['craft','제작소'],['cust','공방']];
   $('tabs').innerHTML=tabs.map(function(t){return '<button type="button" class="tab" role="tab" data-act="tab" data-v="'+t[0]+'" aria-selected="'+(HUB.tab===t[0])+'">'+t[1]+'</button>'}).join('')+'<span class="cash">₩'+fmt(SAVE.cash)+'</span>';
@@ -1368,7 +1377,7 @@ function qsSync(){
   try{var v=ldValue(),u=ldUsed(),c=ldCap();
     if(v<m.minVal)bad='장비 가치 부족 ₩'+fmt(v)+' / ₩'+fmt(m.minVal);
     else if(u>c)bad='가방 초과 '+u+' / '+c;}catch(e){}
-  t=bad?'출격 불가 · '+bad:'바로 출격<small style="display:block;font-size:12px;letter-spacing:.04em;opacity:.8">'+(mp.name||'')+' · '+m.name+'</small>';
+  t=bad?'출격 불가 · '+bad:(SAVE.issue?'제식 출격':'바로 출격')+'<small style="display:block;font-size:12px;letter-spacing:.04em;opacity:.8">'+(mp.name||'')+' · '+m.name+'</small>';
   if(b.innerHTML!==t)b.innerHTML=t;
   b.classList.toggle('blocked',!!bad);
 }

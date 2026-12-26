@@ -643,6 +643,7 @@ window.xzKit=kitFold;
 function newPlayer(sp){
   var p={x:sp.x,y:sp.y,r:13,ang:0,hp:100,maxhp:100,guard:0,guardRed:0,upA:0,upAT:0,upH:0,upHT:0,eq:{helmet:null,armor:null,pack:null,rig:null},
     inv:[],w:[null,null,null],cur:3,fireT:0,recoil:0,sta:100,exhaust:false,rel:null,heal:null,exT:0,noise:40,spd:0,hurt:0,hitT:0,hitDir:0,kills:0,sneak:false,sprint:false,knifeAnim:0,flash:0,hpShow:0};
+  if(SAVE.issue){issEquip(p);P=p;return p} /* v445: 제식 세트 — 보관함에서는 아무것도 꺼내지 않는다 */
   ['helmet','armor','pack','rig'].forEach(function(t){
     var it=stashDel(LD[t]);if(it)p.eq[t]={c:it.c,dur:it.dur,max:it.max,uid:it.uid};
   });

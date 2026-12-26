@@ -225,6 +225,7 @@ function cycleAmmo(){
 /* ============ RAID FLOW ============ */
 function saveLD(){SAVE.ld=JSON.parse(JSON.stringify(LD));persist()}
 function calcMyAmmo(){
+  if(SAVE.issue)return issMyAmmo();
   var out=[],seen={};
   ['w0','w1','w2'].forEach(function(k){
     var it=LD[k]?stashFind(LD[k]):null;if(!it)return;

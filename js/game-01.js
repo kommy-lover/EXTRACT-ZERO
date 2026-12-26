@@ -842,6 +842,7 @@ function itemValue(it){
   }
 }
 function itemInfo(it){
+  if(it.k==='ticket')return {name:((typeof ISS_T!=='undefined'&&ISS_T&&ISS_T[it.t])||{name:'제식'}).name+' 티켓',sub:'제식 세트',ico:'티켓'};
   if(it.k==='weapon'&&it.w&&it.w.cw)cwReg(it.w);
   if(it.k==='melee'&&it.cw)cwMelReg(it);
   switch(it.k){
