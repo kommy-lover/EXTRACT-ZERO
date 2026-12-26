@@ -740,6 +740,7 @@ function triggerAlarm(x,y,why,remote){
   if(remote){for(var ai=0;ai<alarms.length;ai++){var pa=alarms[ai];if(pa&&Math.abs(pa.x-x)<40&&Math.abs(pa.y-y)<40)pa.used=true}}
   var al=R.alarm;al.t=90;al.x=x;al.y=y;
   toast('경보 발령! '+why+' · 90초간 스캐브가 이 지점으로 집결합니다','#e0533f');sfxTick(880,.3,.1,'sawtooth');
+  if(R.mus){musCall(x,y,1600);return}
   for(var i=0;i<scavs.length;i++){var s=scavs[i];if(s.dead||s.state==='combat')continue;
     if(R.mpAll&&window.MPG&&MPG.zFollow&&MPG.zFollow(s))continue;
     var tx=x+rnd(-120,120),ty=y+rnd(-120,120);if(!pointFree(tx,ty,14)){tx=x;ty=y}

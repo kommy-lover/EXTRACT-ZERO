@@ -1,6 +1,6 @@
 'use strict';
 /* ===== v435 야간 박물관: 전시실 10개 + 중앙 홀 · 레이저 경보선 · 순찰 경비 · 진열장(총으로 깨면 경보 / 락픽이면 조용히) ===== */
-var MUS_VAL=.18,MUS_PICK_T=6,MUS_PANEL_T=5,MUS_OFF_T=60,MUS_CASE_HP=3,MUS_CASE=46,MUS_LASER_P=5,MUS_LASER_ON=3.2;
+var MUS_CALL=4,MUS_VAL=.36,MUS_PICK_T=6,MUS_PANEL_T=5,MUS_OFF_T=60,MUS_CASE_HP=3,MUS_CASE=46,MUS_LASER_P=5,MUS_LASER_ON=3.2;
 var MUS_NAMES={4:['청동 거울','백자 항아리','고대 금화 꾸러미'],5:['금동 불상','왕실 옥새','거장의 소묘'],6:['황금 왕관','비취 가면','명화 원본'],7:['왕가의 푸른 다이아']};
 function buildMus(){
   var MP=R.map,t=22,ot=28,yN=900,yS=H-922,bx=100,by=100,bx2=W-100,by2=H-100,i;
@@ -18,11 +18,11 @@ function buildMus(){
   indoorRooms=rooms;M.rooms=rooms;
   var names=['고대관','조각관','도자관','공예관','보물관','중앙 로비','서화관','무기관','수장고','관제실'];
   rooms.forEach(function(r,k){r.n=names[k]});
-  /* 진열장: 보물관 4 · 중앙 홀 6 · 전시실 6 */
+  /* 진열장: 보물관 2 · 중앙 홀 3 · 전시실 3 */
   var tr=rooms[4],hy=(yN+yS)/2,md=R.mode.id;
-  [[-230,-130],[230,-130],[-230,150],[230,150]].forEach(function(o){musCase(tr.x+tr.w/2+o[0],tr.y+tr.h/2+o[1],md==='n'?5:6)});
-  [-640,0,640].forEach(function(dx){musCase(W/2+dx,hy-200,md==='n'?4:5);musCase(W/2+dx,hy+200,md==='n'?4:5)});
-  [0,1,2,3,6,7].forEach(function(k){var r=rooms[k];musCase(r.x+r.w/2,r.y+r.h/2,md==='t'?5:4)});
+  [[-230,-30],[230,-30]].forEach(function(o){musCase(tr.x+tr.w/2+o[0],tr.y+tr.h/2+o[1],md==='n'?5:6)});
+  [[-640,-200],[0,200],[640,-200]].forEach(function(o){musCase(W/2+o[0],hy+o[1],md==='n'?4:5)});
+  [1,3,6].forEach(function(k){var r=rooms[k];musCase(r.x+r.w/2,r.y+r.h/2,md==='t'?5:4)});
   /* 홀 기둥 */
   for(var px=420;px<W-420;px+=420){[yN+260,yS-260].forEach(function(py){
     var c={x:px-30,y:py-30,w:60,h:60};if(!nearReserved(c,30)&&!solids.some(function(s){return rectsOverlap(c,s,40)}))solids.push(c)})}
@@ -82,7 +82,7 @@ function musHit(rc){
   if(c.hp>0)return;
   spark(c.x,c.y,'#ffffff',22);sfxTick(2200,.2,.12,'sawtooth');
   musOpen(c.i,true);
-  triggerAlarm(c.x,c.y,'진열장 유리가 깨졌습니다');alertScavs(c.x,c.y,2200);
+  triggerAlarm(c.x,c.y,'진열장 유리가 깨졌습니다');
 }
 /* 락픽으로 조용히 열기 */
 function musPick(g){
@@ -108,6 +108,18 @@ function updMus(dt){
   if(M.off>0||state!=='raid'||R.spec||P.downed||R.alarm.t>0||R.alarm.cd>0)return;
   for(var i=0;i<M.lasers.length;i++){var l=M.lasers[i];
     if(musLaserT(l)<MUS_LASER_ON&&tSegDist(P.x,P.y,[l.x1,l.y1],[l.x2,l.y2])<P.r*.8){triggerAlarm(P.x,P.y,'레이저 경보선에 걸렸습니다');return}}
+}
+/* v438: 소리·경보에 한 번에 몰려오지 않게 — 동시에 최대 MUS_CALL 명만, 서로 떨어진 자리로 */
+function musCall(x,y,rad){
+  var busy=0,cand=[],i,s;
+  for(i=0;i<scavs.length;i++){s=scavs[i];if(s.dead||s.dummy)continue;
+    if(s.state==='combat'||(s.musAl&&s.state==='search')){busy++;continue}
+    s.musAl=false;var d=dist(s.x,s.y,x,y);if(d<rad)cand.push({s:s,d:d})}
+  cand.sort(function(a,b){return a.d-b.d});
+  var base=rnd(0,TAU);
+  for(i=0;i<cand.length&&busy<MUS_CALL;i++,busy++){s=cand[i].s;
+    var a=base+busy*TAU/MUS_CALL,tx=x+Math.cos(a)*230,ty=y+Math.sin(a)*230;if(!pointFree(tx,ty,14)){tx=x+rnd(-60,60);ty=y+rnd(-60,60)}
+    s.musAl=true;s.state='search';s.target={x:tx,y:ty};s.searchT=0;s.alertT=0;s.react=0}
 }
 /* 경비: 정해진 길을 돈다 */
 function spawnMusGuards(m){

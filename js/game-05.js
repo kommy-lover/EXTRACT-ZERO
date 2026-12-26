@@ -705,6 +705,7 @@ function alertScavs(x,y,rad,ang){
   if(R.casino&&!R.casino.hot){if(rad>=600)casHot('큰 소음',false);else return}
   sndFx(x,y,rad,ang,'a');
   if(R.mpAll&&window.MPG)MPG.zAlert(x,y,rad);
+  if(R.mus){musCall(x,y,rad);return}
   for(var i=0;i<scavs.length;i++){var s=scavs[i];if(s.dead||s.dummy||s.state==='combat')continue;
     if(sameFl(s.x,x)&&trSame(s.y,y)&&dist(s.x,s.y,x,y)<rad){s.state='search';s.target={x:x+rnd(-80,80),y:y+rnd(-80,80)};s.searchT=0;s.alertT=0}}
 }
@@ -1330,7 +1331,7 @@ function updScav(s,dt){
     else{s.searchT+=dt;s.ang+=dt*1.6;s.spd=0}
     s.alertT=(s.alertT||0)+dt;
     if(s.searchT>5||s.alertT>14){
-      if(R.alarm.t>0){var ax2=R.alarm.x+rnd(-140,140),ay2=R.alarm.y+rnd(-140,140);s.target=pointFree(ax2,ay2,14)?{x:ax2,y:ay2}:{x:R.alarm.x,y:R.alarm.y};s.searchT=0;s.alertT=0}
+      if(R.alarm.t>0&&!R.mus){var ax2=R.alarm.x+rnd(-140,140),ay2=R.alarm.y+rnd(-140,140);s.target=pointFree(ax2,ay2,14)?{x:ax2,y:ay2}:{x:R.alarm.x,y:R.alarm.y};s.searchT=0;s.alertT=0}
       else{pickWaypoint(s);s.react=0}
     }
   }else if(s.tutHold){s.aimT=0;s.spd=0;s.ang+=Math.sin(performance.now()/900+s.x)*dt*.5}else{
