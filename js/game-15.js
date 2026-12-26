@@ -119,7 +119,8 @@ function musCall(x,y,rad){
   var base=rnd(0,TAU);
   for(i=0;i<cand.length&&busy<MUS_CALL;i++,busy++){s=cand[i].s;
     var a=base+busy*TAU/MUS_CALL,tx=x+Math.cos(a)*230,ty=y+Math.sin(a)*230;if(!pointFree(tx,ty,14)){tx=x+rnd(-60,60);ty=y+rnd(-60,60)}
-    s.musAl=true;s.state='search';s.target={x:tx,y:ty};s.searchT=0;s.alertT=0;s.react=0}
+    if(R.mpAll&&window.MPG&&MPG.zFollow(s))continue;
+    s.musAl=true;s.state='search';s.target={x:tx,y:ty};s.lastKnown={x:tx,y:ty};s.searchT=0;s.alertT=0;s.react=0}
 }
 /* 경비: 정해진 길을 돈다 */
 function spawnMusGuards(m){

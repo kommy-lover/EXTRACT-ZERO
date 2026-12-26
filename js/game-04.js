@@ -741,21 +741,22 @@ function huntStart(){
   if(R.mus)musCall(al.x,al.y,1600);
   for(i=0;i<scavs.length;i++){s=scavs[i];s.hunt=false;if(s.dead||s.dummy||s.state==='combat'||(s.cage&&s.cage.locked))continue;
     d=dist(s.x,s.y,al.x,al.y);if(R.mus?!s.musAl:!(s.state==='search'||(d<900&&sameFl(s.x,al.x)&&trSame(s.y,al.y))))continue;
-    s.hunt=true;s.state='search';huntPoint(s)}
+    s.hunt=true;if(huntFollow(s))continue;s.state='search';huntPoint(s)}
 }
+function huntFollow(s){return !!(R.mpAll&&window.MPG&&MPG.zFollow(s))}
 /* 수색 중심 둘레의 빈 자리 하나 */
 function huntPoint(s){
   var h=R.hunt,x=h.x,y=h.y;
   for(var k=0;k<12;k++){var a=rnd(0,TAU),r=rnd(80,HUNT_R),px=clamp(h.x+Math.cos(a)*r,40,W-40),py=clamp(h.y+Math.sin(a)*r,40,H-40);
     if(pointFree(px,py,16)){x=px;y=py;break}}
-  s.target={x:x,y:y};s.searchT=0;s.alertT=0;
+  s.target={x:x,y:y};s.lastKnown={x:x,y:y};s.searchT=0;s.alertT=0;
 }
 function updHunt(dt){
   var h=R.hunt,i,s;if(!h||h.t<=0)return;
   /* 수색하던 스캐브가 플레이어를 찾으면 수색 중심을 옮기고 시간을 다시 채운다 */
   for(i=0;i<scavs.length;i++){s=scavs[i];if(s.hunt&&!s.dead&&s.state==='combat'&&s.lastKnown){h.x=s.lastKnown.x;h.y=s.lastKnown.y;h.t=HUNT_T;return}}
   h.t-=dt;
-  if(h.t<=0){for(i=0;i<scavs.length;i++){s=scavs[i];if(s.hunt){s.hunt=false;s.musAl=false;if(!s.dead&&s.state==='search'){pickWaypoint(s);s.react=0}}}toast('스캐브가 수색을 포기했습니다','#79b665')}
+  if(h.t<=0){for(i=0;i<scavs.length;i++){s=scavs[i];if(s.hunt){s.hunt=false;s.musAl=false;if(!s.dead&&s.state==='search'&&!huntFollow(s)){pickWaypoint(s);s.react=0}}}toast('스캐브가 수색을 포기했습니다','#79b665')}
 }
 function triggerAlarm(x,y,why,remote){
   if(!remote&&mpOn())mpEv({k:'alm',x:Math.round(x),y:Math.round(y),why:String(why||'')});
@@ -766,7 +767,7 @@ function triggerAlarm(x,y,why,remote){
   for(var i=0;i<scavs.length;i++){var s=scavs[i];if(s.dead||s.state==='combat')continue;
     if(R.mpAll&&window.MPG&&MPG.zFollow&&MPG.zFollow(s))continue;
     var tx=x+rnd(-120,120),ty=y+rnd(-120,120);if(!pointFree(tx,ty,14)){tx=x;ty=y}
-    s.state='search';s.target={x:tx,y:ty};s.searchT=0;s.alertT=0;s.react=0}
+    s.state='search';s.target={x:tx,y:ty};s.lastKnown={x:tx,y:ty};s.searchT=0;s.alertT=0;s.react=0}
 }
 /* ===== v217 설원: 얼어붙은 호수 · 체온 · 드럼통 불 ===== */
 var ICE_CS=80,FIRE_T=30,FIRE_R=110;
