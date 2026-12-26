@@ -1,6 +1,6 @@
 'use strict';
 /* ===== v435 야간 박물관: 전시실 10개 + 중앙 홀 · 레이저 경보선 · 순찰 경비 · 진열장(총으로 깨면 경보 / 락픽이면 조용히) ===== */
-var MUS_VAL=3,MUS_PICK_T=6,MUS_PANEL_T=5,MUS_OFF_T=60,MUS_CASE_HP=3,MUS_CASE=46,MUS_LASER_P=5,MUS_LASER_ON=3.2;
+var MUS_VAL=.18,MUS_PICK_T=6,MUS_PANEL_T=5,MUS_OFF_T=60,MUS_CASE_HP=3,MUS_CASE=46,MUS_LASER_P=5,MUS_LASER_ON=3.2;
 var MUS_NAMES={4:['청동 거울','백자 항아리','고대 금화 꾸러미'],5:['금동 불상','왕실 옥새','거장의 소묘'],6:['황금 왕관','비취 가면','명화 원본'],7:['왕가의 푸른 다이아']};
 function buildMus(){
   var MP=R.map,t=22,ot=28,yN=900,yS=H-922,bx=100,by=100,bx2=W-100,by2=H-100,i;
