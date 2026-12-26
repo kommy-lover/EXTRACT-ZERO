@@ -1,6 +1,6 @@
 'use strict';
 /* ===== v435 야간 박물관: 전시실 10개 + 중앙 홀 · 레이저 경보선 · 순찰 경비 · 진열장(총으로 깨면 경보 / 락픽이면 조용히) ===== */
-var MUS_PICK_T=6,MUS_PANEL_T=5,MUS_OFF_T=60,MUS_CASE_HP=3,MUS_CASE=46,MUS_LASER_P=5,MUS_LASER_ON=3.2;
+var MUS_VAL=3,MUS_PICK_T=6,MUS_PANEL_T=5,MUS_OFF_T=60,MUS_CASE_HP=3,MUS_CASE=46,MUS_LASER_P=5,MUS_LASER_ON=3.2;
 var MUS_NAMES={4:['청동 거울','백자 항아리','고대 금화 꾸러미'],5:['금동 불상','왕실 옥새','거장의 소묘'],6:['황금 왕관','비취 가면','명화 원본'],7:['왕가의 푸른 다이아']};
 function buildMus(){
   var MP=R.map,t=22,ot=28,yN=900,yS=H-922,bx=100,by=100,bx2=W-100,by2=H-100,i;
@@ -58,7 +58,7 @@ function musCase(x,y,rar){
   x=Math.round(x);y=Math.round(y);
   var rc={x:x-s/2,y:y-s/2,w:s,h:s,kind:'case',ci:i};solids.push(rc);reserved.push({x:x,y:y,r:70});
   if(Math.random()<(rar>=6?.08:.01))rar=7;
-  var it={k:'val',name:pick(MUS_NAMES[rar]),r:rar,v:Math.round(VAL_PRICE[rar]*rnd(.85,1.2)),n:1};
+  var it={k:'val',name:pick(MUS_NAMES[rar]),r:rar,v:Math.round(VAL_PRICE[rar]*MUS_VAL*rnd(.85,1.2)),n:1};
   /* 전시품 상자는 처음부터 만들어 두고 숨긴다 (멀티에서 상자 동기화를 그대로 쓰기 위해) */
   var box={x:x,y:y,w:32,h:22,tier:3,name:'열린 진열장',items:[it],opened:false,ph:0,buried:true};conts.push(box);
   var g={gen:true,mc:i,name:'진열장',x:x,y:y,w:s,h:s,on:false,items:[],tier:0};conts.push(g);
