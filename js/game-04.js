@@ -543,7 +543,7 @@ function drawPortDark(z,vx,vy,now){
 }
 /* ============ v275 군 보안 시설: 자동 포탑 + 포탑 제어함 ============
    구역(4등분)마다 포탑 2대 + 제어함 1대. 해킹 전에는 플레이어를 쏘고, 해킹하면 그 구역 포탑은 스캐브만 쏜다. 경보는 울리지 않는다 */
-var TUR_HOLD=6,TUR_RANGE=430,TUR_HALF=.45,TUR_WIND=.9,TUR_BURST=3,TUR_DELAY=.12,TUR_PAUSE=1.3,TUR_CLS=3;
+var TUR_HOLD=6,TUR_RANGE=620,TUR_HALF=.75,TUR_WIND=.9,TUR_BURST=3,TUR_DELAY=.12,TUR_PAUSE=1.3,TUR_CLS=3;
 function buildTurrets(){
   var T={guns:[],ctl:[],n:0};R.tur=T;
   var sp=spawns[R.spIdx],z,tr;
@@ -651,8 +651,8 @@ function drawTurrets(now,vx,vy,vw,vh){
     var col=g.hack?(turFriendly(g.owner)?'79,209,197':'224,83,63'):g.tg?'224,83,63':'232,163,58';
     /* 감시 원뿔 (벽에 막힘) */
     ctx.fillStyle='rgba('+col+','+(g.tg?.16:.08)+')';ctx.beginPath();ctx.moveTo(g.x,g.y);
-    for(var k=0;k<=10;k++){
-      var a=g.a-TUR_HALF+k/10*TUR_HALF*2,dx=Math.cos(a),dy=Math.sin(a),t=TUR_RANGE;
+    for(var k=0;k<=18;k++){
+      var a=g.a-TUR_HALF+k/18*TUR_HALF*2,dx=Math.cos(a),dy=Math.sin(a),t=TUR_RANGE;
       for(var j=0;j<solids.length;j++){var so=solids[j];if(so.riv||so.x>g.x+TUR_RANGE||so.x+so.w<g.x-TUR_RANGE||so.y>g.y+TUR_RANGE||so.y+so.h<g.y-TUR_RANGE)continue;var h=rayRect(g.x,g.y,dx,dy,so,t);if(h<t)t=h}
       ctx.lineTo(g.x+dx*t,g.y+dy*t);
     }
