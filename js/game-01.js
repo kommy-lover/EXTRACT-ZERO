@@ -453,7 +453,7 @@ function normAmmo(it){if(it&&it.k==='weapon'&&it.w&&it.w.cw)cwReg(it.w);if(it&&i
 function roundVal(cal,c){return isGL(cal)?GL_PRICE[glC(c)]:ROUND_VAL[c]*CAL[cal].rv}
 Object.keys(CAL).forEach(function(c){if(CAL[c].gl)QTY[c]=[0,2,4,6,9,12,18]});
 Object.keys(CAL).forEach(function(c){if(!QTY[c])QTY[c]=CAL[c].hv?[0,5,10,20,30,50]:CAL[c].sh?[0,8,16,24,32,48]:[0,30,60,90,120,180,240]});
-var SAVE={cap:100,raids:0,ext:0,dead:0,best:0,total:0,cash:30000,stash:null,mode:'n',map:'o',ld:null,uid:1};
+var SAVE={cap:100,raids:0,ext:0,dead:0,best:0,total:0,kills:0,cash:30000,stash:null,mode:'n',map:'o',ld:null,uid:1};
 try{
   var sv=JSON.parse(LS.getItem('xz.save.v2')||'null');
   if(sv&&typeof sv==='object'){for(var k0 in sv)SAVE[k0]=sv[k0]}

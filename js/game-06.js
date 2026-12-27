@@ -426,7 +426,7 @@ function endRaid(kind){if(R&&R.range&&state==='raid'){if(kind==='quit'||kind==='
   var secs=Math.round(R.total-R.time),mm=Math.floor(secs/60),ss=secs%60;
   var tm=mm+'분 '+ss+'초';
   var val=carriedValue(),box=$('resBox'),h='',m=R.mode,kit=kitRows(R.kitIn,kitSnap());
-  SAVE.raids++;
+  SAVE.raids++;SAVE.kills=(SAVE.kills||0)+(P.kills|0); /* v460: 계정 누적 처치 (탈출 실패해도 센다). 누적 수익은 SAVE.total */
   var lootA=P.inv.filter(function(it){return !it.start}).sort(function(a,b){return itemValue(b)-itemValue(a)}),
       lootL=lootA.slice(0,25).map(function(it){var inf=itemInfo(it);return inf.name+(it.n>1?' ×'+it.n:'')});
   if(R.casino)casRlEnd();

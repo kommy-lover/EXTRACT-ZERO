@@ -1279,7 +1279,7 @@ function vwRender(){
     try{html=renderStash()}catch(e){html='<div class="hint">이 저장은 화면으로 그릴 수 없습니다 ('+vwEsc(e.message||e)+')</div>'}
     var st=VW.save;
     var hd='<div class="vwhd"><b>'+vwEsc(VW.name)+'</b> 의 보관함 <small>'+(VW.sz?'압수 가능':'보기 전용')+'</small><span class="cash">₩'+fmt(st.cash||0)+'</span><button type="button" class="btn sm" data-vwx="1">닫기</button></div>'+
-      '<div class="stats" style="margin:6px 0 10px"><span>출격 <b>'+(st.raids|0)+'</b></span><span>탈출 <b>'+(st.ext|0)+'</b></span><span>사망·실종 <b>'+(st.dead|0)+'</b></span><span>최고 수익 <b>₩'+fmt(st.best||0)+'</b></span></div>';
+      '<div class="stats" style="margin:6px 0 10px"><span>출격 <b>'+(st.raids|0)+'</b></span><span>탈출 <b>'+(st.ext|0)+'</b></span><span>사망·실종 <b>'+(st.dead|0)+'</b></span><span>최고 수익 <b>₩'+fmt(st.best||0)+'</b></span><span>누적 수익 <b>₩'+fmt(st.total||0)+'</b></span><span>스캐브 처치 <b>'+fmt(st.kills||0)+'</b></span></div>';
     VW.el.querySelector('.vwbody').innerHTML=hd+html;
   }finally{SAVE=sb;LD=lb;vwHubSwap(fb)}
   /* 조작 전용 부분(맵·모드 선택, 탄약·소모품 수량, 출격)은 빼고 창고와 지참 장비만 남긴다 */
@@ -1495,7 +1495,7 @@ function renderHub(sig){try{capCash()}catch(e){}
   var old=$('hubBody').querySelector('.list'),st=old?old.scrollTop:0;
   $('hubBody').innerHTML=HUB.tab==='issue'&&typeof issPaneHtml==='function'?issPaneHtml():HUB.tab==='shop'?renderShop():HUB.tab==='dshop'?renderDShop():HUB.tab==='sell'?renderSell():HUB.tab==='repair'?renderRepair():HUB.tab==='craft'?renderCraft():HUB.tab==='cust'?renderCustomShop():renderStash();
   var nl=$('hubBody').querySelector('.list');if(nl&&old)nl.scrollTop=st;
-  $('stats').innerHTML='<span>출격 <b>'+SAVE.raids+'</b></span><span>탈출 <b>'+SAVE.ext+'</b></span><span>사망·실종 <b>'+SAVE.dead+'</b></span><span>최고 수익 <b>₩'+fmt(SAVE.best)+'</b></span>';
+  $('stats').innerHTML='<span>출격 <b>'+SAVE.raids+'</b></span><span>탈출 <b>'+SAVE.ext+'</b></span><span>사망·실종 <b>'+SAVE.dead+'</b></span><span>최고 수익 <b>₩'+fmt(SAVE.best)+'</b></span><span>누적 수익 <b>₩'+fmt(SAVE.total||0)+'</b></span><span>스캐브 처치 <b>'+fmt(SAVE.kills||0)+'</b></span>';
   qsSync();
   if(sig){var els=$('hub').querySelectorAll('[data-act]');for(var i=0;i<els.length;i++){var el=els[i];if(el.dataset.act+'|'+(el.dataset.k||'')+'|'+(el.dataset.v||'')===sig){try{el.focus({preventScroll:true})}catch(e){}break}}}
 }
