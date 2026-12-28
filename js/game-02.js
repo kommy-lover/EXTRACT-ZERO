@@ -533,6 +533,8 @@ function mpWorld(o){
   if(o.k==='dp'){(o.l||[]).forEach(poolArrive);return}
   if(o.k==='ice'){if(R.lake&&/^\d+,\d+$/.test(o.c))iceBreak(o.c,true);return}
   if(o.k==='mcase'){if(R.mus)musOpen(o.i|0,!!o.b,true);return}
+  if(o.k==='pkpw'){if(R.park)pkPower(true,+o.t||R.clock);return}
+  if(o.k==='pkfer'){if(R.park)pkOpen(true);return}
   if(o.k==='mpanel'){if(R.mus)musPanel(R.mus.panel,true);return}
   if(o.k==='fire'){lightDrum(o.i,true);return}
   if(o.k==='slb'){if(R.casino)slotBreak(R.casino.mach[o.i|0],true);return}
@@ -844,6 +846,7 @@ function genMap(){
   var AR=W*H/(3600*2800);
   if(MP.alt)buildAltars();
   if(MP.indoor)buildIndoor();
+  if(MP.park)buildPark();
   if(MP.terrain)buildTerrain(t);
   if(MP.fixed){[[700,400,430,300],[1430,400,460,320],[2320,420,500,320],[600,1900,500,350],[1500,1900,500,350],[2450,1900,550,360],[1550,1100,650,450]].forEach(function(c){makeBuilding(c[0],c[1],c[2],c[3],t)});[[500,1050,150,28,"barrier"],[1080,1450,40,130,"crate"],[1300,900,140,28,"barrier"],[2200,1520,150,28,"barrier"],[2940,1240,40,130,"crate"],[1050,1740,110,42,"car"],[2230,2210,110,42,"car"],[3150,850,140,28,"barrier"],[1880,570,32,110,"crate"],[300,1200,150,28,"barrier"],[850,1250,28,130,"barrier"],[1300,1500,120,42,"car"],[2400,1250,140,28,"barrier"],[2700,1550,40,110,"crate"],[1100,1050,28,120,"barrier"],[3050,1500,130,28,"barrier"],[2250,2450,140,28,"barrier"],[1250,2500,110,42,"car"],[800,1600,110,42,"car"],[3200,2100,28,130,"barrier"],[1300,1250,32,100,"crate"]].forEach(function(c){solids.push({x:c[0],y:c[1],w:c[2],h:c[3],kind:c[4]})})}
   if(MP.vault){

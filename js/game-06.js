@@ -75,7 +75,7 @@ function renderLoot(){
 var lootHover=-1;
 function autoLoot(){
   if(!lootC){
-    if(R.near){var nc=R.near;if(nc.sw){toggleBelts(nc);return}if(nc.gen){toast(nc.mc!=null||nc.mpanel?musPrompt(nc):nc.cpl?cplPrompt(nc):nc.fv?fvPrompt(nc):nc.hg?hgPrompt(nc):nc.rxc?'반응로 · 압력이 오르면 냉각 밸브(E 길게)로 식혀야 합니다':nc.rv?(nc.on?nc.name+' 냉각 중 · '+Math.ceil(nc.cdT)+'초 후 재사용':nc.name+'는 E를 '+RV_HOLD+'초간 누르고 있어야 합니다'):nc.crn?(nc.on?nc.name+' 가동 중':'크레인 제어실은 E를 '+CRANE_HOLD+'초간 누르고 있어야 가동됩니다'):nc.vlt?'금고는 E를 12초간 누르고 있어야 열립니다':nc.ctl?'제어실은 E를 '+CTL_HOLD+'초간 누르고 있어야 해킹됩니다':nc.brk?'배전함은 E를 '+BRK_HOLD+'초간 누르고 있어야 해킹됩니다':'발전기는 E를 8초간 누르고 있어야 가동됩니다','#e8a33a');return}if(nc.lock){tryUnlock(nc);return}if(nc.items.length||!nc.opened)openLoot(nc);else{toast('비어 있습니다');nc.opened=true;return}}
+    if(R.near){var nc=R.near;if(nc.sw){toggleBelts(nc);return}if(nc.gen){toast(nc.pkp||nc.pkf?pkPrompt(nc):nc.mc!=null||nc.mpanel?musPrompt(nc):nc.cpl?cplPrompt(nc):nc.fv?fvPrompt(nc):nc.hg?hgPrompt(nc):nc.rxc?'반응로 · 압력이 오르면 냉각 밸브(E 길게)로 식혀야 합니다':nc.rv?(nc.on?nc.name+' 냉각 중 · '+Math.ceil(nc.cdT)+'초 후 재사용':nc.name+'는 E를 '+RV_HOLD+'초간 누르고 있어야 합니다'):nc.crn?(nc.on?nc.name+' 가동 중':'크레인 제어실은 E를 '+CRANE_HOLD+'초간 누르고 있어야 가동됩니다'):nc.vlt?'금고는 E를 12초간 누르고 있어야 열립니다':nc.ctl?'제어실은 E를 '+CTL_HOLD+'초간 누르고 있어야 해킹됩니다':nc.brk?'배전함은 E를 '+BRK_HOLD+'초간 누르고 있어야 해킹됩니다':'발전기는 E를 8초간 누르고 있어야 가동됩니다','#e8a33a');return}if(nc.lock){tryUnlock(nc);return}if(nc.items.length||!nc.opened)openLoot(nc);else{toast('비어 있습니다');nc.opened=true;return}}
     else return;
   }
   var c=lootC;
@@ -291,6 +291,7 @@ function startRaid0(){
   }
   if(mp.casino&&R.casino)spawnCasinoGuards(m);
   if(mp.mus&&R.mus)spawnMusGuards(m);
+  if(mp.park&&R.park)spawnParkCast(m);
   if(mp.prison&&R.prison)spawnPrisonCast(m);
   if(mp.lab){
     buildTanks();
@@ -336,6 +337,10 @@ function startRaid0(){
     toast('총을 쏘거나 큰 폭발음을 내거나 출입제한구역(붉은 바닥·미니맵 붉은 사각형)에 들어가면 전원이 적대로 돌아섭니다 · 제한구역에는 현금 금고와 정예 경비가 있습니다','#e0533f');
     toast('룰렛은 '+RL_CYC+'초마다 자동으로 돌고, 맵 중앙 전광판에 실시간 중계됩니다','#e8c14a');
     toast('슬롯머신·룰렛·블랙잭은 칩(지참금 ₩'+fmt(R.wallet0)+' + 금고 현금)으로 베팅합니다 · E 로 앉으면 전체 화면 도박이 열리고 시간은 계속 흐릅니다 · 큰돈을 따면 경비의 주목도가 오릅니다 · 탈출하면 남은 칩이 현금으로 환급되고, 사망·실종하면 전부 잃습니다','#f0c040');
+  }
+  if(mp.park){
+    toast('폐놀이공원 · 귀신의 집은 코앞만 보이고, 거울 미로의 스캐브는 일부가 가짜입니다 (가끔 일렁임)','#ff8aa0');
+    toast('배전반(미니맵 노랑)에서 전원을 켜면 '+PK_ON+'초 동안 놀이기구가 움직이고 관람차 보관함을 열 수 있습니다 · 음악에 스캐브가 몰립니다','#e8c14a');
   }
   if(mp.mus){
     toast('야간 박물관 · 진열장(미니맵 금색)은 락픽으로 '+MUS_PICK_T+'초 만에 조용히 열거나, 총으로 '+MUS_CASE_HP+'발 쏴서 깨세요 (깨면 경보)','#c9a6e8');
@@ -960,6 +965,7 @@ function render(){
   if(R.train)drawTrain(now,vx,vy,vw,vh);
   if(R.fac)drawFactory(now,vx,vy,vw,vh);
   if(R.mus)drawMus(now,vx,vy,vw,vh);
+  if(R.park){drawParkGround(now,vx,vy,vw,vh);drawParkFakes(now,vx,vy,vw,vh)}
   if(R.mines.length||blasts.length||(R.mtr&&R.mtr.length))drawMines(now,vx,vy,vw,vh);
   if((R.barr&&R.barr.length)||R.gb)drawBarr(now);
   drawDarts(now);
@@ -987,6 +993,7 @@ function render(){
     if(r.kind==='silo2')continue;
     if(r.kind==='silo'){var sr=r.sr,scx=r.cx,scy=r.cy;ctx.fillStyle='#4a5048';ctx.beginPath();ctx.arc(scx,scy,sr,0,TAU);ctx.fill();ctx.strokeStyle='#2a2e28';ctx.lineWidth=4;ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.08)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(scx,scy,sr*.62,0,TAU);ctx.stroke();ctx.fillStyle='#3a3f38';ctx.beginPath();ctx.arc(scx,scy,sr*.22,0,TAU);ctx.fill();continue}
     if(r.kind==='case')continue;
+    if(r.kind==='hwall'||r.kind==='mirror'||r.kind==='pkpole'||r.kind==='horse'||r.kind==='bcar'){drawParkSolid(r,now);continue}
     if(r.kind==='drum'){drawDrum(r,now);continue}
     if(r.kind==='sea')continue;
     if(r.kind==='cargo'){drawCargo(r,now);continue}
@@ -1076,7 +1083,7 @@ function render(){
   ctx.save();ctx.beginPath();ctx.moveTo(poly[0],poly[1]);for(i=2;i<poly.length;i+=2)ctx.lineTo(poly[i],poly[i+1]);ctx.closePath();ctx.clip();
   ctx.restore();
   }
-  if(!admOn('see')){if(R.map.lab)drawLabDark(z,vx,vy,now);if(R.map.port)drawPortDark(z,vx,vy,now);if(R.hosp&&hospBO())drawHospDark(z,vx,vy,now)}
+  if(!admOn('see')){if(R.park)drawParkDark(z,vx,vy,now);if(R.map.lab)drawLabDark(z,vx,vy,now);if(R.map.port)drawPortDark(z,vx,vy,now);if(R.hosp&&hospBO())drawHospDark(z,vx,vy,now)}
   if(R.barr&&R.barr.length)drawBarrUp(now);
   if(R.casino)drawRlBoard(now,vx,vy,vw,vh);
   drawSeenConts(now,vx,vy,vw,vh);drawGpsMarks(now,vx,vy,vw,vh);drawScoutDet(now,vx,vy,vw,vh);if(R.sh)drawBuried(now);
@@ -1194,7 +1201,7 @@ function buildMiniStatic(){
   if(R.fac&&R.fac.furn){var ff=R.fac.furn;c.fillStyle='#c8642a';c.fillRect(ff.x*k,ff.y*k,ff.w*k,ff.h*k)}
   if(R.fac){c.fillStyle='rgba(201,180,88,.55)';R.fac.belts.forEach(function(b){c.fillRect(b.x*k,b.y*k,Math.max(1.5,b.w*k),Math.max(1.5,b.h*k))});c.fillStyle='rgba(230,238,242,.7)';R.fac.vents.forEach(function(v){c.fillRect(v.x*k-1.5,v.y*k-1.5,3,3)})}
   if(R.map.indoor||R.map.terrain||R.map.prison||R.tut){c.fillStyle=R.map.shaft?'#14170f':R.map.terrain?'#1c1f1b':'#8a9285';solids.forEach(function(s){if(!s.kind)c.fillRect(s.x*k,s.y*k,Math.max(1.3,s.w*k),Math.max(1.3,s.h*k))})}
-  solids.forEach(function(s){if(s.kind&&s.kind!=='sea'&&s.vid!=='감방'){c.fillStyle=(s.kind==='water'||s.kind==='river')?'#1d3a52':'#5a5d52';c.fillRect(s.x*k,s.y*k,Math.max(1,s.w*k),Math.max(1,s.h*k))}});
+  solids.forEach(function(s){if(s.kind&&!s.mv&&s.kind!=='sea'&&s.vid!=='감방'){c.fillStyle=(s.kind==='water'||s.kind==='river')?'#1d3a52':'#5a5d52';c.fillRect(s.x*k,s.y*k,Math.max(1,s.w*k),Math.max(1,s.h*k))}});
   extracts.forEach(function(e){c.fillStyle='rgba(121,182,101,.4)';c.strokeStyle='#79b665';c.lineWidth=1.5;c.beginPath();c.arc(e.x*k,e.y*k,e.r*k+3,0,TAU);c.fill();c.stroke();c.fillStyle='#b9e0a6';c.font='700 9px monospace';c.textAlign='center';c.fillText(e.sid||e.id,e.x*k,e.y*k+3)});
   if(R.mpAll&&R.mpAll.co&&window.MPG)MPG.alive().forEach(function(r){if(!MPG.same(null,r.id))return;c.fillStyle=r.col;c.beginPath();c.arc(r.x*k,r.y*k,3.5,0,TAU);c.fill()});
   spawns.forEach(function(s,i){if(R.mpAll&&i!==R.spIdx)return;c.fillStyle=i===R.spIdx?'#4aa3e0':'#3a4a54';c.beginPath();c.arc(s.x*k,s.y*k,3,0,TAU);c.fill()});
@@ -1220,6 +1227,7 @@ function drawMini(){
     if(!R.lab.open&&R.lab.lock){mctx.fillStyle='#e0533f';mctx.fillRect(R.lab.lock.x*k,R.lab.lock.y*k,Math.max(2,R.lab.lock.w*k),3)}
   }
   if(R.mus)musMini(k);
+  if(R.park)pkMini(k);
   if(R.port){
     R.port.lights.forEach(function(l){mctx.fillStyle=l.on?'#fff3b0':'#555';mctx.beginPath();mctx.arc(l.x*k,l.y*k,2.5,0,TAU);mctx.fill();
       if(l.on){mctx.strokeStyle='rgba(255,243,176,.55)';mctx.lineWidth=1.5;mctx.beginPath();mctx.moveTo(l.x*k,l.y*k);mctx.lineTo((l.x+Math.cos(l.a)*LIGHT_RANGE)*k,(l.y+Math.sin(l.a)*LIGHT_RANGE)*k);mctx.stroke()}});
