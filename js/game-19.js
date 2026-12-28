@@ -1,7 +1,7 @@
 'use strict';
 /* ===== v465 지하철 종착역: 주기 열차(치이면 즉사) · 선로 전환기(열차 호출) · 마지막 열차 탈출 =====
    정기 열차는 R.clock 으로만 정해져 멀티에서도 같고, 전환기로 부른 열차만 'mtc' 이벤트로 알린다 */
-var MT_P=32,MT_WARN=4,MT_V=1500,MT_LEN=1500,MT_HALF=62,MT_CALL_WARN=3,MT_CALL_CD=40,MT_SW_HOLD=2,
+var MT_P=32,MT_WARN=4,MT_V=1500,MT_LEN=1500,MT_HALF=96,MT_CALL_WARN=3,MT_CALL_CD=40,MT_SW_HOLD=2,
     MT_LAST_LEFT=240,MT_LAST_STAY=60,MT_LAST_T=4;
 function mtBox(x,y,w,h,kind){solids.push({x:Math.round(x),y:Math.round(y),w:Math.round(w),h:Math.round(h),kind:kind})}
 function mtLoot(x,y,tier){if(pointFree(x,y,18)&&!conts.some(function(c){return dist(c.x,c.y,x,y)<40}))addContainer(x,y,tier)}
@@ -19,7 +19,7 @@ function buildMetro(){
   var K=R.metro={ys:[Math.round(H*.36),Math.round(H*.64)],calls:[],cd:[0,0],sw:[],trains:[],last:{t:Math.max(120,R.total-MT_LAST_LEFT),x:Math.round(W*.8),st:0},warned:{}},i,x;
   var y0=K.ys[0],y1=K.ys[1],mid=(y0+y1)/2;
   /* 선로 위에는 엄폐물·상자를 두지 않는다 */
-  K.ys.forEach(function(y){for(var x=0;x<=W;x+=150)reserved.push({x:x,y:y,r:100})});
+  K.ys.forEach(function(y){for(var x=0;x<=W;x+=150)reserved.push({x:x,y:y,r:MT_HALF+38})});
   /* 승강장 기둥 */
   K.ys.forEach(function(y){for(var x=520;x<W-400;x+=420){mtBox(x,y-200,54,54,'mwall');mtBox(x+210,y+150,54,54,'mwall')}});
   /* 버려진 객차 3량 (가운데 승강장) · 역무실 · 매표소 · 신호소 */
@@ -30,7 +30,7 @@ function buildMetro(){
   mtRoom(Math.round(W*.28-240),Math.round(H*.78),480,320,[0,0,0]);
   /* 선로 전환기: 선로마다 양쪽에 하나씩 */
   [[0,.34,-1],[0,.66,1],[1,.34,-1],[1,.66,1]].forEach(function(q){
-    var c={gen:true,msw:q[0],name:'선로 전환기',x:Math.round(W*q[1]),y:K.ys[q[0]]+q[2]*128,w:30,h:30,on:false,items:[],tier:0};
+    var c={gen:true,msw:q[0],name:'선로 전환기',x:Math.round(W*q[1]),y:K.ys[q[0]]+q[2]*(MT_HALF+36),w:30,h:30,on:false,items:[],tier:0};
     K.sw.push(c);conts.push(c);reserved.push({x:c.x,y:c.y,r:60})});
   for(i=0;i<2;i++){var r={x:-9999,y:K.ys[i]-MT_HALF,w:MT_LEN,h:MT_HALF*2,kind:'metro',mv:true,i:i};solids.push(r);K.trains.push(r)}
 }
@@ -101,8 +101,8 @@ function drawMetroGround(now,vx,vy,vw,vh){
   ctx.save();
   for(i=0;i<2;i++){var y=K.ys[i],S=mtState(i);
     ctx.fillStyle='#14131a';ctx.fillRect(vx,y-MT_HALF,vw,MT_HALF*2);
-    ctx.fillStyle='#3a332c';for(x=Math.floor(vx/48)*48;x<vx+vw;x+=48)ctx.fillRect(x,y-44,16,88);
-    ctx.fillStyle='#8d949c';ctx.fillRect(vx,y-34,vw,6);ctx.fillRect(vx,y+28,vw,6);
+    ctx.fillStyle='#3a332c';for(x=Math.floor(vx/48)*48;x<vx+vw;x+=48)ctx.fillRect(x,y-68,18,136);
+    ctx.fillStyle='#8d949c';ctx.fillRect(vx,y-54,vw,8);ctx.fillRect(vx,y+46,vw,8);
     var w=S.warn<1e9&&(now*4|0)%2;
     ctx.fillStyle=w?'#ff4a3a':'#c9a83a';ctx.fillRect(vx,y-MT_HALF-10,vw,8);ctx.fillRect(vx,y+MT_HALF+2,vw,8);
     if(S.warn<1e9){ctx.font='900 26px "Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.fillStyle='#ff6a3a';
