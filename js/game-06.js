@@ -75,7 +75,7 @@ function renderLoot(){
 var lootHover=-1;
 function autoLoot(){
   if(!lootC){
-    if(R.near){var nc=R.near;if(nc.sw){toggleBelts(nc);return}if(nc.gen){toast(nc.pkp||nc.pkf?pkPrompt(nc):nc.mc!=null||nc.mpanel?musPrompt(nc):nc.cpl?cplPrompt(nc):nc.fv?fvPrompt(nc):nc.hg?hgPrompt(nc):nc.rxc?'반응로 · 압력이 오르면 냉각 밸브(E 길게)로 식혀야 합니다':nc.rv?(nc.on?nc.name+' 냉각 중 · '+Math.ceil(nc.cdT)+'초 후 재사용':nc.name+'는 E를 '+RV_HOLD+'초간 누르고 있어야 합니다'):nc.crn?(nc.on?nc.name+' 가동 중':'크레인 제어실은 E를 '+CRANE_HOLD+'초간 누르고 있어야 가동됩니다'):nc.vlt?'금고는 E를 12초간 누르고 있어야 열립니다':nc.ctl?'제어실은 E를 '+CTL_HOLD+'초간 누르고 있어야 해킹됩니다':nc.brk?'배전함은 E를 '+BRK_HOLD+'초간 누르고 있어야 해킹됩니다':'발전기는 E를 8초간 누르고 있어야 가동됩니다','#e8a33a');return}if(nc.lock){tryUnlock(nc);return}if(nc.items.length||!nc.opened)openLoot(nc);else{toast('비어 있습니다');nc.opened=true;return}}
+    if(R.near){var nc=R.near;if(nc.sw){toggleBelts(nc);return}if(nc.gen){toast(nc.msw!=null?mtPrompt(nc):nc.pkp||nc.pkf?pkPrompt(nc):nc.mc!=null||nc.mpanel?musPrompt(nc):nc.cpl?cplPrompt(nc):nc.fv?fvPrompt(nc):nc.hg?hgPrompt(nc):nc.rxc?'반응로 · 압력이 오르면 냉각 밸브(E 길게)로 식혀야 합니다':nc.rv?(nc.on?nc.name+' 냉각 중 · '+Math.ceil(nc.cdT)+'초 후 재사용':nc.name+'는 E를 '+RV_HOLD+'초간 누르고 있어야 합니다'):nc.crn?(nc.on?nc.name+' 가동 중':'크레인 제어실은 E를 '+CRANE_HOLD+'초간 누르고 있어야 가동됩니다'):nc.vlt?'금고는 E를 12초간 누르고 있어야 열립니다':nc.ctl?'제어실은 E를 '+CTL_HOLD+'초간 누르고 있어야 해킹됩니다':nc.brk?'배전함은 E를 '+BRK_HOLD+'초간 누르고 있어야 해킹됩니다':'발전기는 E를 8초간 누르고 있어야 가동됩니다','#e8a33a');return}if(nc.lock){tryUnlock(nc);return}if(nc.items.length||!nc.opened)openLoot(nc);else{toast('비어 있습니다');nc.opened=true;return}}
     else return;
   }
   var c=lootC;
@@ -338,6 +338,10 @@ function startRaid0(){
     toast('룰렛은 '+RL_CYC+'초마다 자동으로 돌고, 맵 중앙 전광판에 실시간 중계됩니다','#e8c14a');
     toast('슬롯머신·룰렛·블랙잭은 칩(지참금 ₩'+fmt(R.wallet0)+' + 금고 현금)으로 베팅합니다 · E 로 앉으면 전체 화면 도박이 열리고 시간은 계속 흐릅니다 · 큰돈을 따면 경비의 주목도가 오릅니다 · 탈출하면 남은 칩이 현금으로 환급되고, 사망·실종하면 전부 잃습니다','#f0c040');
   }
+  if(mp.metro){
+    toast('지하철 종착역 · 선로의 노란 선이 빨갛게 깜빡이면 '+MT_WARN+'초 뒤 열차가 지나갑니다 · 치이면 즉사','#ff6a3a');
+    toast('선로 전환기(E '+MT_SW_HOLD+'초)로 열차를 보내 추격자를 치거나 길을 끊으세요 · 남은 시간 '+Math.round(MT_LAST_LEFT/60)+'분에 막차가 와서 '+MT_LAST_STAY+'초 동안 탈출할 수 있습니다','#6fc3ff');
+  }
   if(mp.park){
     toast('폐놀이공원 · 귀신의 집은 코앞만 보이고, 거울 미로에는 총을 쏘지 않는 가짜 스캐브가 섞여 있습니다','#ff8aa0');
     toast('배전반(미니맵 노랑)에서 전원을 켜면 '+PK_ON+'초 동안 놀이기구가 움직이고 관람차 보관함을 열 수 있습니다 · 음악에 스캐브가 몰립니다','#e8c14a');
@@ -446,7 +450,7 @@ function endRaid(kind){if(R&&R.range&&state==='raid'){if(kind==='quit'||kind==='
       '<div class="btns"><button class="btn primary" id="again" type="button">보관함으로</button></div>';
   }else{
     SAVE.dead++;
-    var why=kind==='mia'?'제한 시간 안에 탈출하지 못해 실종(MIA) 처리되었습니다.':kind==='quit'?'작전을 포기했습니다.':kind==='gas'?'독가스에 중독되어 쓰러졌습니다.':kind==='mine'?'지뢰가 터져 쓰러졌습니다.':kind==='rad'?'방사선에 피폭되어 쓰러졌습니다.':kind==='steam'?'증기 분출에 휘말려 쓰러졌습니다.':kind==='cold'?'체온이 바닥나 얼어붙었습니다.':kind==='aval'?'눈사태에 휩쓸렸습니다.':kind==='fire'?'불길에 휩싸여 쓰러졌습니다.':kind==='drown'?'물에 잠긴 화물칸에서 빠져나오지 못했습니다.':kind==='cargo'?'굴러온 컨테이너에 깔렸습니다.':kind==='tunnel'?'터널 입구에 부딪혔습니다.':kind==='drum'?'폭발 드럼통에 휘말려 쓰러졌습니다.':kind==='reactor'?'반응로 폭발에 휘말려 쓰러졌습니다.':kind==='crane'?'떨어지는 크레인 화물에 깔렸습니다.':R.mpKillBy?R.mpKillBy+'에게 쓰러졌습니다.':'스캐브에게 쓰러졌습니다.';
+    var why=kind==='mia'?'제한 시간 안에 탈출하지 못해 실종(MIA) 처리되었습니다.':kind==='quit'?'작전을 포기했습니다.':kind==='metro'?'지나가는 열차에 치였습니다.':kind==='gas'?'독가스에 중독되어 쓰러졌습니다.':kind==='mine'?'지뢰가 터져 쓰러졌습니다.':kind==='rad'?'방사선에 피폭되어 쓰러졌습니다.':kind==='steam'?'증기 분출에 휘말려 쓰러졌습니다.':kind==='cold'?'체온이 바닥나 얼어붙었습니다.':kind==='aval'?'눈사태에 휩쓸렸습니다.':kind==='fire'?'불길에 휩싸여 쓰러졌습니다.':kind==='drown'?'물에 잠긴 화물칸에서 빠져나오지 못했습니다.':kind==='cargo'?'굴러온 컨테이너에 깔렸습니다.':kind==='tunnel'?'터널 입구에 부딪혔습니다.':kind==='drum'?'폭발 드럼통에 휘말려 쓰러졌습니다.':kind==='reactor'?'반응로 폭발에 휘말려 쓰러졌습니다.':kind==='crane'?'떨어지는 크레인 화물에 깔렸습니다.':R.mpKillBy?R.mpKillBy+'에게 쓰러졌습니다.':'스캐브에게 쓰러졌습니다.';
     h='<h2 class="bad">'+(kind==='mia'?'실종':kind==='quit'?'작전 포기':'사망')+'</h2><p class="why">'+why+' 가지고 있던 모든 무장과 아이템을 잃었습니다.</p>'+
       '<div class="sum"><span>맵</span><b>'+R.map.name+'</b><span>작전 모드</span><b style="color:'+m.col+'">'+m.name+'</b><span>생존 시간</span><b>'+tm+'</b><span>스캐브 처치</span><b>'+P.kills+'</b><span>잃은 장비 총가치</span><b style="color:#e0533f">−₩'+fmt(val)+'</b></div>'+
       '<div class="btns"><button class="btn primary" id="again" type="button">보관함으로</button></div>';
@@ -589,6 +593,7 @@ function update(dt){
   for(i=0;i<extracts.length;i++){var ez=extracts[i];if(dist(P.x,P.y,ez.x,ez.y)<ez.r){
     if(ez.stn&&!trStation().on){if(R.clock>(R.exMsg||0)){R.exMsg=R.clock+5;toast('열차가 달리는 중 · 역 정차까지 '+Math.ceil(trStation().left)+'초','#e8a33a')}continue}
     if(ez.power!=null&&!labGenOn(ez.power)){if(R.clock>(R.exMsg||0)){R.exMsg=R.clock+5;toast(ez.id+' 정전 · 발전기 '+(ez.power+1)+' 가동이 필요합니다','#e0533f')}continue}
+    if(ez.last&&!mtLastOn()){if(R.clock>(R.exMsg||0)){R.exMsg=R.clock+5;toast(R.clock<R.metro.last.t?'막차 도착까지 '+Math.ceil(R.metro.last.t-R.clock)+'초':'막차는 이미 떠났습니다','#e8a33a')}continue}
     inZone=ez;break}}
   if(inZone&&R.mpAll&&R.mpAll.co&&window.MPG){var tm=MPG.team(inZone);
     if(tm.here<tm.all){if(R.clock>(R.exMsg||0)){R.exMsg=R.clock+3;toast('팀원을 기다리는 중 · '+tm.here+'/'+tm.all+'명 도착','#e8a33a')}inZone=null}}
@@ -937,10 +942,10 @@ function render(){
     ctx.strokeStyle=i===R.spIdx?'#4aa3e0':'#35454f';ctx.lineWidth=2;ctx.setLineDash([8,8]);ctx.beginPath();ctx.arc(sp.x,sp.y,46,0,TAU);ctx.stroke();ctx.setLineDash([]);
     ctx.fillStyle=i===R.spIdx?'#4aa3e0':'#5b6a72';ctx.font='700 12px "JetBrains Mono",monospace';ctx.textAlign='center';ctx.fillText('SPAWN',sp.x,sp.y+4)}
   for(i=0;i<extracts.length;i++){var ex=extracts[i];if(ex.x<vx-150||ex.x>vx+vw+150||ex.y<vy-150||ex.y>vy+vh+150)continue;
-    var pul=.5+.5*Math.sin(now*3),off=ex.power!=null&&!labGenOn(ex.power)||!!(ex.stn&&!trStation().on),rgb=off?'224,83,63':'121,182,101';
+    var pul=.5+.5*Math.sin(now*3),off=!!(ex.last&&!mtLastOn())||ex.power!=null&&!labGenOn(ex.power)||!!(ex.stn&&!trStation().on),rgb=off?'224,83,63':'121,182,101';
     ctx.fillStyle='rgba('+rgb+','+(.1+.08*pul)+')';ctx.beginPath();ctx.arc(ex.x,ex.y,ex.r,0,TAU);ctx.fill();
     ctx.strokeStyle=off?'#e0533f':'#79b665';ctx.lineWidth=3;ctx.setLineDash([14,10]);ctx.lineDashOffset=-now*20;ctx.beginPath();ctx.arc(ex.x,ex.y,ex.r,0,TAU);ctx.stroke();ctx.setLineDash([]);
-    ctx.fillStyle=off?'#f0a090':'#b9e0a6';ctx.font='900 20px "Big Shoulders Display","Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.fillText('탈출 '+ex.id+(off?(ex.stn?' · 역에서만':' · 정전'):''),ex.x,ex.y+7)}
+    ctx.fillStyle=off?'#f0a090':'#b9e0a6';ctx.font='900 20px "Big Shoulders Display","Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.fillText('탈출 '+ex.id+(off?(ex.last?' · 도착 전·후':ex.stn?' · 역에서만':' · 정전'):''),ex.x,ex.y+7)}
   if(R.hosp)drawStairs(now,vx,vy,vw,vh);
   if(R.range)drawRangeWorld();else if(R.tut)drawTutWorld(now);
   if(R.map.snow)drawSnowGround(now,vx,vy,vw,vh);
@@ -965,6 +970,7 @@ function render(){
   if(R.train)drawTrain(now,vx,vy,vw,vh);
   if(R.fac)drawFactory(now,vx,vy,vw,vh);
   if(R.mus)drawMus(now,vx,vy,vw,vh);
+  if(R.metro){drawMetroGround(now,vx,vy,vw,vh);drawMetroLast(now)}
   if(R.park){drawParkGround(now,vx,vy,vw,vh);drawParkFakes(now,vx,vy,vw,vh)}
   if(R.mines.length||blasts.length||(R.mtr&&R.mtr.length))drawMines(now,vx,vy,vw,vh);
   if((R.barr&&R.barr.length)||R.gb)drawBarr(now);
@@ -993,6 +999,8 @@ function render(){
     if(r.kind==='silo2')continue;
     if(r.kind==='silo'){var sr=r.sr,scx=r.cx,scy=r.cy;ctx.fillStyle='#4a5048';ctx.beginPath();ctx.arc(scx,scy,sr,0,TAU);ctx.fill();ctx.strokeStyle='#2a2e28';ctx.lineWidth=4;ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.08)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(scx,scy,sr*.62,0,TAU);ctx.stroke();ctx.fillStyle='#3a3f38';ctx.beginPath();ctx.arc(scx,scy,sr*.22,0,TAU);ctx.fill();continue}
     if(r.kind==='case')continue;
+    if(r.kind==='metro'){drawMetroTrain(r,now);continue}
+    if(r.kind==='mwall'){ctx.fillStyle='#565a63';ctx.fillRect(r.x,r.y,r.w,r.h);ctx.strokeStyle='#22242a';ctx.lineWidth=2;ctx.strokeRect(r.x+1,r.y+1,r.w-2,r.h-2);continue}
     if(r.kind==='hwall'||r.kind==='mirror'||r.kind==='pkpole'||r.kind==='horse'||r.kind==='bcar'){drawParkSolid(r,now);continue}
     if(r.kind==='drum'){drawDrum(r,now);continue}
     if(r.kind==='sea')continue;
@@ -1228,6 +1236,7 @@ function drawMini(){
   }
   if(R.mus)musMini(k);
   if(R.park)pkMini(k);
+  if(R.metro)mtMini(k);
   if(R.port){
     R.port.lights.forEach(function(l){mctx.fillStyle=l.on?'#fff3b0':'#555';mctx.beginPath();mctx.arc(l.x*k,l.y*k,2.5,0,TAU);mctx.fill();
       if(l.on){mctx.strokeStyle='rgba(255,243,176,.55)';mctx.lineWidth=1.5;mctx.beginPath();mctx.moveTo(l.x*k,l.y*k);mctx.lineTo((l.x+Math.cos(l.a)*LIGHT_RANGE)*k,(l.y+Math.sin(l.a)*LIGHT_RANGE)*k);mctx.stroke()}});
