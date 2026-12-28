@@ -484,6 +484,8 @@ function timeWarn(prev,now){
     if(a!==b&&(b<=10||b%10===0))sfxTick(b<=10?1100:760,.09,.09,'square');
   }
 }
+/* v469: 저격총류(볼트액션·DMR 등)는 꾹 누르면 발사 간격마다 계속 쏜다 (권총·샷건·활·유탄은 그대로) */
+function holdFire(d){return !d.sec&&!d.shell&&!d.bow&&!d.gl&&d.range>=1200}
 /* v468: 연발 ↔ 단발 */
 function toggleFireMode(){
   var w=curW();
@@ -539,7 +541,7 @@ function update(dt){
     else if(w){
       var d=WEAP[w.id];
       var semi=!!(d.auto&&w.semi); /* v468: 연발 총을 단발로 · 한 번 당길 때 한 발 (터치는 조준 스틱을 놓아야 다음 발) */
-      if(P.fireT<=0&&(semi?!P.trig:(d.auto||mouse.press))){
+      if(P.fireT<=0&&(semi?!P.trig:(d.auto||mouse.press||holdFire(d)))){
         if(P.rel&&P.rel.shell&&w.mag.n>0)P.rel=null;
         if(!P.rel){if(w.mag.n>0){fire(w);if(semi)P.trig=true}else startReload()}
       }
