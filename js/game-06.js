@@ -471,10 +471,24 @@ function endRaid(kind){if(R&&R.range&&state==='raid'){if(kind==='quit'||kind==='
 }
 
 /* ============ UPDATE ============ */
+/* v467: 남은 시간 2분부터 경고 — 2분·1분·30초에 알림, 그 사이 10초마다 삐, 마지막 10초는 매초 */
+function timeWarn(prev,now){
+  if(R.range||R.tut||now>120.5)return;
+  var cross=function(t){return prev>t&&now<=t};
+  if(cross(120)||cross(60)||cross(30)){
+    toast('⚠ 남은 시간 '+(cross(120)?'2분':cross(60)?'1분':'30초')+' · 탈출 지점으로 가세요','#e0533f');
+    sfxTick(880,.18,.14,'square');setTimeout(function(){sfxTick(660,.18,.14,'square')},220);setTimeout(function(){sfxTick(880,.25,.14,'square')},440);
+    shake=Math.max(shake,4);
+  }else if(now<120){
+    var a=Math.ceil(prev),b=Math.ceil(now);
+    if(a!==b&&(b<=10||b%10===0))sfxTick(b<=10?1100:760,.09,.09,'square');
+  }
+}
 function update(dt){
   if(paused)return;
   admTick();
-  R.time-=dt;if(R.time<=0){R.time=0;endRaid('mia');return}
+  var tPrev=R.time;R.time-=dt;if(R.time<=0){R.time=0;endRaid('mia');return}
+  timeWarn(tPrev,R.time);
   R.clock+=dt;if(P.shT>0)P.shT-=dt;updEnv(dt);updThrow(dt);if(R.range)rangeTick(dt);else if(R.tut)tutTick(dt);
   if(R.pickJobs)for(var pj=R.pickJobs.length-1;pj>=0;pj--){var job=R.pickJobs[pj];job.t-=dt;if(job.target)job.target.pickT=Math.max(0,job.t);if(job.t<=0){openLock(job.target||{cell:job.cell},'락픽 완료');R.pickJobs.splice(pj,1)}}
   var i;

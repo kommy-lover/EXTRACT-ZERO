@@ -54,6 +54,8 @@ button{font:inherit;color:inherit}
 .topc{top:12px;left:50%;transform:translateX(-50%);text-align:center;max-width:60%}
 .timer{font:900 34px/1 var(--f-display);letter-spacing:.06em;font-variant-numeric:tabular-nums}
 .timer.low{color:var(--danger)}
+.timer.warn{animation:twarn .7s ease-in-out infinite}
+@keyframes twarn{0%,100%{transform:scale(1);text-shadow:none}50%{transform:scale(1.18);text-shadow:0 0 14px #ff3a2a}}
 .topc{z-index:5}
 .spdbox{display:flex;justify-content:center;gap:6px;margin-top:6px;pointer-events:auto;width:max-content;margin-left:auto;margin-right:auto}
 .spdbox[hidden]{display:none}

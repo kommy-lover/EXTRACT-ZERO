@@ -5,8 +5,10 @@ function updateHUD(){
   setTxt('timer',R.range?'사격장':R.tut?'연습':(m<10?'0':'')+m+':'+(s<10?'0':'')+s);
   var sb=$('spdBox');sb.hidden=!R.practice;if(R.practice)setTxt('spdVal',(R.tspd||1)+'배속');
   var tm=$('timer');if(t<180&&!tm.classList.contains('low'))tm.classList.add('low');else if(t>=180&&tm.classList.contains('low'))tm.classList.remove('low');
+  tm.classList.toggle('warn',!R.range&&!R.tut&&R.time<=120);
   var nearest=null,nd=1e9;extracts.forEach(function(e){var d=dist(P.x,P.y,e.x,e.y);if(d<nd){nd=d;nearest=e}});
   var otx=!nearest?'':'가장 가까운 탈출 지점 '+nearest.id+' · '+Math.round(nd/12)+'m';
+  if(!R.range&&!R.tut&&R.time<=120)otx='⚠ 시간 얼마 안 남음 · '+otx;
   if(R.map.snow){var bzz=R.bliz;otx+=bzz.on?' · [눈보라 '+Math.ceil(bzz.end-R.clock)+'초]':(bzz.next-R.clock<12?' · [눈보라 임박 '+Math.ceil(bzz.next-R.clock)+'초]':'');if(P.temp!=null)otx+=' · [체온 '+Math.ceil(P.temp)+'%'+(P.wet?' · 물에 빠짐':'')+']'}
   if(R.train)otx+=trHud();
   if(R.alarm.t>0)otx+=' · [경보 '+Math.ceil(R.alarm.t)+'초]';else if(R.hunt&&R.hunt.t>0)otx+=' · [수색 중 '+Math.ceil(R.hunt.t)+'초]';
