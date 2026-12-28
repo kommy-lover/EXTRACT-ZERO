@@ -60,7 +60,7 @@ function updateHUD(){
   if(R.mpAll&&window.MPG&&MPG.hasMate()){var hs=selHeal();ss+='<span class="thr">Y 팀원치료 '+(hs?MEDS[hs].name+' ×'+medCount(hs)+(healList().length>1?' · U 변경':''):'없음')+'</span>'}
   if(txtCache.slots!==ss){txtCache.slots=ss;$('slots').innerHTML=ss}
   var w=curW();
-  if(w){var d=WEAP[w.id];setTxt('wName',d.name);
+  if(w){var d=WEAP[w.id];setTxt('wName',d.name+(d.auto?(w.semi?' · 단발':' · 연발'):''));
     var tot=d.free?'∞':ammoCount(d.cal,w.sel);
     var ammoHtml=d.free?'<small>탄약 불필요</small>':(P.rel?'…':w.mag.n)+' <small>/ '+tot+'</small>';
     if(txtCache.ammo!==ammoHtml){txtCache.ammo=ammoHtml;$('wAmmo').innerHTML=ammoHtml}

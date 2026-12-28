@@ -484,6 +484,13 @@ function timeWarn(prev,now){
     if(a!==b&&(b<=10||b%10===0))sfxTick(b<=10?1100:760,.09,.09,'square');
   }
 }
+/* v468: 연발 ↔ 단발 */
+function toggleFireMode(){
+  var w=curW();
+  if(!w||!WEAP[w.id].auto){toast('연발 총을 들고 있을 때만 바꿀 수 있습니다','#e8a33a');return}
+  w.semi=!w.semi;P.trig=true;sfxTick(w.semi?520:780,.07,.08,'square');
+  toast(WEAP[w.id].name+' · '+(w.semi?'단발':'연발'),'#79b665');
+}
 function update(dt){
   if(paused)return;
   admTick();
@@ -531,15 +538,17 @@ function update(dt){
     if(P.cur===3){if(P.fireT<=0)knifeAttack()}
     else if(w){
       var d=WEAP[w.id];
-      if(P.fireT<=0&&(d.auto||mouse.press)){
+      var semi=!!(d.auto&&w.semi); /* v468: 연발 총을 단발로 · 한 번 당길 때 한 발 (터치는 조준 스틱을 놓아야 다음 발) */
+      if(P.fireT<=0&&(semi?!P.trig:(d.auto||mouse.press))){
         if(P.rel&&P.rel.shell&&w.mag.n>0)P.rel=null;
-        if(!P.rel){if(w.mag.n>0)fire(w);else startReload()}
+        if(!P.rel){if(w.mag.n>0){fire(w);if(semi)P.trig=true}else startReload()}
       }
     }
   }
   /* v321: 우클릭(근접무기) 홀드 시 쿨타임이 돌아올 때마다 자동으로 한 번씩 더 휘두른다 */
   if(mouse.r&&!P.heal&&!P.downed&&P.fireT<=0)knifeAttack();
   mouse.press=false;if(TI.on&&(TI.aimId==null||!TI.fire))mouse.down=false;
+  if(!mouse.down)P.trig=false;
   if(P.rel){
     var rl=P.rel;rl.t+=dt;
     if(rl.t>=rl.dur){

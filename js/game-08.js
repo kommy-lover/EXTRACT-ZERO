@@ -68,6 +68,7 @@ function onKey(code){
     case 'KeyU':cycleHealItem();break;
     case 'KeyF':autoLoot();break;
     case 'KeyT':cycleAmmo();break;
+    case 'KeyI':toggleFireMode();break;
     case 'KeyJ':cycleArrow();break;
     case 'KeyM':SET.snd.all=SET.snd.all?0:1;saveSet();toast(SET.snd.all?'소리 켬':'소리 끔');break;
   }
@@ -242,6 +243,7 @@ var TDEF=[
 ['R','KeyR','R','재장전','right:72px;bottom:10px;width:74px','tap'],
 ['T','KeyT','탄종','-','right:10px;bottom:10px;width:62px','tap'],
 ['J','KeyJ','🏹','화살','right:152px;bottom:10px;width:56px','tap'],
+['O','KeyI','연/단','-','right:152px;bottom:72px;width:56px','tap'],
 ['Q','KeyQ','Q','투척','right:72px;bottom:72px;width:74px','throw'],
 ['Z','KeyZ','투척종류','-','right:10px;bottom:72px;width:62px','tap'],
 ['G','KeyG','G','지뢰설치','right:72px;bottom:134px;width:74px','hold'],
@@ -262,7 +264,7 @@ var TDEF=[
 var TDEFM={};
 TDEF.forEach(function(d){TDEFM[d[0]]=d});
 for(var tsi=0;tsi<4;tsi++)TDEFM['S'+tsi]=['S'+tsi,'Digit'+(tsi+1),'','','','tap'];
-var TGR={R:'gun',T:'gun',Q:'thr',Z:'thr',G:'mine',X:'mine',E:'use',F:'use',K:'use',Y:'use',U:'use'},TTY={T:1,Z:1,X:1,U:1};
+var TGR={O:'gun',R:'gun',T:'gun',Q:'thr',Z:'thr',G:'mine',X:'mine',E:'use',F:'use',K:'use',Y:'use',U:'use'},TTY={O:1,T:1,Z:1,X:1,U:1};
 function tuiBuild(){
   var h='<div class="jh" id="jhL">이동</div><div class="jh" id="jhR">조준<br>많이 당기면<br>사격</div><div class="jb" id="jbM"><div class="jk"></div></div><div class="jb aim" id="jbA"><div class="jk"></div></div><div class="tslots">',i;
   for(i=0;i<4;i++)h+='<button type="button" class="tb" tabindex="-1" data-b="S'+i+'"><span>'+(i+1)+'</span><small>-</small></button>';
@@ -407,6 +409,7 @@ function tuiFrame(){
   var hsel=selHeal(),hn=hsel?MEDS[hsel].name:'-',hcn=hsel?medCount(hsel):0;
   k+='|'+tv+'|'+tn+tc+'|'+mv+mnn+'|'+hn+hcn;
   var isBow=P.cur!==3&&!!w0&&!!WEAP[w0.id].bow;k+=isBow?'J'+WEAP[w0.id].cal:'';
+  var isAuto=P.cur!==3&&!!w0&&!!WEAP[w0.id].auto;k+=isAuto?(w0.semi?'o1':'o0'):'';
   var av=tuiAvail();for(var ak in av)k+=av[ak]?'1':'0';
   for(var pk in tBtns)if(tBtns[pk].classList.contains('press'))k+='p'+pk;
   if(k===TI.sk)return;
@@ -420,6 +423,7 @@ function tuiFrame(){
   tBtns.Q.classList.toggle('dim',!hasT);tBtns.Z.classList.toggle('dim',!hasT);
   tBtns.G.classList.toggle('dim',!hasM);tBtns.X.classList.toggle('dim',!hasM);
   tBtns.K.hidden=!hasA;
+  tBtns.O.hidden=!isAuto&&!tBtns.O.classList.contains('press');if(isAuto)tBtns.O.lastChild.textContent=w0.semi?'단발':'연발';
   tBtns.J.hidden=!isBow;if(isBow)tBtns.J.lastChild.textContent=CAL[WEAP[w0.id].cal].name;
   /* v114: 지금 쓸 수 없는 버튼은 숨김 (누르고 있는 버튼은 손을 뗄 때까지 유지) */
   for(var bid in av){var bb=tBtns[bid];if(!bb)continue;bb.hidden=!av[bid]&&!bb.classList.contains('press')}
