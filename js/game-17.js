@@ -3,7 +3,7 @@
    v446: 티켓 종류 × 성향(화력·생존·균형)마다 세트가 하나씩 정해져 있고(SAVE.tk.r), 구성이 전부 보인다. 마음에 안 들면
    돈을 내고 화력·생존·균형 세트를 각각 통째로 다시 뽑는다. '출격 준비'로 걸면(SAVE.issue) 다음 출격 때 평소 장비 대신 그 세트만 들고 나간다(보관함 장비는 그대로).
    티켓은 실제로 출격할 때 1장 쓰고, 그때 그 세트는 비워져 다음에는 새로 뽑힌다. 탈출해서 가져오면 내 것, 죽으면 사라진다.
-   기본 티켓은 2시간마다 자동 보급 + 관리자 지급, 고급·정예·특수는 관리자 지급만(hr:0). 보유 한도를 넘는 티켓은 티켓 우편함(SAVE.tk.m = 종류별 [도착 시각, 장수])으로 가고 7일 안에 안 받으면 삭제된다. */
+   기본 티켓은 2시간마다 자동 보급 + 관리자 지급, 고급·정예·특수는 관리자 지급만(hr:0). 보유 한도를 넘는 티켓은 티켓 우편함(SAVE.tk.m = 종류별 [도착 시각, 장수])으로 가고 1일 안에 안 받으면 삭제된다. */
 var ISS_T={
   b:{name:'기본 제식',col:'#79b665',cap:99999,max:5,hr:2,fee:5000},
   a:{name:'고급 제식',col:'#4aa3e0',cap:200000,max:3,hr:0,fee:15000},
@@ -29,7 +29,7 @@ var ISS_P={
 /* 투척류(상점 판매품만): 성향별 [기본, 고급, 정예, 특수] 개수 */
 var ISS_THR={f:{tShopFrag:[1,2,3,4],tShopFlash:[0,0,1,1]},s:{tShopSmoke:[1,1,2,2],tShopFlash:[0,1,1,2]},b:{tShopFrag:[1,1,2,2],tShopSmoke:[0,1,1,1],tShopFlash:[0,0,0,1]}};
 function issThr(k,s){var i={b:0,a:1,e:2,x:3}[k],o={};Object.keys(ISS_THR[s]).forEach(function(id){var n=ISS_THR[s][id][i];if(n)o[id]=n});return o}
-var ISS_MAIL_MAX=999,ISS_TTL=7*864e5;
+var ISS_MAIL_MAX=999,ISS_TTL=864e5;
 
 function issTk(){
   var t=SAVE.tk;
@@ -39,7 +39,7 @@ function issTk(){
   return t;
 }
 function issMailN(k){var now=Date.now();return (issTk().m[k]||[]).reduce(function(a,x){return a+(now-x[0]<ISS_TTL?x[1]:0)},0)}
-/* 7일 지난 티켓 우편 삭제. 지운 게 있으면 true */
+/* 1일 지난 티켓 우편 삭제. 지운 게 있으면 true */
 function issPurge(){
   var t=issTk(),now=Date.now(),ch=false;
   Object.keys(t.m).forEach(function(k){var a=t.m[k],b=a.filter(function(x){return x[1]>0&&now-x[0]<ISS_TTL});if(b.length!==a.length){t.m[k]=b;ch=true}});
@@ -51,7 +51,7 @@ function issAdd(k,n,at){
   var t=issTk(),have=t.n[k]|0,put=Math.max(0,Math.min(Math.floor(n),ISS_T[k].max-have)),over=Math.floor(n)-put;
   t.n[k]=have+put;
   over=Math.min(over,ISS_MAIL_MAX-issMailN(k));
-  if(over<=0||(at&&Date.now()-at>=ISS_TTL))return 0; /* 도착한 지 7일이 지난 우편은 만들자마자 삭제 */
+  if(over<=0||(at&&Date.now()-at>=ISS_TTL))return 0; /* 도착한 지 1일이 지난 우편은 만들자마자 삭제 */
   (t.m[k]||(t.m[k]=[])).push([at||Date.now(),over]);
   return over;
 }
@@ -80,7 +80,7 @@ function issTick(){
     if((t.n[k]|0)>0)Object.keys(ISS_S).forEach(function(s){var had=t.r[k+s];if(issSet(k,s)!==had)ch=true});
   });
   if(ch)persist();
-  if(mailed)hubMsg('보유 한도를 넘은 제식 티켓 '+mailed+'장이 우편함에 도착했습니다 (7일 안에 받으세요)','#e8a33a');
+  if(mailed)hubMsg('보유 한도를 넘은 제식 티켓 '+mailed+'장이 우편함에 도착했습니다 (1일 안에 받으세요)','#e8a33a');
   return ch;
 }
 /* 티켓 우편함 → 보유 (한도까지만, 오래된 것부터) */
