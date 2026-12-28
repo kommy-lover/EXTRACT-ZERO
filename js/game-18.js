@@ -1,7 +1,7 @@
 'use strict';
 /* ===== v462 폐놀이공원: 귀신의 집(어둠) · 거울 미로(가짜 스캐브) · 전원(회전목마·범퍼카·관람차 보관함) =====
    놀이기구 위치는 전원을 켠 시각과 R.clock 으로만 정해져 멀티에서도 같다. 거울 속 가짜는 각자 화면에만 있다 */
-var PK_ON=60,PK_CD=30,PK_HOLD=5,PK_FER_HOLD=6,PK_CALL=3,PK_CALL_T=15,PK_HW=26,PK_CELL=150,PK_MW=16,PK_FAKES=6,PK_BUMP=8;
+var PK_ON=60,PK_CD=30,PK_HOLD=5,PK_FER_HOLD=6,PK_CALL=3,PK_CALL_T=15,PK_HW=26,PK_CELL=150,PK_MW=16,PK_FAKES=11,PK_BUMP=8;
 function pkWall(x,y,w,h,kind){solids.push({x:Math.round(x),y:Math.round(y),w:Math.round(w),h:Math.round(h),kind:kind})}
 function pkMover(kind,w,h,col){var r={x:0,y:0,w:w,h:h,kind:kind,mv:true,col:col};solids.push(r);return r}
 function pkLoot(x,y,tier){if(pointFree(x,y,18)&&!conts.some(function(c){return dist(c.x,c.y,x,y)<40}))addContainer(x,y,tier)}
@@ -20,8 +20,8 @@ function buildPark(){
   pkWall(hx+t,hy+340,160,t,'hwall');pkWall(hx+326,hy+340,150,t,'hwall');pkWall(hx+626,hy+340,130,t,'hwall');
   [[110,110],[110,590],[790,110],[790,590]].forEach(function(o){pkLoot(hx+o[0],hy+o[1],3)});
   [[450,100],[450,600],[210,250],[730,450],[470,250]].forEach(function(o){pkLoot(hx+o[0],hy+o[1],wpick(rnk()))});
-  /* 거울 미로: 6×5 칸, 깊이 우선으로 뚫고 몇 곳을 더 터서 샛길을 만든다 */
-  var cols=6,rows=5,cs=PK_CELL,mx=Math.round(W*.75-cols*cs/2),my=Math.round(H*.25-rows*cs/2),open={},seen={0:1},st=[0];
+  /* 거울 미로: 9×7 칸, 깊이 우선으로 뚫고 몇 곳을 더 터서 샛길을 만든다 */
+  var cols=9,rows=7,cs=PK_CELL,mx=Math.round(W*.75-cols*cs/2),my=Math.round(H*.27-rows*cs/2),open={},seen={0:1},st=[0];
   K.maze={x:mx,y:my,w:cols*cs,h:rows*cs};
   floors.push({x:mx,y:my,w:cols*cs,h:rows*cs,col:'#27333c'});
   while(st.length){var c=st[st.length-1],cx=c%cols,cy=(c/cols)|0,nb=[];
@@ -35,8 +35,8 @@ function buildPark(){
   /* 바깥 테두리: 네 변에 입구 하나씩 */
   for(i=0;i<cols;i++){if(i!==1)pkWall(mx+i*cs,my-PK_MW/2,cs,PK_MW,'mirror');if(i!==4)pkWall(mx+i*cs,my+rows*cs-PK_MW/2,cs,PK_MW,'mirror')}
   for(j=0;j<rows;j++){if(j!==3)pkWall(mx-PK_MW/2,my+j*cs,PK_MW,cs,'mirror');if(j!==1)pkWall(mx+cols*cs-PK_MW/2,my+j*cs,PK_MW,cs,'mirror')}
-  [14,15].forEach(function(k){pkLoot(K.cells[k].x,K.cells[k].y,3)});
-  [0,5,24,29,8,21].forEach(function(k){pkLoot(K.cells[k].x,K.cells[k].y,wpick(rnk()))});
+  [30,31,32].forEach(function(k){pkLoot(K.cells[k].x,K.cells[k].y,3)});
+  [0,8,54,62,11,16,38,42,49,4].forEach(function(k){pkLoot(K.cells[k].x,K.cells[k].y,wpick(rnk()))});
   for(i=0;i<PK_FAKES;i++)K.fakes.push(pkFake({}));
   /* 회전목마: 가운데 기둥 + 말 10마리 (두 겹) */
   K.car={x:Math.round(W/2),y:Math.round(H/2),r:250};
@@ -192,7 +192,7 @@ function updPark(dt){
 /* 가짜 스캐브와 귀신의 집 구석 스캐브 */
 function spawnParkCast(m){
   var K=R.park,tier=m.id==='n'?3:m.id==='c'?4:5;
-  [[K.house,4],[K.maze,3],[K.fer,2],[K.arena,2]].forEach(function(q){
+  [[K.house,4],[K.maze,6],[K.fer,2],[K.arena,2]].forEach(function(q){
     var z=q[0],zx=z.r?z.x-z.r:z.x,zy=z.r?z.y-z.r:z.y,zw=z.r?z.r*2:z.w,zh=z.r?z.r*2:z.h;
     for(var i=0;i<q[1];i++)for(var tr=0;tr<60;tr++){var x=rnd(zx+40,zx+zw-40),y=rnd(zy+40,zy+zh-40);
       if(!pointFree(x,y,18)||(R.mpAll?spawns.some(function(p){return dist(x,y,p.x,p.y)<500}):dist(x,y,P.x,P.y)<500))continue;
