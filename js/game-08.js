@@ -409,7 +409,7 @@ function tuiFrame(){
   var hsel=selHeal(),hn=hsel?MEDS[hsel].name:'-',hcn=hsel?medCount(hsel):0;
   k+='|'+tv+'|'+tn+tc+'|'+mv+mnn+'|'+hn+hcn;
   var isBow=P.cur!==3&&!!w0&&!!WEAP[w0.id].bow;k+=isBow?'J'+WEAP[w0.id].cal:'';
-  var isAuto=P.cur!==3&&!!w0&&!!WEAP[w0.id].auto;k+=isAuto?(w0.semi?'o1':'o0'):'';
+  var isGun=P.cur!==3&&!!w0;k+=isGun?(isSemi(w0)?'o1':'o0'):'';
   var av=tuiAvail();for(var ak in av)k+=av[ak]?'1':'0';
   for(var pk in tBtns)if(tBtns[pk].classList.contains('press'))k+='p'+pk;
   if(k===TI.sk)return;
@@ -423,7 +423,7 @@ function tuiFrame(){
   tBtns.Q.classList.toggle('dim',!hasT);tBtns.Z.classList.toggle('dim',!hasT);
   tBtns.G.classList.toggle('dim',!hasM);tBtns.X.classList.toggle('dim',!hasM);
   tBtns.K.hidden=!hasA;
-  tBtns.O.hidden=!isAuto&&!tBtns.O.classList.contains('press');if(isAuto)tBtns.O.lastChild.textContent=w0.semi?'단발':'연발';
+  tBtns.O.hidden=!isGun&&!tBtns.O.classList.contains('press');if(isGun)tBtns.O.lastChild.textContent=isSemi(w0)?'단발':'연발';
   tBtns.J.hidden=!isBow;if(isBow)tBtns.J.lastChild.textContent=CAL[WEAP[w0.id].cal].name;
   /* v114: 지금 쓸 수 없는 버튼은 숨김 (누르고 있는 버튼은 손을 뗄 때까지 유지) */
   for(var bid in av){var bb=tBtns[bid];if(!bb)continue;bb.hidden=!av[bid]&&!bb.classList.contains('press')}

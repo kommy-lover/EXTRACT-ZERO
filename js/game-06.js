@@ -484,13 +484,16 @@ function timeWarn(prev,now){
     if(a!==b&&(b<=10||b%10===0))sfxTick(b<=10?1100:760,.09,.09,'square');
   }
 }
-/* v469: 저격총류(볼트액션·DMR 등)는 꾹 누르면 발사 간격마다 계속 쏜다 (권총·샷건·활·유탄은 그대로) */
+/* v469: 저격총류(볼트액션·DMR 등)는 꾹 누르면 발사 간격마다 계속 쏜다 */
 function holdFire(d){return !d.sec&&!d.shell&&!d.bow&&!d.gl&&d.range>=1200}
+/* v470: 모든 총에 연발/단발이 있다. 직접 바꾸지 않았으면 연발 총·저격총류는 연발, 나머지는 단발.
+   폰은 조준 스틱을 밀고 있으면 원래 모든 총이 계속 나갔으므로 기본이 연발 */
+function isSemi(w){var d=WEAP[w.id];return w.semi!=null?!!w.semi:!(d.auto||holdFire(d)||TI.on)}
 /* v468: 연발 ↔ 단발 */
 function toggleFireMode(){
   var w=curW();
-  if(!w||!WEAP[w.id].auto){toast('연발 총을 들고 있을 때만 바꿀 수 있습니다','#e8a33a');return}
-  w.semi=!w.semi;P.trig=true;sfxTick(w.semi?520:780,.07,.08,'square');
+  if(!w){toast('총을 들고 있을 때만 바꿀 수 있습니다','#e8a33a');return}
+  w.semi=!isSemi(w);P.trig=true;sfxTick(w.semi?520:780,.07,.08,'square');
   toast(WEAP[w.id].name+' · '+(w.semi?'단발':'연발'),'#79b665');
 }
 function update(dt){
@@ -540,10 +543,10 @@ function update(dt){
     if(P.cur===3){if(P.fireT<=0)knifeAttack()}
     else if(w){
       var d=WEAP[w.id];
-      var semi=!!(d.auto&&w.semi); /* v468: 연발 총을 단발로 · 한 번 당길 때 한 발 (터치는 조준 스틱을 놓아야 다음 발) */
-      if(P.fireT<=0&&(semi?!P.trig:(d.auto||mouse.press||holdFire(d)))){
+      var semi=isSemi(w); /* 단발: 한 번 당길 때 한 발 (터치는 조준 스틱을 놓아야 다음 발) · 연발: 발사 간격마다 */
+      if(P.fireT<=0&&(!semi||!P.trig)){
         if(P.rel&&P.rel.shell&&w.mag.n>0)P.rel=null;
-        if(!P.rel){if(w.mag.n>0){fire(w);if(semi)P.trig=true}else startReload()}
+        if(!P.rel){if(w.mag.n>0)fire(w);else startReload();if(semi)P.trig=true}
       }
     }
   }
