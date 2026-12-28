@@ -79,7 +79,58 @@ function pkPlace(){
     c.x=z.x+z.w/2+Math.sin(p*(.55+i*.11)+i*1.7)*(z.w/2-90)-c.w/2;
     c.y=z.y+z.h/2+Math.sin(p*(.83-i*.07)+i*2.9)*(z.h/2-90)-c.h/2}
 }
-function pkFake(f){var K=R.park;var c=K.cells[(Math.random()*K.cells.length)|0];f.x=c.x+rnd(-40,40);f.y=c.y+rnd(-40,40);f.dead=0;return f}
+/* 가짜는 진짜 스캐브와 같은 겉모습·움직임(순찰·수색·발견)이고 총만 쏘지 않는다. scavs 배열에는 넣지 않는다 */
+function pkFake(f){
+  var K=R.park,c=K.cells[(Math.random()*K.cells.length)|0],m=R.mode,tier=m.id==='n'?3:m.id==='c'?4:5;
+  var gear=function(chance){return Math.random()<chance?clamp(tier+ri(-1,1),1,6):0};
+  f.x=c.x+rnd(-30,30);f.y=c.y+rnd(-30,30);f.r=14;f.dead=0;f.ang=rnd(0,TAU);f.spd=0;f.state='patrol';f.react=0;f.lost=0;f.searchT=0;f.waiting=rnd(0,1.5);f.stepT=rnd(0,.4);f.strafe=Math.random()<.5?1:-1;f.strafeT=0;f.target=null;f.last=null;
+  f.reactT=(rnd(.55,.9)-tier*.05)*m.react;f.vis=420+tier*40;f.fov=1.85;f.wid=wpick(SCAV_W[tier]);f.helm=gear(m.helmet);f.arm=gear(m.armor);
+  return f;
+}
+/* 미로 안에서만 움직인다 */
+function pkFakeGo(f,tx,ty,speed,dt){
+  var z=R.park.maze,dx=tx-f.x,dy=ty-f.y,d=Math.hypot(dx,dy);if(d<4){f.spd=0;return}
+  var px=f.x,py=f.y,a=Math.atan2(dy,dx);
+  moveEnt(f,Math.cos(a)*speed*dt,Math.sin(a)*speed*dt);
+  f.x=clamp(f.x,z.x+f.r,z.x+z.w-f.r);f.y=clamp(f.y,z.y+f.r,z.y+z.h-f.r);
+  f.spd=dt>0?dist(f.x,f.y,px,py)/dt:0;
+}
+function pkNextCell(f){
+  var K=R.park,list=K.cells.filter(function(c){var d=dist(c.x,c.y,f.x,f.y);return d>60&&d<PK_CELL*2.2&&los(f.x,f.y,c.x,c.y)});
+  if(!list.length)list=K.cells.filter(function(c){return dist(c.x,c.y,f.x,f.y)<PK_CELL});
+  f.target=list.length?pick(list):{x:f.x,y:f.y};f.wpT=0;
+}
+function pkFakeUpd(f,dt){
+  var d=dist(f.x,f.y,P.x,P.y),toP=Math.atan2(P.y-f.y,P.x-f.x),alive=state==='raid'&&!R.spec&&!P.downed;
+  var clear=alive&&los(f.x,f.y,P.x,P.y)&&!(thrZ.length&&smokeBlock(f.x,f.y,P.x,P.y));
+  var seen=clear&&d<f.vis*(P.sneak?.65:P.sprint?1.15:1)&&angDiff(toP,f.ang)<f.fov/2;
+  var heard=alive&&angDiff(toP,f.ang)<=Math.PI/2&&d<P.noise*.55;
+  if(seen){f.react+=dt;f.last={x:P.x,y:P.y};if(f.react>=f.reactT&&f.state!=='combat'){f.state='combat';f.lost=0}}
+  else if(heard){f.react+=dt*.8;f.last={x:P.x+rnd(-60,60),y:P.y+rnd(-60,60)};if(f.state==='patrol'&&f.react>=f.reactT*.7){f.state='search';f.searchT=0}}
+  else f.react=Math.max(0,f.react-dt*.5);
+  if(f.state==='combat'){
+    if(!seen){f.lost+=dt;if(f.lost>1.4){f.state='search';f.searchT=0}}else f.lost=0;
+    var tg=seen?P:(f.last||P),ta=Math.atan2(tg.y-f.y,tg.x-f.x);f.ang=angToward(f.ang,ta,dt*4);
+    if(!seen)pkFakeGo(f,tg.x,tg.y,125,dt);
+    else{f.strafeT-=dt;if(f.strafeT<=0){f.strafeT=rnd(.8,2);f.strafe=Math.random()<.5?1:-1}
+      var mv=d>260?1:d<150?-1:0,a=mv?(mv>0?ta:ta+Math.PI):ta+Math.PI/2*f.strafe,sp=mv?125:69;
+      pkFakeGo(f,f.x+Math.cos(a)*100,f.y+Math.sin(a)*100,sp,dt)}
+  }else if(f.state==='search'){
+    var t=f.last||f;
+    if(dist(t.x,t.y,f.x,f.y)>46&&f.searchT<5){f.ang=angToward(f.ang,Math.atan2(t.y-f.y,t.x-f.x),dt*4);pkFakeGo(f,t.x,t.y,105,dt);if(f.spd<30)f.searchT+=dt}
+    else{f.searchT+=dt;f.ang+=dt*1.6;f.spd=0}
+    if(f.searchT>5){f.state='patrol';f.react=0;f.target=null}
+  }else{
+    if(f.waiting>0){f.waiting-=dt;f.ang+=Math.sin(performance.now()/700+f.x)*dt*.8;f.spd=0}
+    else{
+      if(!f.target)pkNextCell(f);
+      f.wpT+=dt;
+      if(dist(f.x,f.y,f.target.x,f.target.y)<30||f.wpT>5){f.target=null;f.waiting=Math.random()<.4?rnd(.8,2.4):0;f.spd=0}
+      else{f.ang=angToward(f.ang,Math.atan2(f.target.y-f.y,f.target.x-f.x),dt*4);pkFakeGo(f,f.target.x,f.target.y,65,dt)}
+    }
+  }
+  f.stepT-=dt;if(f.spd>40&&f.stepT<=0){f.stepT=.4;sndFx(f.x,f.y,f.spd>110?420:f.spd>60?260:150,f.ang,'s')}
+}
 function pkPower(remote,at){
   var K=R.park;if(!K||K.on||(!remote&&K.cd>0))return;
   K.on=true;K.onAt=at!=null?at:R.clock;K.cd=0;K.callT=0;K.sw.on=true;
@@ -133,6 +184,7 @@ function updPark(dt){
   /* 거울 속 가짜: 쏘면 거울 조각이 튀고 잠시 뒤 다른 칸에 나타난다 */
   for(i=0;i<K.fakes.length;i++){var f=K.fakes[i];
     if(f.dead>0){f.dead-=dt;if(f.dead<=0)pkFake(f);continue}
+    pkFakeUpd(f,dt);
     for(k=bullets.length-1;k>=0;k--){var b=bullets[k];if(b.src!=='p')continue;
       if(tSegDist(f.x,f.y,[b.x-b.vx*dt,b.y-b.vy*dt],[b.x,b.y])<14){bullets.splice(k,1);f.dead=12;spark(f.x,f.y,'#dff6ff',18);sfxTick(1800,.18,.1,'sawtooth');addFloater(f.x,f.y-20,'거울이었다','#9fd8ff');break}}
   }
@@ -178,9 +230,10 @@ function pkDrawBox(c,now){
 function drawParkFakes(now,vx,vy,vw,vh){
   var K=R.park;
   for(var i=0;i<K.fakes.length;i++){var f=K.fakes[i];if(f.dead>0||f.x<vx-40||f.x>vx+vw+40||f.y<vy-40||f.y>vy+vh+40||!canSee(f.x,f.y))continue;
-    drawHuman(f.x,f.y,Math.atan2(P.y-f.y,P.x-f.x),'#8a4a3c','#c79a7a',22,0,false);
-    /* 눈썰미로 구별: 거울 속 모습은 아주 가끔 일렁인다 */
-    if((now+i*1.3)%3<.25){ctx.strokeStyle='rgba(200,235,255,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(f.x-16,f.y-4);ctx.lineTo(f.x+16,f.y+2);ctx.stroke()}
+    var body=f.arm?mixCol('#a5503f',RC[f.arm]):'#8a4a3c';
+    drawHuman(f.x,f.y,f.ang,body,f.helm?RC[f.helm]:'#c79a7a',WEAP[f.wid].len,0,false,'scav'+(f.arm?'+':''),-1);
+    if(f.state==='combat'){ctx.fillStyle='#e0533f';ctx.font='900 16px sans-serif';ctx.textAlign='center';ctx.fillText('!',f.x,f.y-30)}
+    else if(f.state==='search'){ctx.fillStyle='#e8a33a';ctx.font='900 16px sans-serif';ctx.textAlign='center';ctx.fillText('?',f.x,f.y-30)}
   }
 }
 /* 귀신의 집 안에서는 코앞만 보인다 */
