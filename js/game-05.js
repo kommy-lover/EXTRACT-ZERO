@@ -738,6 +738,7 @@ function fire(w){var n0=bullets.length;fire0(w);if(bullets.length>n0)P.shT=SHIEL
 function fire0(w){
   if(hatchBlock())return;
   var d=WEAP[w.id],cal=CAL[d.cal];
+  if(d.boomer){bmThrow(d);return}
   var use=d.use||1,cons=d.free?0:Math.min(use,w.mag.n);if(!d.free)w.mag.n-=cons;P.fireT=d.delay; /* v339: 한 번에 여러 발 소모하는 커스텀 총 */
   var dmg=calDmg(d.cal,w.mag.cls)*d.mul;
   var moving=P.spd>20;

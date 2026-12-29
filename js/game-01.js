@@ -175,6 +175,8 @@ var WEAP={
   brkmg:{name:'BL-7 파쇄 기관총',short:'BL-7',cal:'c762b',mag:100,delay:.09,auto:true,spread:.06,rec:.009,reload:5.5,speed:1150,mul:.95,rar:5,range:1100,noise:1100,val:42000,len:34,slow:.1,snd:[1600,.11]},
   /* ===== v409 마취총 (보조무기) ===== */
   tranq:{name:'마취총',short:'마취총',cal:'cdart',mag:5,delay:.7,auto:false,spread:.012,rec:.012,reload:2,speed:800,mul:1,rar:3,range:650,noise:120,val:6000,len:16,sec:true,suppressed:true,snd:[3200,.04]},
+  /* ===== v490 부메랑 (보조무기, js/game-22.js): 탄약 불필요 · 돌아와야 다시 던진다 */
+  boomerang:{name:'부메랑',short:'부메랑',cal:'c45',mag:1,delay:.25,auto:false,spread:.02,rec:0,reload:.5,speed:720,mul:1,rar:4,range:460,noise:60,val:18000,len:4,sec:true,free:true,suppressed:true,boomer:true,snd:[500,.08]},
   /* ===== v428 GPS 발사기 (보조무기): GPS 화살 전용 · 멀리·곧게 나가는 5연발 ===== */
   gpsl:{name:'GPS 발사기',short:'GPS',cal:'carrow_g',mag:5,delay:.45,auto:false,spread:.002,rec:.003,reload:1.6,speed:1500,mul:1,rar:2,range:1200,noise:0,val:1500,len:18,sec:true,suppressed:true,snd:[2600,.04]},
   /* ===== v411 활 (주무기) ===== */
@@ -872,7 +874,7 @@ function itemInfo(it){
     case 'part':return {name:'지뢰 부품',sub:'제작소 재료 · ₩'+fmt(it.v),ico:'부품',det:'지뢰 해체로 얻는 부품 · 메인 메뉴 제작소에서 부품 n개로 위력 n 지뢰 제작'};
     case 'tool':{var tl=TOOLS[it.id];return {name:tl.name,sub:it.id==='shield'?'내구 '+(it.hp||SHIELD_HP)+'/'+SHIELD_HP:'특수 장비',ico:tl.ico,det:tl.desc+(it.id==='shield'?' · 내구 '+(it.hp||SHIELD_HP)+'/'+SHIELD_HP:'')+' · ₩'+fmt(it.v)}}
     case 'pick':return {name:'락픽',sub:'설치형 · 잠긴 보안문을 10초 후 개방',ico:'락픽',det:'잠긴 보안문에서 E를 눌러 설치 · 10초 후 문 개방 · 출격 시 원하는 만큼 휴대'};
-    case 'weapon':{var d=WEAP[it.w.id],pl=pelOf(d);return {name:d.name,sub:d.free?'탄약 불필요':it.w.mag.n+'/'+d.mag,ico:'총',det:(d.free?'탄약 불필요':CAL[d.cal].name)+(d.cal==='cdart'?' · 피해 없음 · 기절 '+TRANQ_T[it.w.sel||1]+'초':' · 피해 '+Math.round(calDmg(d.cal,it.w.sel||1)*d.mul)+(pl>1?'×'+pl:''))+' · '+Math.round(60/d.delay)+'RPM · '+(d.free?'탄창 없음':'탄창 '+it.w.mag.n+'/'+d.mag)+(CAL[d.cal].note?' · '+CAL[d.cal].note+'탄':'')+(d.slow?' · 이동 −'+Math.round(d.slow*100)+'%':'')+(d.use>1?' · 한 번에 탄창 '+d.use+'발 소모':'')+(d.cw?' · 커스텀 · '+(d.shell?'펌프식 (한 번에 '+(d.ins||1)+'발)':'탄창식')+' · 제작: '+d.by:'')}}
+    case 'weapon':{var d=WEAP[it.w.id],pl=pelOf(d);return {name:d.name,sub:d.free?'탄약 불필요':it.w.mag.n+'/'+d.mag,ico:'총',det:(d.free?'탄약 불필요':CAL[d.cal].name)+(d.boomer?' · 피해 '+BM_DMG+' · 갈 때·올 때 관통':d.cal==='cdart'?' · 피해 없음 · 기절 '+TRANQ_T[it.w.sel||1]+'초':' · 피해 '+Math.round(calDmg(d.cal,it.w.sel||1)*d.mul)+(pl>1?'×'+pl:''))+' · '+Math.round(60/d.delay)+'RPM · '+(d.free?'탄창 없음':'탄창 '+it.w.mag.n+'/'+d.mag)+(CAL[d.cal].note?' · '+CAL[d.cal].note+'탄':'')+(d.slow?' · 이동 −'+Math.round(d.slow*100)+'%':'')+(d.use>1?' · 한 번에 탄창 '+d.use+'발 소모':'')+(d.cw?' · 커스텀 · '+(d.shell?'펌프식 (한 번에 '+(d.ins||1)+'발)':'탄창식')+' · 제작: '+d.by:'')}}
     default:return it.pkx?{name:it.name,sub:'락픽실 전용 · ₩'+fmt(it.v),ico:'물품',det:'이 맵의 락픽 전용 방에서만 나오는 고유 물품 · ₩'+fmt(it.v)}:{name:it.name,sub:'₩'+fmt(it.v),ico:'물품'};
   }
 }
