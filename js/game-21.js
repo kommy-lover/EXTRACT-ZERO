@@ -137,7 +137,7 @@ function btBoard(c){
   var F=R.flood,t=F.boats[c.bt];if(!t||t.dead||t.rem>0||F.drive!=null||P.downed)return;
   conts=conts.filter(function(q){return q!==t.use});if(R.near===t.use)R.near=null;
   F.drive=t.i;F.arm=false;t.eng=true;t.v=0;P.x=t.x;P.y=t.y;P.swim=false;P.rel=null;P.heal=null;mouse.down=false;mouse.r=false;throwCharging=false;
-  toast('보트 탑승 · WASD 운전 · L 시동 끄기/켜기 · E 내리기 · 시동을 켜면 공격할 수 없고, 끄면 조용히 떠내려가며 사격할 수 있습니다','#4fc3d9');sfxTick(95,.5,.2,'sawtooth');
+  toast('보트 탑승 · WASD 운전 · C 시동 끄기/켜기 · E 내리기 · 시동을 켜면 공격할 수 없고, 끄면 조용히 떠내려가며 사격할 수 있습니다','#4fc3d9');sfxTick(95,.5,.2,'sawtooth');
   btSend(t);
 }
 function btToggle(){

@@ -40,8 +40,8 @@ function drawRanges(vx,vy,vw,vh){
 function onKey(code){
   if(paused){if(code==='Escape')setPause(false);return}
   if(cnDriving()){if(code==='KeyE'){trcExit(false);return}if(code!=='Escape'&&code!=='Tab'&&code!=='KeyM')return}
-  if(btDriving()){if(code==='KeyE'){btExit(false);return}if(code==='KeyL'){btToggle();return}
-    if(code==='KeyC'||code==='KeyG'||(btPowered()&&code!=='Escape'&&code!=='Tab'&&code!=='KeyM'))return}
+  if(btDriving()){if(code==='KeyE'){btExit(false);return}if(code==='KeyC'){btToggle();return}
+    if(code==='KeyG'||(btPowered()&&code!=='Escape'&&code!=='Tab'&&code!=='KeyM'))return}
   switch(code){
     case 'Escape':
       if(!$('inv').hidden||lootC){closeLoot();$('inv').hidden=true}else setPause(true);break;
@@ -257,7 +257,6 @@ var TDEF=[
 ['N','KeyN','N','드론소음','right:80px;bottom:258px;width:64px','tap'],
 ['W','KeyK','🔧','수리','left:80px;bottom:134px;width:64px','hold'],
 ['E','KeyE','E','수색','left:8px;bottom:10px;width:64px','hold'],
-['L','KeyL','⚓','시동','left:80px;bottom:196px;width:64px','tap'],
 ['F','KeyF','F','획득','left:8px;bottom:72px;width:64px','tap'],
 ['C','KeyC','C','살금','left:8px;bottom:134px;width:64px','tap'],
 ['K','','📍','수색지시','left:8px;bottom:196px;width:64px','cmd'],
@@ -269,7 +268,7 @@ var TDEF=[
 var TDEFM={};
 TDEF.forEach(function(d){TDEFM[d[0]]=d});
 for(var tsi=0;tsi<4;tsi++)TDEFM['S'+tsi]=['S'+tsi,'Digit'+(tsi+1),'','','','tap'];
-var TGR={O:'gun',R:'gun',T:'gun',Q:'thr',Z:'thr',G:'mine',X:'mine',E:'use',F:'use',L:'use',K:'use',Y:'use',U:'use'},TTY={O:1,T:1,Z:1,X:1,U:1};
+var TGR={O:'gun',R:'gun',T:'gun',Q:'thr',Z:'thr',G:'mine',X:'mine',E:'use',F:'use',K:'use',Y:'use',U:'use'},TTY={O:1,T:1,Z:1,X:1,U:1};
 function tuiBuild(){
   var h='<div class="jh" id="jhL">이동</div><div class="jh" id="jhR">조준<br>많이 당기면<br>사격</div><div class="jb" id="jbM"><div class="jk"></div></div><div class="jb aim" id="jbA"><div class="jk"></div></div><div class="tslots">',i;
   for(i=0;i<4;i++)h+='<button type="button" class="tb" tabindex="-1" data-b="S'+i+'"><span>'+(i+1)+'</span><small>-</small></button>';
@@ -423,9 +422,9 @@ function tuiFrame(){
   tBtns.U.lastChild.textContent=hn;tBtns.Y.lastChild.textContent=hcn?'팀원치료 ×'+hcn:'팀원치료';tBtns.Y.classList.toggle('hot',!!R.mt);
   tBtns.Q.lastChild.textContent=tc?'투척 ×'+tc:'투척';tBtns.G.lastChild.textContent=mnn?'지뢰 ×'+mnn:'지뢰설치';
   for(i=0;i<4;i++){var b=tBtns['S'+i];b.lastChild.textContent=(i===3?meleeShort():P.w[i]?WEAP[P.w[i].id].short:'-');b.classList.toggle('on',P.cur===i)}
-  tBtns.L.lastChild.textContent=btPowered()?'시동끄기':'시동켜기';
+  tBtns.C.lastChild.textContent=btDriving()?(btPowered()?'시동끄기':'시동켜기'):'살금';
   tBtns.E.classList.toggle('hot',!!(R.near||R.dm||R.da));
-  tBtns.C.classList.toggle('on',sneakOn);
+  tBtns.C.classList.toggle('on',btDriving()?!btPowered():sneakOn);
   tBtns.Q.classList.toggle('dim',!hasT);tBtns.Z.classList.toggle('dim',!hasT);
   tBtns.G.classList.toggle('dim',!hasM);tBtns.X.classList.toggle('dim',!hasM);
   tBtns.K.hidden=!hasA;
@@ -449,7 +448,7 @@ function tuiAvail(){
     Q:thrIds().length>0,Z:thrIds().length>1,
     G:mineCount()>0,X:minePws().length>1,
     H:tuiCanHeal(),B:hasBomb,N:scouts.length>0,
-    W:!!trcFixable()||!!btFixable(),L:btDriving(),
+    W:!!trcFixable()||!!btFixable(),
     E:!!(R.near||R.dm||R.da||lootC)||cnDriving()||btDriving(),F:!!(R.near||lootC),
     Y:!!(R.mpAll&&window.MPG&&MPG.hasMate())&&healList().length>0,U:!!(R.mpAll&&window.MPG&&MPG.hasMate())&&healList().length>1};
 }
