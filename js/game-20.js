@@ -350,15 +350,41 @@ function trcUpdate(dt){
   if(C.drive!=null&&(P.downed||R.spec))trcExit(true);
   C.trc.forEach(function(t){if(t.flash>0)t.flash-=dt;if(t.rem>0){t.rem-=dt;if(t.rem<=0){t.rem=0;trcPark(t)}}else if(t.roll&&!t.dead)trcRoll(t,dt);});
 }
-function trcDraw(x,y,a,driver,now){
+function trcDraw(x,y,a,driver,now,k){
+  if(k==null)k=1;
   ctx.save();ctx.translate(x,y);ctx.rotate(a);
   ctx.fillStyle='#1c1c1a';ctx.fillRect(-46,-29,38,16);ctx.fillRect(-46,13,38,16);ctx.fillRect(20,-23,22,10);ctx.fillRect(20,13,22,10);
   ctx.fillStyle='#3f7a3a';ctx.fillRect(-36,-15,56,30);ctx.fillRect(14,-11,32,22);
   ctx.fillStyle='#24363f';ctx.fillRect(-30,-12,26,24);ctx.strokeStyle='#cfe0b8';ctx.lineWidth=2;ctx.strokeRect(-30,-12,26,24);
   ctx.fillStyle='#111';ctx.beginPath();ctx.arc(24,0,5,0,TAU);ctx.fill();
   ctx.fillStyle='#ffe9a0';ctx.fillRect(43,-9,4,5);ctx.fillRect(43,4,4,5);
+  if(k<.75)trcDents(k);
   if(driver){ctx.fillStyle='#d8b894';ctx.beginPath();ctx.arc(-17,0,8,0,TAU);ctx.fill();ctx.strokeStyle='#222';ctx.lineWidth=2;ctx.stroke()}
   ctx.restore();
+  if(k<.5)trcSmoke(x,y,a,now,k);
+}
+/* v483: 내구도 단계별 파손. 75% 아래 긁힘·전조등 · 50% 아래 깨진 유리·찌그러진 보닛·연기 · 25% 아래 뜯긴 바퀴덮개·불길 */
+function trcDents(k){
+  function poly(col,p){ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(p[0],p[1]);for(var i=2;i<p.length;i+=2)ctx.lineTo(p[i],p[i+1]);ctx.closePath();ctx.fill()}
+  function line(col,w,p){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(p[0],p[1]);for(var i=2;i<p.length;i+=2)ctx.lineTo(p[i],p[i+1]);ctx.stroke()}
+  line('#b9c2a8',1.5,[-34,-13,-22,-7]);line('#b9c2a8',1.5,[6,9,19,14]);line('#8a5a2a',2,[18,-10,30,-4]);
+  poly('#2b2b22',[2,-15,10,-15,6,-8]);
+  ctx.fillStyle='#2a2a24';ctx.fillRect(43,4,4,5); /* 전조등 한쪽 깨짐 */
+  if(k>=.5)return;
+  line('#eef6ff',1,[-30,-8,-20,-2,-24,6,-12,11]);line('#eef6ff',1,[-20,-2,-8,-9]);line('#eef6ff',1,[-20,-2,-6,3]);
+  poly('#35352c',[22,-11,40,-11,33,-3,45,1,30,6,24,-2]);
+  poly('#1b1b17',[-12,15,0,15,-7,7]);ctx.fillStyle='#2a2a24';ctx.fillRect(43,-9,4,5);
+  if(k>=.25)return;
+  poly('#12110f',[18,-11,46,-11,46,11,30,9,20,2]); /* 뜯긴 보닛 · 드러난 엔진 */
+  ctx.fillStyle='#5a5248';ctx.fillRect(26,-6,6,12);ctx.fillRect(36,-6,6,12);
+  poly('#181612',[-36,-15,-14,-15,-22,-4,-36,-2]);
+  ctx.fillStyle='#0b0b0a';ctx.fillRect(-52,17,20,10);ctx.fillRect(30,-30,18,8); /* 터진 타이어 · 떨어져 나온 바퀴 */
+}
+function trcSmoke(x,y,a,now,k){
+  var ex=x+Math.cos(a)*30,ey=y+Math.sin(a)*30,n=k<.25?6:3,i;
+  for(i=0;i<n;i++){var u=(now*.8+i/n)%1;ctx.fillStyle=(k<.25?'rgba(30,28,26,':'rgba(170,170,165,')+((1-u)*.55)+')';
+    ctx.beginPath();ctx.arc(ex+Math.sin(now*2+i*2.4)*u*14,ey-u*(k<.25?70:44),5+u*(k<.25?16:10),0,TAU);ctx.fill()}
+  if(k<.25){var fl=Math.sin(now*14);cnFlame(ex-5,ey+6,7,18+fl*4,'rgba(255,110,30,.85)');cnFlame(ex+6,ey+7,6,13-fl*4,'rgba(255,190,60,.85)')}
 }
 function trcBar(t){
   if(t.hp>=TRC_HP&&R.corn.drive!==t.i)return;
@@ -372,7 +398,7 @@ function trcWreck(t,now){
 }
 function cnDrawDriving(now){
   var C=R.corn;
-  C.trc.forEach(function(t){var mine=C.drive===t.i;if(mine||(t.rem>0&&canSee(t.x,t.y))){trcDraw(t.x,t.y,t.a,mine||!t.coast,now);if(mine)trcBar(t)}});
+  C.trc.forEach(function(t){var mine=C.drive===t.i;if(mine||(t.rem>0&&canSee(t.x,t.y))){trcDraw(t.x,t.y,t.a,mine||!t.coast,now,t.hp/TRC_HP);if(mine)trcBar(t)}});
 }
 /* ===== 수확기: 정해진 길을 돌며 밭을 밀어 버린다. 위치는 (기준 거리, 기준 시각, 방향)으로 정해져 멀티에서도 같다 ===== */
 function hvInit(){
@@ -465,7 +491,7 @@ function cnDrawSolid(r,now){
     ctx.fillStyle='#4a5a7a';ctx.fillRect(x-14,y-8,28,16);ctx.strokeStyle='#e0bc4c';ctx.lineWidth=2;ctx.beginPath();for(i=-1;i<=1;i++){ctx.moveTo(x-28,y);ctx.lineTo(x-37,y+i*7);ctx.moveTo(x+28,y);ctx.lineTo(x+37,y+i*7)}ctx.stroke();
     ctx.fillStyle='#d9a84a';ctx.beginPath();ctx.arc(x,y,15,0,TAU);ctx.fill();ctx.fillStyle='#8a5a2a';ctx.beginPath();ctx.arc(x,y,8,0,TAU);ctx.fill();return}
   var t=R.corn.trc[r.ti];if(t&&t.dead){trcWreck(t,now);return}
-  if(t){trcDraw(t.x,t.y,t.a,false,now);trcBar(t);
+  if(t){trcDraw(t.x,t.y,t.a,false,now,t.hp/TRC_HP);trcBar(t);
     if(dist(P.x,P.y,t.x,t.y)<220){ctx.font='700 11px "Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.fillStyle='#cfe8a8';ctx.fillText('트랙터',t.x,t.y-r.h/2-8)}}
 }
 function hvMini(k){
