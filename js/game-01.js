@@ -383,7 +383,7 @@ function invToolCount(id){var n=0;P.inv.forEach(function(s){if(s.k==='tool'&&s.i
 function toolUse(i){var it=P.inv[i];if((it.n||1)>1)it.n--;else P.inv.splice(i,1);if(!$('inv').hidden)renderInv()}
 /* 방패: (vx,vy) 로 날아오는 총알이 앞쪽이면 막는다 */
 function shieldBlock(b){
-  if(P.downed||P.inHatch||cnDriving())return false;
+  if(P.downed||P.inHatch||cnDriving()||btDriving()||flSwimming())return false;
   var i=invTool('shield');if(i<0)return false;
   if(Math.abs(angDiff(Math.atan2(-b.vy,-b.vx),shieldAng()))>SHIELD_ARC)return false;
   var it=P.inv[i];if(!(it.hp>0))it.hp=SHIELD_HP;
@@ -566,6 +566,10 @@ var MAPS={
   corn:{id:'corn',name:'옥수수 농장',col:'#c9d65a',W:4200,H:3200,time:840,sm:1.1,bn:5,bw:[260,380],bh:[220,300],gap:420,cv:28,ck:[['crate',55],['barrier',25],['car',20]],out:16,corn:1,
     g:'#4a3f2a',pc:['#433924','#52462f','#3d3421','#584b33','#473c28'],tf:'#6b6a34',mg:'#2a2417',fc:['#5a4a34','#53442f','#60503a'],
     desc:'키 큰 작물 속 숨바꼭질 · 잎 흔들림·밟힌 자국 · 밭을 미는 수확기(세우기·돌리기) · 밭에 불 지르기 · 14분'},
+  /* v486 수몰 도시 (js/game-21.js) */
+  flood:{id:'flood',name:'수몰 도시',col:'#4fc3d9',W:4600,H:3600,time:840,sm:1,bn:0,bw:[240,420],bh:[200,320],gap:120,cv:0,ck:[['crate',55],['barrier',45],['car',0]],out:0,flood:1,
+    g:'#14384a',pc:['#113040','#173e52','#0f2b3a','#1a4356','#133546'],tf:'#2a5a68',mg:'#163a4c',fc:['#6b6660','#5f6468','#66685a'],
+    desc:'물에 잠긴 시가지 · 옥상 파밍 · 모터보트(시끄러움) · 시동 끄면 조용히 표류하며 사격 · 총에 맞으면 침수 · 헤엄 중엔 무방비 · 14분'},
   /* v462 폐놀이공원 (js/game-18.js) */
   park:{id:'park',name:'폐놀이공원',col:'#ff8aa0',W:4400,H:3600,time:840,sm:1,bn:0,bw:[240,420],bh:[200,320],gap:120,cv:90,ck:[['crate',55],['barrier',35],['car',10]],out:28,park:1,
     g:'#29252c',pc:['#221f26','#2d2933','#1e1b22','#322d38','#272330'],tf:'#3f3a48',mg:'#19161f',fc:['#3f3947','#39343f','#45404d'],

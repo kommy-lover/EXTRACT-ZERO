@@ -75,7 +75,7 @@ function renderLoot(){
 var lootHover=-1;
 function autoLoot(){
   if(!lootC){
-    if(R.near){var nc=R.near;if(nc.sw){toggleBelts(nc);return}if(nc.gen){toast(nc.trc!=null?'E 유지 · 트랙터 타기':nc.hvb?hvPrompt(nc):nc.cnk!=null?cnPrompt(nc):nc.msw!=null?mtPrompt(nc):nc.pkp||nc.pkf?pkPrompt(nc):nc.mc!=null||nc.mpanel?musPrompt(nc):nc.cpl?cplPrompt(nc):nc.fv?fvPrompt(nc):nc.hg?hgPrompt(nc):nc.rxc?'반응로 · 압력이 오르면 냉각 밸브(E 길게)로 식혀야 합니다':nc.rv?(nc.on?nc.name+' 냉각 중 · '+Math.ceil(nc.cdT)+'초 후 재사용':nc.name+'는 E를 '+RV_HOLD+'초간 누르고 있어야 합니다'):nc.crn?(nc.on?nc.name+' 가동 중':'크레인 제어실은 E를 '+CRANE_HOLD+'초간 누르고 있어야 가동됩니다'):nc.vlt?'금고는 E를 12초간 누르고 있어야 열립니다':nc.ctl?'제어실은 E를 '+CTL_HOLD+'초간 누르고 있어야 해킹됩니다':nc.brk?'배전함은 E를 '+BRK_HOLD+'초간 누르고 있어야 해킹됩니다':'발전기는 E를 8초간 누르고 있어야 가동됩니다','#e8a33a');return}if(nc.lock){tryUnlock(nc);return}if(nc.items.length||!nc.opened)openLoot(nc);else{toast('비어 있습니다');nc.opened=true;return}}
+    if(R.near){var nc=R.near;if(nc.sw){toggleBelts(nc);return}if(nc.gen){toast(nc.bt!=null?'E 유지 · 보트 타기':nc.trc!=null?'E 유지 · 트랙터 타기':nc.hvb?hvPrompt(nc):nc.cnk!=null?cnPrompt(nc):nc.msw!=null?mtPrompt(nc):nc.pkp||nc.pkf?pkPrompt(nc):nc.mc!=null||nc.mpanel?musPrompt(nc):nc.cpl?cplPrompt(nc):nc.fv?fvPrompt(nc):nc.hg?hgPrompt(nc):nc.rxc?'반응로 · 압력이 오르면 냉각 밸브(E 길게)로 식혀야 합니다':nc.rv?(nc.on?nc.name+' 냉각 중 · '+Math.ceil(nc.cdT)+'초 후 재사용':nc.name+'는 E를 '+RV_HOLD+'초간 누르고 있어야 합니다'):nc.crn?(nc.on?nc.name+' 가동 중':'크레인 제어실은 E를 '+CRANE_HOLD+'초간 누르고 있어야 가동됩니다'):nc.vlt?'금고는 E를 12초간 누르고 있어야 열립니다':nc.ctl?'제어실은 E를 '+CTL_HOLD+'초간 누르고 있어야 해킹됩니다':nc.brk?'배전함은 E를 '+BRK_HOLD+'초간 누르고 있어야 해킹됩니다':'발전기는 E를 8초간 누르고 있어야 가동됩니다','#e8a33a');return}if(nc.lock){tryUnlock(nc);return}if(nc.items.length||!nc.opened)openLoot(nc);else{toast('비어 있습니다');nc.opened=true;return}}
     else return;
   }
   var c=lootC;
@@ -348,6 +348,11 @@ function startRaid0(){
     toast('세워 둔 트랙터(미니맵 초록)는 E 로 타고 몰 수 있습니다 · 빠르지만 시끄럽고 눈에 띕니다. 총·충돌로 차체가 부서지면 폭발합니다 · 옆에서 K 를 누르고 있으면 수리, 타는 동안에는 공격할 수 없습니다','#9ad77a');
     toast('등유통(E)·폭발물·소이탄으로 밭에 불을 지를 수 있습니다 · 시야가 트이지만 불길은 그 밭 전체로 번집니다','#ff8a3a');
   }
+  if(mp.flood){
+    toast('수몰 도시 · 옥상에서 파밍하고 물은 보트(미니맵 하늘색)로 건너세요 · 헤엄치면 느리고 총을 못 씁니다','#4fc3d9');
+    toast('보트는 빠르지만 시끄럽습니다 · L 로 시동을 끄면 조용히 떠내려가며 사격할 수 있습니다','#e8c14a');
+    toast('총에 맞으면 물이 새서 가라앉습니다 · 옥상에 올라 보트 곁에서 K 를 눌러 수리하세요','#ff8a3a');
+  }
   if(mp.park){
     toast('폐놀이공원 · 귀신의 집은 코앞만 보이고, 거울 미로에는 총을 쏘지 않는 가짜 스캐브가 섞여 있습니다','#ff8aa0');
     toast('배전반(미니맵 노랑)에서 전원을 켜면 '+PK_ON+'초 동안 놀이기구가 움직이고 관람차 보관함을 열 수 있습니다 · 음악에 스캐브가 몰립니다','#e8c14a');
@@ -528,14 +533,17 @@ function update(dt){
   if(P.cur===3&&P.mel)speed*=meleeStats().spd;
   var wsl=curW();if(wsl&&WEAP[wsl.id].slow)speed*=1-WEAP[wsl.id].slow;if(P.boost>0)speed*=1.18;if(P.spdT>0)speed*=P.spdM;if(P.frostT>0)speed*=.6;if(R.ship)speed*=holdSlow();if(R.train&&!P.sneak&&trRoof(P.y))speed*=TR_ROOF_SPD;
   if(P.downed)speed=CRAWL_SPD;
+  if(R.flood)speed=flSpeed(speed);
   P.spd=moving?speed:0;
   if(cnDriving()){trcDrive(moving?mx:0,moving?my:0,dt);moving=0;mouse.down=false;mouse.r=false}
+  else if(btDriving()){btDrive(moving?mx:0,moving?my:0,dt);moving=0;if(btPowered()){mouse.down=false;mouse.r=false}}
   else if(R.lake){if(!P.downed)speed*=coldSpeed()*(P.wet?.45:1)*(R.aval?avalSlow():1);P.spd=moving?speed:0;snowMove(mx,my,speed,moving,dt)}
   else if(moving)moveEnt(P,mx*speed*dt,my*speed*dt);
   if(R.map.snow)stampPrints(dt);
   stampScavPrints(dt);
   P.noise=(!moving?40:P.sprint?380:P.sneak?70:170)*R.bz;if(R.fac&&P.onBelt)P.noise*=.5;
   if(cnDriving())P.noise=(P.spd>20?420:220)*R.bz; /* v476: 엔진 소리 */
+  if(R.flood&&(btDriving()||P.swim))P.noise=flNoise(moving);
   if(SET.rng.snd&&moving&&!P.downed){sndFx(P.x,P.y,P.noise,P.ang,'a')}
   var camLd=.12+.23*clamp(((P.scopeM||1)-1)/.9,0,1);
   cam.x+=((P.x+(mouse.wx-P.x)*camLd)-cam.x)*Math.min(1,dt*9);
@@ -643,7 +651,7 @@ function update(dt){
   for(i=0;i<conts.length;i++){var c=conts[i],dd=dist(P.x,P.y,c.x,c.y);if(!c.buried&&dd<bd&&(c.mc!=null||los(P.x,P.y,c.x,c.y))){bd=dd;best=c}}
   if(hasPick())solids.forEach(function(door){if(door.kind!=='lock'||door.cell)return;var d0=dist(P.x,P.y,door.x+door.w/2,door.y+door.h/2);if(d0>=52||d0>=bd)return;var lk=conts.filter(function(x){return x.lock&&x.rect===door})[0];if(!lk)lk=door.pickCont||(door.pickCont={lock:true,vid:door.vid||'문',name:'잠긴 문',x:0,y:0,w:18,h:18,rect:door});lk.x=door.x+door.w/2;lk.y=door.y+door.h/2;bd=d0;best=lk});
   if(R.prison&&hasPick())R.prison.cells.forEach(function(ce){if(!ce.locked)return;var d0=dist(P.x,P.y,ce.door.x+ce.door.w/2,ce.door.y+ce.door.h/2);if(d0<52&&d0<bd){bd=d0;best=ce.door.pickCont||(ce.door.pickCont={lock:true,vid:'감방',name:'잠긴 감방 문',x:ce.door.x+ce.door.w/2,y:ce.door.y+ce.door.h/2,w:18,h:18,rect:ce.door,cell:ce})}});
-  if(P.downed||cnDriving())best=null;R.near=best;
+  if(P.downed||cnDriving()||btDriving())best=null;R.near=best;
   if(keys.KeyE&&best&&best.gen&&!best.sw&&(!best.on||turRehack(best))&&!(best.mc!=null&&!hasPick())&&!(best.hg&&!hospBO())&&!(best.slot&&(best.cd>0||!best.safe))&&!CG.open&&!lootC&&!paused){
     R.gc=(R.gc||0)+dt;R.gcN=(R.gcN||0)-dt;
     if(R.gcN<=0){R.gcN=2;if(best.mc==null&&!best.mpanel)alertScavs(best.x,best.y,(best.brk||best.ctl||best.trt||best.rv||best.slot)?340:best.vlt?900:650);if(!best.brk&&!best.trt&&best.mc==null&&!best.mpanel)sfxTick(130,.25,.08,'sawtooth')}
@@ -691,14 +699,14 @@ function updBullets(dt){
         var t2=rayCircle(sx,sy,ux,uy,s.x,s.y,s.r,tHit);if(t2<tHit){tHit=t2;target=s;hitRect=false}}
       if(R.mpAll&&window.MPG&&b.src!=='t'&&(b.src!=='a'||b.dr)){
         var rl=MPG.alive();for(j=0;j<rl.length;j++){var rp=rl[j];if(rp.id===b.owner||MPG.same(b.owner,rp.id))continue;var t7=rayCircle(sx,sy,ux,uy,rp.x,rp.y,14,tHit);if(t7<tHit){tHit=t7;target=null;rtgt=rp;hitRect=false}}
-        if(b.src==='r'&&state==='raid'&&!R.spec&&!MPG.same(b.owner,null)){var t8=rayCircle(sx,sy,ux,uy,P.x,P.y,cnDriving()?TRC_R:P.r,tHit);if(t8<tHit){tHit=t8;target=P;rtgt=null;hitRect=false}}
+        if(b.src==='r'&&state==='raid'&&!R.spec&&!MPG.same(b.owner,null)){var t8=rayCircle(sx,sy,ux,uy,P.x,P.y,cnDriving()?TRC_R:btDriving()?BT_R:P.r,tHit);if(t8<tHit){tHit=t8;target=P;rtgt=null;hitRect=false}}
       }
       if(b.src==='t'&&R.mpAll&&window.MPG){
         var tl=MPG.alive();for(j=0;j<tl.length;j++){var tp=tl[j];if(tp.id===b.owner||MPG.same(b.owner,tp.id))continue;var t10=rayCircle(sx,sy,ux,uy,tp.x,tp.y,14,tHit);if(t10<tHit){tHit=t10;target=null;rtgt=tp;hitRect=false}}
-        if(state==='raid'&&!R.spec&&b.owner!==MPG.myId()&&!MPG.same(b.owner,null)){var t11=rayCircle(sx,sy,ux,uy,P.x,P.y,cnDriving()?TRC_R:P.r,tHit);if(t11<tHit){tHit=t11;target=P;rtgt=null;hitRect=false}}
+        if(state==='raid'&&!R.spec&&b.owner!==MPG.myId()&&!MPG.same(b.owner,null)){var t11=rayCircle(sx,sy,ux,uy,P.x,P.y,cnDriving()?TRC_R:btDriving()?BT_R:P.r,tHit);if(t11<tHit){tHit=t11;target=P;rtgt=null;hitRect=false}}
       }
     }else{
-      var t3=state==='raid'&&!R.spec?rayCircle(sx,sy,ux,uy,P.x,P.y,cnDriving()?TRC_R:P.r,tHit):Infinity;if(t3<tHit){tHit=t3;target=P;hitRect=false}
+      var t3=state==='raid'&&!R.spec?rayCircle(sx,sy,ux,uy,P.x,P.y,cnDriving()?TRC_R:btDriving()?BT_R:P.r,tHit):Infinity;if(t3<tHit){tHit=t3;target=P;hitRect=false}
       if(R.mpAll&&window.MPG){var zl=MPG.alive();for(j=0;j<zl.length;j++){if(zl[j].id===R.spec)continue;var t9=rayCircle(sx,sy,ux,uy,zl[j].x,zl[j].y,14,tHit);if(t9<tHit){tHit=t9;target=null;hitRect=false;rtgt=zl[j]}}}
       for(j=0;j<cdrones.length;j++){var cd2=cdrones[j];if(cd2.hp<=0)continue;var t6=rayCircle(sx,sy,ux,uy,cd2.x,cd2.y,cd2.r,tHit);if(t6<tHit){tHit=t6;target=cd2;hitRect=false}}
       if(R.allies)for(j=0;j<R.allies.length;j++){var al2=R.allies[j];if(al2.dead||al2.down)continue;var t4=rayCircle(sx,sy,ux,uy,al2.x,al2.y,al2.r,tHit);if(t4<tHit){tHit=t4;target=al2;hitRect=false}}
@@ -1009,6 +1017,7 @@ function render(){
   if(R.mus)drawMus(now,vx,vy,vw,vh);
   if(R.metro){drawMetroGround(now,vx,vy,vw,vh);drawMetroLast(now)}
   if(R.corn)drawCornGround(now,vx,vy,vw,vh);
+  if(R.flood)drawFloodGround(now,vx,vy,vw,vh);
   if(R.park){drawParkGround(now,vx,vy,vw,vh);drawParkFakes(now,vx,vy,vw,vh)}
   if(R.mines.length||blasts.length||(R.mtr&&R.mtr.length))drawMines(now,vx,vy,vw,vh);
   if((R.barr&&R.barr.length)||R.gb)drawBarr(now);
@@ -1114,6 +1123,7 @@ function render(){
   if(!R.spec)drawShield()
   if(P.hitT>0&&!R.spec){ctx.strokeStyle='rgba(224,83,63,'+clamp(P.hitT,0,1)+')';ctx.lineWidth=5;ctx.beginPath();ctx.arc(P.x,P.y,34,P.hitDir-.5,P.hitDir+.5);ctx.stroke()}
   if(R.corn)cnDrawDriving(now);
+  if(R.flood)drawFloodSwim(now);
   /* particles */
   for(i=0;i<parts.length;i++){var pp=parts[i];ctx.fillStyle=pp.col;ctx.globalAlpha=clamp(1-pp.t/pp.life,0,1);
     if(GFX.q>=2){ctx.beginPath();ctx.arc(pp.x,pp.y,1.1+1.4*clamp(1-pp.t/pp.life,0,1),0,TAU);ctx.fill()}else ctx.fillRect(pp.x-1.5,pp.y-1.5,3,3)}
@@ -1241,6 +1251,7 @@ function buildMiniStatic(){
   if(R.ship){c.fillStyle='#10405e';c.fillRect(0,0,mmc.width,mmc.height);hullPath(c,k,0);c.fillStyle='#5a4c3a';c.fill();c.strokeStyle='#c9ced3';c.lineWidth=1.5;c.stroke();var hr=holdRect();c.fillStyle='#3a332a';c.fillRect(hr.x*k,hr.y*k,hr.w*k,hr.h*k);c.strokeRect(hr.x*k,hr.y*k,hr.w*k,hr.h*k);c.fillStyle='#ffd050';c.fillRect(hatchPos().x*k-2,hatchPos().y*k-2,5,5)}
   floors.forEach(function(f){c.fillStyle='#434840';c.fillRect(f.x*k,f.y*k,f.w*k,f.h*k)});
   if(R.corn)cnMiniStatic(c,k);
+  if(R.flood)flMiniStatic(c,k);
   if(R.mineZ)R.mineZ.forEach(function(z){c.fillStyle='rgba(224,83,63,.22)';c.strokeStyle='rgba(232,163,58,.85)';c.lineWidth=1.2;c.beginPath();c.arc(z.x*k,z.y*k,z.r*k,0,TAU);c.fill();c.setLineDash([3,3]);c.stroke();c.setLineDash([])});
   if(R.lake){c.fillStyle='rgba(150,205,230,.75)';c.beginPath();c.ellipse(R.lake.x*k,R.lake.y*k,R.lake.rx*k,R.lake.ry*k,0,0,TAU);c.fill()}
   if(R.aval)R.aval.forEach(function(a){c.strokeStyle='rgba(255,140,100,.9)';c.lineWidth=1;c.setLineDash([3,2]);c.strokeRect(a.x*k,a.y*k,a.w*k,a.h*k);c.setLineDash([])});
@@ -1279,6 +1290,7 @@ function drawMini(){
   if(R.mus)musMini(k);
   if(R.park)pkMini(k);
   if(R.corn)cnMini(k);
+  if(R.flood)flMini(k);
   if(R.metro)mtMini(k);
   if(R.port){
     R.port.lights.forEach(function(l){mctx.fillStyle=l.on?'#fff3b0':'#555';mctx.beginPath();mctx.arc(l.x*k,l.y*k,2.5,0,TAU);mctx.fill();

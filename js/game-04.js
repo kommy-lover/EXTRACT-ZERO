@@ -103,6 +103,7 @@ function navBuild(){
     var s=solids[i],x0=Math.max(0,Math.floor((s.x-15)/cs)),x1=Math.min(nx-1,Math.floor((s.x+s.w+15)/cs)),y0=Math.max(0,Math.floor((s.y-15)/cs)),y1=Math.min(ny-1,Math.floor((s.y+s.h+15)/cs));
     for(y=y0;y<=y1;y++)for(x=x0;x<=x1;x++)blk[y*nx+x]=1;
   }
+  if(R&&R.flood)for(y=0;y<ny;y++)for(x=0;x<nx;x++)if(!flOnRoof((x+.5)*cs,(y+.5)*cs))blk[y*nx+x]=1; /* v486: 스캐브는 물에 들어가지 않는다 */
   NAV={cs:cs,nx:nx,ny:ny,blk:blk,n:solids.length,at:R?R.clock:0};
 }
 function navFree(c){
@@ -354,7 +355,7 @@ function drawAllies(now){
 }
 /* ============ 항구 야간: 서치라이트 + 배전함 ============ */
 var PORT_R=420,BRK_HOLD=6,LIGHT_RANGE=640,LIGHT_HALF=.2,SPOT_T=.5,PORT_ZN=['북서','북동','남서','남동'];
-function genHold(c){return c&&c.trc!=null?TRC_HOLD:c&&c.hvb?HV_HOLD:c&&c.cnk!=null?CN_CAN_HOLD:c&&c.msw!=null?MT_SW_HOLD:c&&c.pkp?PK_HOLD:c&&c.pkf?PK_FER_HOLD:c&&c.mc!=null?MUS_PICK_T:c&&c.mpanel?MUS_PANEL_T:c&&c.cpl?TR_CPL_HOLD:c&&c.fv?FV_HOLD:c&&c.slot?(c.safe?SAFE_HOLD:SLOT_HOLD):c&&c.hg?HG_HOLD:c&&c.rv?RV_HOLD:c&&c.alt?ALT_HOLD:c&&c.crn?CRANE_HOLD:c&&c.vlt?VAULT_HOLD:c&&c.brk?BRK_HOLD:c&&c.trt?TUR_HOLD:c&&c.ctl?CTL_HOLD:GEN_HOLD}
+function genHold(c){return c&&c.bt!=null?BT_HOLD:c&&c.trc!=null?TRC_HOLD:c&&c.hvb?HV_HOLD:c&&c.cnk!=null?CN_CAN_HOLD:c&&c.msw!=null?MT_SW_HOLD:c&&c.pkp?PK_HOLD:c&&c.pkf?PK_FER_HOLD:c&&c.mc!=null?MUS_PICK_T:c&&c.mpanel?MUS_PANEL_T:c&&c.cpl?TR_CPL_HOLD:c&&c.fv?FV_HOLD:c&&c.slot?(c.safe?SAFE_HOLD:SLOT_HOLD):c&&c.hg?HG_HOLD:c&&c.rv?RV_HOLD:c&&c.alt?ALT_HOLD:c&&c.crn?CRANE_HOLD:c&&c.vlt?VAULT_HOLD:c&&c.brk?BRK_HOLD:c&&c.trt?TUR_HOLD:c&&c.ctl?CTL_HOLD:GEN_HOLD}
 /* 컨테이너 줄(2~4개 이어 붙임, 가로/세로)을 간격 64 이상으로 흩뿌려 미로 같은 골목을 만든다. 북쪽 가장자리는 바다(통과 불가) */
 function buildPortCont(){
   solids.push({x:0,y:0,w:W,h:110,kind:'water'});
@@ -1129,7 +1130,7 @@ function smokeBlock(x1,y1,x2,y2){
 }
 var throwCharging=false;
 function beginThrow(){
-  if(P.downed||P.heal||lootC||paused||thrCdT>0)return;
+  if(P.downed||P.heal||lootC||paused||thrCdT>0||flBusy())return;
   var id=selThr();if(!id){toast('투척류가 없습니다 · 맵 고유 재료로 제작소에서 만드세요');return}
   if(!TI.on&&throwCharging){throwCharging=false;toast('투척 조준 취소');return}
   throwCharging=true;if(!TI.on)toast('투척 조준 · 좌클릭: 던지기 · Q 또는 우클릭: 취소','#70e6be');
@@ -1171,7 +1172,7 @@ function drawThrowAim(){
   ctx.fillStyle='#d9f5e8';ctx.font='700 12px "Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.fillText(TI.on?'놓으면 던짐':'좌클릭: 던지기',a.x,a.y-24);ctx.restore();
 }
 function throwThr(){
-  if(P.downed||P.heal||lootC||paused||thrCdT>0)return;
+  if(P.downed||P.heal||lootC||paused||thrCdT>0||flBusy())return;
   var id=selThr();if(!id){toast('투척류가 없습니다 · 맵 고유 재료로 제작소에서 만드세요');return}
   for(var i=0;i<P.inv.length;i++){var x=P.inv[i];if(x.k==='thr'&&x.id===id){x.n--;if(x.n<=0)P.inv.splice(i,1);break}}
   var aim=throwAimPoint(),tx=aim.x,ty=aim.y,ang=aim.ang;
@@ -1405,6 +1406,7 @@ function updEnv(dt){
   if(R.mus)updMus(dt);
   if(R.park)updPark(dt);
   if(R.corn){updCorn(dt);if(state!=='raid'&&!R.spec)return}
+  if(R.flood)updFlood(dt);
   if(R.metro){updMetro(dt);if(state!=='raid'&&!R.spec)return}
   updHunt(dt);
   if(R.fac)updFactory(dt);

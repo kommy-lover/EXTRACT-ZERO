@@ -538,6 +538,7 @@ function mpWorld(o){
   if(o.k==='pkfer'){if(R.park)pkOpen(true);return}
   if(o.k==='hv'){if(R.corn&&isFinite(+o.s)&&isFinite(+o.t))hvApply(+o.s,+o.t,o.d<0?-1:1);return}
   if(o.k==='trc'){trcRecv(o);return}
+  if(o.k==='bt'){btRecv(o);return}
   if(o.k==='cnf'){if(R.corn)cnIgnite(o.i|0,true);return}
   if(o.k==='cnk'){var cnc=R.corn&&R.corn.cans[o.i|0];if(cnc)cnLight(cnc,true);return}
   if(o.k==='mpanel'){if(R.mus)musPanel(R.mus.panel,true);return}
@@ -853,6 +854,7 @@ function genMap(){
   if(MP.indoor)buildIndoor();
   if(MP.park)buildPark();
   if(MP.metro)buildMetro();
+  if(MP.flood)buildFlood();
   if(MP.terrain)buildTerrain(t);
   if(MP.fixed){[[700,400,430,300],[1430,400,460,320],[2320,420,500,320],[600,1900,500,350],[1500,1900,500,350],[2450,1900,550,360],[1550,1100,650,450]].forEach(function(c){makeBuilding(c[0],c[1],c[2],c[3],t)});[[500,1050,150,28,"barrier"],[1080,1450,40,130,"crate"],[1300,900,140,28,"barrier"],[2200,1520,150,28,"barrier"],[2940,1240,40,130,"crate"],[1050,1740,110,42,"car"],[2230,2210,110,42,"car"],[3150,850,140,28,"barrier"],[1880,570,32,110,"crate"],[300,1200,150,28,"barrier"],[850,1250,28,130,"barrier"],[1300,1500,120,42,"car"],[2400,1250,140,28,"barrier"],[2700,1550,40,110,"crate"],[1100,1050,28,120,"barrier"],[3050,1500,130,28,"barrier"],[2250,2450,140,28,"barrier"],[1250,2500,110,42,"car"],[800,1600,110,42,"car"],[3200,2100,28,130,"barrier"],[1300,1250,32,100,"crate"]].forEach(function(c){solids.push({x:c[0],y:c[1],w:c[2],h:c[3],kind:c[4]})})}
   if(MP.vault){
@@ -968,14 +970,14 @@ function genMap(){
   /* patrol waypoints */
   if(MP.indoor)indoorWps.forEach(function(p){if(p.x>150&&p.x<W-150&&p.y>150&&p.y<H-150&&pointFree(p.x,p.y,18)&&!inGas(p.x,p.y,50)&&!inRad(p.x,p.y,60))wps.push({x:p.x,y:p.y})});
   blds.forEach(function(b){b.doors.forEach(function(d){if(!inGas(d.ox,d.oy,50)&&!inMine(d.ox,d.oy,60)&&!inRad(d.ox,d.oy,60))wps.push({x:d.ox,y:d.oy});if(!b.vault&&!inGas(d.ix,d.iy,50))wps.push({x:d.ix,y:d.iy})})});
-  tries=0;var wpn=Math.round(110*Math.max(.7,AR));while(wps.length<wpn&&tries++<5000){var wx=rnd(160,W-160),wy=rnd(160,H-160);if(pointFree(wx,wy,24)&&!inVault(wx,wy,60)&&!inGas(wx,wy,50)&&!inMine(wx,wy,60)&&!inRad(wx,wy,60)&&!inBlock(wx,wy,40)&&!onIce(wx,wy,20)&&!inHold(wx,wy))wps.push({x:wx,y:wy})}
+  tries=0;var wpn=Math.round(110*Math.max(.7,AR));while(wps.length<wpn&&tries++<5000){var wx=rnd(160,W-160),wy=rnd(160,H-160);if(pointFree(wx,wy,24)&&!inVault(wx,wy,60)&&!inGas(wx,wy,50)&&!inMine(wx,wy,60)&&!inRad(wx,wy,60)&&!inBlock(wx,wy,40)&&flOnRoof(wx,wy,24)&&!onIce(wx,wy,20)&&!inHold(wx,wy))wps.push({x:wx,y:wy})}
   if(MP.fac)wps=wps.filter(function(w){return !inVent(w.x,w.y,30)&&!R.fac.cranes.some(function(c){return dist(w.x,w.y,c.pad.x,c.pad.y)<c.pad.r+20})});
   if(MP.indoor||MP.terrain)finishIndoor();
   if(MP.lab)finishLab();
   if(MP.fire)wps=wps.filter(function(w){return !inJet(w.x,w.y,30)&&!R.ref.oils.some(function(o){return dist(w.x,w.y,o.x,o.y)<o.r+20})});
   /* v379: 황무지는 스캐브가 없어 일반 상자가 공짜 돈이 된다 — 제단과 락픽 방만 남긴다 */
   if(MP.alt)conts=conts.filter(function(c){return c.alt});
-  if(!MP.train)placePickRoom();
+  if(!MP.train&&!MP.flood)placePickRoom();
   if(R.map.snow){buildLakeLoot();buildDrums();buildAvalLoot()}
   if(MP.corn)buildCorn();
 }

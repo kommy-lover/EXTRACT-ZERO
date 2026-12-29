@@ -431,7 +431,7 @@ function drawSubject(s,now){
   if(s.flash>0){ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.arc(0,0,15,0,TAU);ctx.fill()}
   ctx.restore();
 }
-function useGen(c){if(c.trc!=null){trcBoard(c);return}if(c.hvb){hvUse(c);return}if(c.cnk!=null){cnLight(c);return}if(c.msw!=null){mtUse(c);return}if(c.pkp||c.pkf){pkUse(c);return}if(c.mc!=null){musPick(c);return}if(c.mpanel){musPanel(c);return}if(c.cpl){useCoupler(c);return}if(c.fv){useFireValve(c);return}if(c.slot){c.safe?useSafe(c):useSlot(c);return}if(c.hg){useHospGen(c);return}if(c.rv){useValve(c);return}if(c.alt){useAlt(c);return}if(c.crn){useCrane(c);return}if(c.vlt){useVault(c);return}if(c.ctl){useCtl(c);return}if(c.brk){useBreaker(c);return}if(c.trt){useTurretCtl(c);return}
+function useGen(c){if(c.bt!=null){btBoard(c);return}if(c.trc!=null){trcBoard(c);return}if(c.hvb){hvUse(c);return}if(c.cnk!=null){cnLight(c);return}if(c.msw!=null){mtUse(c);return}if(c.pkp||c.pkf){pkUse(c);return}if(c.mc!=null){musPick(c);return}if(c.mpanel){musPanel(c);return}if(c.cpl){useCoupler(c);return}if(c.fv){useFireValve(c);return}if(c.slot){c.safe?useSafe(c):useSlot(c);return}if(c.hg){useHospGen(c);return}if(c.rv){useValve(c);return}if(c.alt){useAlt(c);return}if(c.crn){useCrane(c);return}if(c.vlt){useVault(c);return}if(c.ctl){useCtl(c);return}if(c.brk){useBreaker(c);return}if(c.trt){useTurretCtl(c);return}
   if(c.on){toast(c.name+' 가동 중','#e8a33a');return}
   var L=R.lab;c.on=true;c.nt=0;c.noiseT=60;L.n++;
   c.lights.forEach(function(ix){L.cells[ix].on=true});
@@ -445,7 +445,7 @@ function useGen(c){if(c.trc!=null){trcBoard(c);return}if(c.hvb){hvUse(c);return}
     alertScavs(c.x,c.y,2600);
   }
 }
-function drawGen(c,now){if(c.trc!=null)return;if(c.hvb){hvDrawCtl(c,now);return}if(c.cnk!=null){cnDrawCan(c,now);return}if(c.msw!=null){mtDrawSwitch(c,now);return}if(c.pkp||c.pkf){pkDrawBox(c,now);return}if(c.mc!=null||c.mpanel)return;if(c.cpl){drawCoupler(c,now);return}if(c.fv){drawFireValve(c,now);return}if(c.slot){drawSlot(c,now);return}if(c.hg){drawHospGen(c,now);return}if(c.rxc){drawReactor(c,now);return}if(c.rv){drawValve(c,now);return}if(c.alt){drawAlt(c,now);return}if(c.sw){drawSwitch(c,now);return}if(c.crn){drawCrane(c,now);return}if(c.vlt){drawVaultObj(c,now);return}if(c.ctl){drawCtl(c,now);return}if(c.brk){drawBrk(c,now);return}if(c.trt){drawTurretCtl(c,now);return}
+function drawGen(c,now){if(c.trc!=null||c.bt!=null)return;if(c.hvb){hvDrawCtl(c,now);return}if(c.cnk!=null){cnDrawCan(c,now);return}if(c.msw!=null){mtDrawSwitch(c,now);return}if(c.pkp||c.pkf){pkDrawBox(c,now);return}if(c.mc!=null||c.mpanel)return;if(c.cpl){drawCoupler(c,now);return}if(c.fv){drawFireValve(c,now);return}if(c.slot){drawSlot(c,now);return}if(c.hg){drawHospGen(c,now);return}if(c.rxc){drawReactor(c,now);return}if(c.rv){drawValve(c,now);return}if(c.alt){drawAlt(c,now);return}if(c.sw){drawSwitch(c,now);return}if(c.crn){drawCrane(c,now);return}if(c.vlt){drawVaultObj(c,now);return}if(c.ctl){drawCtl(c,now);return}if(c.brk){drawBrk(c,now);return}if(c.trt){drawTurretCtl(c,now);return}
   var on=c.on,pl=.5+.5*Math.sin(now*(on?9:2)+c.x);
   ctx.fillStyle='#3a3f3a';ctx.fillRect(c.x-19,c.y-14,38,28);
   ctx.strokeStyle=on?'rgba(121,182,101,'+(.6+.4*pl)+')':'rgba(224,83,63,'+(.4+.5*pl)+')';ctx.lineWidth=2;ctx.strokeRect(c.x-19,c.y-14,38,28);
@@ -1364,6 +1364,7 @@ function barrBlast(x,y,r,dmg){
   if(R&&R.drm)drumBlast(x,y,r);
   if(R&&R.ref)tankBlast(x,y,r);
   if(R&&R.corn){cnBlast(x,y,r);trcBlast(x,y,r,dmg)}
+  if(R&&R.flood)btBlast(x,y,r,dmg);
   if(R&&R.casino)slotBlast(x,y,r,dmg);
   if(!R||!R.barr)return;
   for(var i=0;i<R.barr.length;i++){var b=R.barr[i];if(!b.up||b.wreck||b.rem)continue;var rc=b.rect,d=dist(x,y,clamp(x,rc.x,rc.x+rc.w),clamp(y,rc.y,rc.y+rc.h));
@@ -1465,7 +1466,7 @@ function drawBarrUp(now){
 }
 function updPlant(dt){
   if(R.gb){
-    if(lootC||paused||P.heal||P.downed||mineCount()<=0||!isBarr(selMine())){R.gb=false;R.pl=!!keys.KeyG;return}
+    if(lootC||paused||P.heal||P.downed||flSwimming()||btDriving()||mineCount()<=0||!isBarr(selMine())){R.gb=false;R.pl=!!keys.KeyG;return}
     if(!keys.KeyG){R.gb=false;R.pl=false;plantBarr();return}
     return;
   }

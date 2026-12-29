@@ -516,6 +516,7 @@ function freePoint(minFar){
     if(inVault(x,y,30)||inGas(x,y,40))continue;
     if(R.rch&&!rchOK(x,y))continue;
     if(inHold(x,y))continue;
+    if(!flOnRoof(x,y,22))continue;
     if(pointFree(x,y,22))return {x:x,y:y};
   }
   return {x:W/2,y:H/2};
@@ -728,6 +729,7 @@ var SNEAK_SPREAD=.5,SNEAK_RECOIL=.6; /* v122: 살금걸음(앉기) 시 기본 �
 /* v76: 교도소 정비 통로(개구멍) 안에서는 총·칼 사용 불가 */
 function hatchBlock(){
   if(P&&(P.wet||P.bury>0))return true;
+  if(cnDriving()||(P&&flBusy()))return true; /* v486: 트랙터·시동 켠 보트·헤엄 중에는 터치 조준으로도 못 쏜다 */
   if(!P||!P.inHatch)return false;
   var t=performance.now();if(!P.hatchMsg||t-P.hatchMsg>1500){P.hatchMsg=t;toast('정비 통로 안에서는 총과 칼을 쓸 수 없습니다','#e0533f')}
   return true;
@@ -971,6 +973,7 @@ var MEL_STAND=33,MEL_R=36; /* v146: 타격 사거리는 예전 그대로 36, 근
 function hurtPlayer(dmg,cls,fromAng,melee,hx,hy,fx,zf){
   if(P.downed&&R&&R.mpAll)return; /* v205: 멀티에서 쓰러진 사람은 피해를 받지 않고 시간만 흐른다 */
   if(cnDriving()){P.hitDir=fromAng;shake=Math.min(shake+2,7);sfxTick(420,.07,.1,'square');spark(P.x-Math.cos(fromAng||0)*26,P.y-Math.sin(fromAng||0)*26,'#d9c27a',5);trcDamage(R.corn.trc[R.corn.drive],dmg,'차체');return} /* v476: 타고 있으면 차체가 맞는다 */
+  if(btDriving()){var bt=btBoat();btDamage(bt,dmg);if(bt.eng){P.hitDir=fromAng;shake=Math.min(shake+2,7);sfxTick(420,.07,.1,'square');return}} /* v486: 시동 켠 보트는 선체가 맞고, 표류 중엔 몸도 맞는다 */
   var zone=zf||hitZone(P,hx,hy);
   var r=resolveHit(dmg,cls,zone,P.eq.helmet,P.eq.armor,fx,zone==='head'?(P.upHT>0?P.upH:0):(P.upAT>0?P.upA:0));
   var finalD=Math.max(0,r.d-(P.guard>0?P.guardRed:0));P.hp-=finalD;P.hurt=.7;P.hitT=.9;P.hitDir=fromAng;shake=Math.min(shake+3,7);
@@ -1128,6 +1131,7 @@ function nearWp(s){
   return b||freePoint(0);
 }
 function pickWaypoint(s){
+  if(R.flood){flWaypoint(s);return}
   if(s.beat&&musWaypoint(s))return;
   if(s.guard&&R.bank){var gb=R.bank.bld;for(var q=0;q<30;q++){var gx=rnd(gb.x+gb.t+30,gb.x+gb.w-gb.t-30),gy=rnd(gb.y+gb.t+30,gb.y+gb.h-gb.t-30);if(pointFree(gx,gy,16)){s.target={x:gx,y:gy};s.wpT=0;s.state='patrol';s.waiting=0;return}}}
   var list=wps.filter(function(w){var d=dist(w.x,w.y,s.x,s.y);return d>200&&d<950});
@@ -1283,6 +1287,7 @@ function updScav(s,dt){
   s.tgv=T;s.exposed=R.range?clear&&d<wd.range*.9:T.rid?(clear&&d<Math.min(VIS_BASE,560)):T.faction?(clear&&d<wd.range*.9):(clear&&d<VIS_R&&onScreen(s.x,s.y,40)&&((!R.map.lab&&!R.map.port&&!hospBO())||canSee(s.x,s.y)));
   var hk=T.hideT>0?T.hideM||.35:T.hid?.35:1; /* v380: 딜러 조끼 — 알아채는 속도 감소 */
   if(rig)hk*=TRC_SPOT;
+  if(R.flood&&T===P&&btDriving()){vr*=btPowered()?1.35:.7;hk*=btPowered()?2:.6} /* v486: 모터 소리 · 조용한 표류 */
   if(seen){s.react+=dt*hk;s.lastKnown={x:T.x,y:T.y};if(s.react>=s.reactT&&s.state!=='combat'){s.state='combat';s.lostT=0}}
   else if(heard){s.react+=dt*.8*hk;s.lastKnown={x:T.x+rnd(-60,60),y:T.y+rnd(-60,60)};if(s.state==='patrol'&&s.react>=s.reactT*.7){s.state='search';s.target=s.lastKnown;s.searchT=0}}
   else s.react=Math.max(0,s.react-dt*.5);
@@ -1313,7 +1318,7 @@ function updScav(s,dt){
       else if(d<MEL_STAND-6)scavMove(s,s.x-(T.x-s.x),s.y-(T.y-s.y),(s.msp||170)*.45,dt);
       else s.spd=0;
       if(s.meleeT>0)s.meleeT-=dt;
-      if(d<MEL_R+(T===P&&cnDriving()?TRC_R:0)&&s.meleeT<=0&&los(s.x,s.y,T.x,T.y)){s.meleeT=.8; /* v77: 적 근접도 벽 너머 불가 */var md2=s.mdmg||24;if(T===P)P.scavHitT=R.clock;if(T===P)hurtPlayer(md2,2,toP+Math.PI,true);else if(T.rid)MPG.zMelee(T.rid,md2,toP+Math.PI);else if(T.drone)hitCombat(T,md2,s.x,s.y);else if(T.faction)hitScavFromScav(T,md2,2,'body',null,s);else hitAlly(T,md2,2,'body',null,null,Math.atan2(s.y-T.y,s.x-T.x))}
+      if(d<MEL_R+(T===P&&cnDriving()?TRC_R:T===P&&btDriving()?BT_R:0)&&s.meleeT<=0&&los(s.x,s.y,T.x,T.y)){s.meleeT=.8; /* v77: 적 근접도 벽 너머 불가 */var md2=s.mdmg||24;if(T===P)P.scavHitT=R.clock;if(T===P)hurtPlayer(md2,2,toP+Math.PI,true);else if(T.rid)MPG.zMelee(T.rid,md2,toP+Math.PI);else if(T.drone)hitCombat(T,md2,s.x,s.y);else if(T.faction)hitScavFromScav(T,md2,2,'body',null,s);else hitAlly(T,md2,2,'body',null,null,Math.atan2(s.y-T.y,s.x-T.x))}
     }else{
       var pref=PREF[s.w.id]||380;
       var mv=0,sp=125;

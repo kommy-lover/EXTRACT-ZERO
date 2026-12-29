@@ -1,0 +1,314 @@
+'use strict';
+/* ===== v486 수몰 도시: 옥상 파밍 · 헤엄 · 모터보트(시동/표류) · 침수와 수리 =====
+   물은 solids 가 아니다. 옥상(R.flood.roofs)과 널빤지 다리(R.flood.br) 위가 아니면 물.
+   몰고 있는 보트는 운전자 기기에서만, 세워 둔 보트는 각 기기가 계산하고 'bt' 이벤트로 맞춘다 */
+var BT_R=28,BT_V=430,BT_BACK=150,BT_HOLD=.6,BT_FIXD=75,BT_BAIL=30,BT_LEAK=.012,BT_LEAKMAX=12,BT_SPLASH=.03,BT_DRAG=55,BT_CUR=24,
+    BT_EAR=800,BT_IDLE=320,SWIM_SPD=68,SWIM_SNEAK=42;
+function flIn(r,x,y,m){return x>=r.x+m&&x<=r.x+r.w-m&&y>=r.y+m&&y<=r.y+r.h-m}
+function flOnRoof(x,y,m){
+  var F=R&&R.flood;if(!F)return true;m=m||0;var i;
+  for(i=0;i<F.roofs.length;i++)if(flIn(F.roofs[i],x,y,m))return true;
+  if(!m)for(i=0;i<F.br.length;i++)if(flIn(F.br[i],x,y,0))return true;
+  return false;
+}
+/* ---- 맵 생성 ---- */
+function buildFlood(){
+  var F=R.flood={roofs:[],br:[],boats:[],drive:null,arm:false,sendT:0,noiseT:0,cur:rnd(0,TAU),deco:[],fix:null,swimMsg:false},i,j;
+  function roof(x,y,w,h,kind){
+    var r={x:Math.round(x),y:Math.round(y),w:Math.round(w),h:Math.round(h),kind:kind||'',c:F.roofs.length,col:pick(['#6b6660','#5f6468','#74605a','#66685a','#5c5f6b'])};
+    F.roofs.push(r);return r;
+  }
+  /* 스폰·탈출 지점은 선착장 옥상 */
+  spawns.concat(extracts).forEach(function(p){
+    var w=340,h=260,x=clamp(p.x-w/2,40,W-40-w),y=clamp(p.y-h/2,40,H-40-h);
+    if(!F.roofs.some(function(r){return flIn(r,p.x,p.y,60)}))roof(x,y,w,h,'dock');
+  });
+  var mall=roof(W/2-380,H/2-260,760,520,'mall');
+  var cols=Math.max(3,Math.round(W/720)),rows=Math.max(3,Math.round(H/640)),cw=W/cols,ch=H/rows;
+  for(j=0;j<rows;j++)for(i=0;i<cols;i++){
+    var w=Math.min(rnd(270,440),cw-200),h=Math.min(rnd(220,360),ch-200),o={x:i*cw+rnd(100,Math.max(100,cw-w-100)),y:j*ch+rnd(100,Math.max(100,ch-h-100)),w:w,h:h};
+    if(F.roofs.some(function(r){return rectsOverlap(o,r,170)}))continue;
+    roof(o.x,o.y,o.w,o.h);
+  }
+  /* 널빤지 다리: 걸어서 건널 수 있지만 보트의 뱃길은 막는다 */
+  var cand=[],L=F.roofs;
+  for(i=0;i<L.length;i++)for(j=0;j<L.length;j++){
+    var a=L[i],b=L[j],gx=b.x-(a.x+a.w),gy=b.y-(a.y+a.h),lo,hi;
+    if(gx>0&&gx<430){lo=Math.max(a.y,b.y)+20;hi=Math.min(a.y+a.h,b.y+b.h)-20;
+      if(hi-lo>=56)cand.push({a:a,b:b,x:a.x+a.w-8,y:Math.round(rnd(lo,hi-56)),w:gx+16,h:56})}
+    if(gy>0&&gy<430){lo=Math.max(a.x,b.x)+20;hi=Math.min(a.x+a.w,b.x+b.w)-20;
+      if(hi-lo>=56)cand.push({a:a,b:b,x:Math.round(rnd(lo,hi-56)),y:a.y+a.h-8,w:56,h:gy+16})}
+  }
+  var want=Math.round(L.length*.28);
+  cand.xzShuf().forEach(function(q){
+    if(F.br.length>=want||q.a.c===q.b.c)return;
+    if(L.some(function(r){return r!==q.a&&r!==q.b&&rectsOverlap(q,r,20)})||F.br.some(function(r){return rectsOverlap(q,r,60)}))return;
+    F.br.push({x:q.x,y:q.y,w:Math.round(q.w),h:q.h});
+    var from=q.b.c,to=q.a.c;L.forEach(function(r){if(r.c===from)r.c=to});
+  });
+  function keep(x,y,d){return spawns.concat(extracts).some(function(p){return dist(p.x,p.y,x,y)<d})}
+  /* 옥상 엄폐물과 상자 */
+  L.forEach(function(r){
+    var n=r.kind==='mall'?9:r.kind==='dock'?1:ri(1,3),t=0,k=0,x,y;
+    while(k<n&&t++<80){
+      var kd=Math.random()<.6?'crate':'barrier',w=kd==='crate'?ri(36,56):Math.random()<.5?ri(90,120):26,h=kd==='crate'?w:w>40?26:ri(90,120);
+      var o={x:Math.round(rnd(r.x+50,r.x+r.w-50-w)),y:Math.round(rnd(r.y+50,r.y+r.h-50-h)),w:w,h:h,kind:kd};
+      if(o.x<r.x+40||o.y<r.y+40||keep(o.x+w/2,o.y+h/2,130)||solids.some(function(s){return rectsOverlap(o,s,44)})||F.br.some(function(s){return rectsOverlap(o,s,50)}))continue;
+      solids.push(o);k++;
+    }
+    var m=r.kind==='mall'?9:r.kind==='dock'?(Math.random()<.5?1:0):ri(1,3);t=0;k=0;
+    while(k<m&&t++<80){
+      x=rnd(r.x+34,r.x+r.w-34);y=rnd(r.y+34,r.y+r.h-34);
+      if(keep(x,y,110)||!pointFree(x,y,22)||conts.some(function(c){return dist(c.x,c.y,x,y)<70}))continue;
+      addContainer(x,y,r.kind==='mall'&&k<4?3:wpick(R.mode.bld));k++;
+    }
+    reserved.push({x:r.x+r.w/2,y:r.y+r.h/2,r:Math.max(r.w,r.h)/2});
+  });
+  /* 물 아래 잠긴 것들 (그림만) */
+  for(i=0;i<Math.round(W*H/90000);i++)F.deco.push({x:rnd(0,W),y:rnd(0,H),w:rnd(50,190),h:rnd(34,120),k:Math.random()<.35?1:0});
+  /* 보트: 시작 지점마다 한 대, 그 밖에 몇 대 */
+  function boatAt(r){
+    var sides=[[r.x+r.w/2,r.y-38,0],[r.x+r.w/2,r.y+r.h+38,0],[r.x-38,r.y+r.h/2,Math.PI/2],[r.x+r.w+38,r.y+r.h/2,Math.PI/2]].xzShuf();
+    for(var s=0;s<4;s++){var p=sides[s];
+      if(p[0]<70||p[1]<70||p[0]>W-70||p[1]>H-70||flOnRoof(p[0],p[1])||F.br.some(function(q){return flIn({x:q.x-50,y:q.y-50,w:q.w+100,h:q.h+100},p[0],p[1],0)})||F.boats.some(function(b){return dist(b.x,b.y,p[0],p[1])<200}))continue;
+      var t={i:F.boats.length,x:Math.round(p[0]),y:Math.round(p[1]),a:p[2],v:0,water:0,leak:0,eng:true,dead:false,rem:0,flash:0,crashT:-9,sendT:0,use:null};
+      t.use={gen:true,bt:t.i,name:'보트',x:t.x,y:t.y,w:24,h:24,items:[],tier:0};
+      F.boats.push(t);conts.push(t.use);return true}
+    return false;
+  }
+  spawns.forEach(function(s){var r=F.roofs.filter(function(q){return flIn(q,s.x,s.y,20)})[0];if(r)boatAt(r)});
+  var more=F.boats.length+Math.round(5*(R.map.mk||1)),tr=0;
+  while(F.boats.length<more&&tr++<200)boatAt(pick(F.roofs));
+}
+/* ---- 스캐브: 옥상에서만 산다 ---- */
+function flClu(x,y){var L=R.flood.roofs,i,b=null,bd=1e9;
+  for(i=0;i<L.length;i++){var r=L[i],d=dist(x,y,clamp(x,r.x,r.x+r.w),clamp(y,r.y,r.y+r.h));if(d<bd){bd=d;b=r}}
+  return b?b.c:0;
+}
+function flWaypoint(s){
+  var c=flClu(s.x,s.y),L=R.flood.roofs.filter(function(r){return r.c===c}),i;
+  for(i=0;i<30;i++){var r=pick(L),x=rnd(r.x+30,r.x+r.w-30),y=rnd(r.y+30,r.y+r.h-30);
+    if(pointFree(x,y,16)&&dist(x,y,s.x,s.y)>80){s.target={x:x,y:y};break}}
+  if(!s.target)s.target={x:s.x,y:s.y};
+  s.wpT=0;s.state='patrol';s.waiting=0;
+}
+function flKeepDry(){
+  for(var i=0;i<scavs.length;i++){var s=scavs[i];if(s.dead||s.dummy||(R.mpAll&&window.MPG&&MPG.zFollow(s)))continue;
+    if(flOnRoof(s.x,s.y)){if(!s.dry)s.dry={};s.dry.x=s.x;s.dry.y=s.y}
+    else if(s.dry){s.x=s.dry.x;s.y=s.dry.y;s.path=null}
+  }
+}
+/* ---- 상태 ---- */
+function btDriving(){return !!(R&&R.flood&&R.flood.drive!=null)}
+function btBoat(){return btDriving()?R.flood.boats[R.flood.drive]:null}
+function btPowered(){var t=btBoat();return !!(t&&t.eng)}
+function flSwimming(){return !!(R&&R.flood&&P&&!btDriving()&&!flOnRoof(P.x,P.y))}
+/* 총·칼·투척·지뢰를 쓸 수 없는 상태: 헤엄 중이거나 시동 켠 보트의 키를 잡고 있을 때 */
+function flBusy(){return flSwimming()||btPowered()}
+function flSpeed(speed){
+  P.swim=flSwimming();
+  if(!P.swim)return speed;
+  if(!R.flood.swimMsg){R.flood.swimMsg=true;toast('헤엄치는 중 · 느리고 총·칼을 쓸 수 없습니다 · 옥상이나 보트로 올라가세요','#4fc3d9')}
+  P.sprint=false;throwCharging=false;
+  return P.downed?Math.min(speed,SWIM_SNEAK):P.sneak?SWIM_SNEAK:SWIM_SPD;
+}
+function flNoise(moving){
+  var t=btBoat();
+  if(t)return (t.eng?(Math.abs(t.v)>30?480:240):25)*R.bz;
+  return (moving?(P.sneak?50:110):30)*R.bz;
+}
+/* ---- 보트 ---- */
+function btSend(t,extra){
+  if(!mpOn())return;
+  var o={k:'bt',i:t.i,x:Math.round(t.x),y:Math.round(t.y),a:Math.round(t.a*100)/100,w:Math.round(t.water),l:Math.round(t.leak*100)/100,e:t.eng?1:0,on:R.flood.drive===t.i?1:0,d:t.dead?1:0};
+  if(extra)for(var k in extra)o[k]=extra[k];
+  mpEv(o);
+}
+function btRecv(o){
+  var t=R.flood&&R.flood.boats[o.i|0];if(!t||t.dead||R.flood.drive===t.i||!isFinite(+o.x)||!isFinite(+o.y))return;
+  t.x=+o.x;t.y=+o.y;t.a=+o.a||0;t.eng=!!o.e;
+  if(o.f){t.water=clamp(+o.w||0,0,100);t.leak=clamp(+o.l||0,0,BT_LEAKMAX)}
+  else{t.water=Math.max(t.water,+o.w||0);t.leak=Math.max(t.leak,+o.l||0)}
+  if(o.d){btSink(t,true);return}
+  if(o.on){t.rem=2;conts=conts.filter(function(c){return c!==t.use})}else{t.rem=0;btPark(t)}
+}
+function btPark(t){t.use.x=t.x;t.use.y=t.y;if(!t.dead&&conts.indexOf(t.use)<0)conts.push(t.use)}
+function btBoard(c){
+  var F=R.flood,t=F.boats[c.bt];if(!t||t.dead||t.rem>0||F.drive!=null||P.downed)return;
+  conts=conts.filter(function(q){return q!==t.use});if(R.near===t.use)R.near=null;
+  F.drive=t.i;F.arm=false;t.eng=true;t.v=0;P.x=t.x;P.y=t.y;P.swim=false;P.rel=null;P.heal=null;mouse.down=false;mouse.r=false;throwCharging=false;
+  toast('보트 탑승 · WASD 운전 · L 시동 끄기/켜기 · E 내리기 · 시동을 켜면 공격할 수 없고, 끄면 조용히 떠내려가며 사격할 수 있습니다','#4fc3d9');sfxTick(95,.5,.2,'sawtooth');
+  btSend(t);
+}
+function btToggle(){
+  var t=btBoat();if(!t)return;
+  t.eng=!t.eng;mouse.down=false;mouse.r=false;throwCharging=false;P.rel=null;
+  toast(t.eng?'시동 켬 · 공격 불가':'시동 끔 · 조용히 표류 · 사격 가능 (몸이 드러납니다)',t.eng?'#e8a33a':'#79b665');sfxTick(t.eng?110:60,.3,.16,'sawtooth');
+  btSend(t);
+}
+function btExit(force){
+  var F=R.flood,t=btBoat();if(!t||(!force&&!F.arm))return;
+  F.drive=null;t.v=0;t.eng=false;btPark(t);
+  /* 가까운 옥상·다리가 있으면 그 위로, 없으면 보트 옆 물속으로 */
+  var best=null,bd=BT_R+70,all=F.roofs.concat(F.br),i;
+  for(i=0;i<all.length;i++){var r=all[i],m=Math.min(P.r+2,r.w/2,r.h/2),x=clamp(t.x,r.x+m,r.x+r.w-m),y=clamp(t.y,r.y+m,r.y+r.h-m),d=dist(t.x,t.y,x,y);
+    if(d<bd&&pointFree(x,y,P.r-2)){bd=d;best={x:x,y:y}}}
+  if(best){P.x=best.x;P.y=best.y}else{var sx=-Math.sin(t.a)*(BT_R+P.r+6),sy=Math.cos(t.a)*(BT_R+P.r+6);P.x=t.x+sx;P.y=t.y+sy}
+  resolveEnt(P);P.spd=0;btSend(t);
+}
+/* 보트는 옥상·다리에 부딪힌다 */
+function btPush(t){
+  var all=R.flood.roofs.concat(R.flood.br),i,hit=false;
+  for(i=0;i<all.length;i++){var r=all[i];
+    if(t.x+BT_R<r.x||t.x-BT_R>r.x+r.w||t.y+BT_R<r.y||t.y-BT_R>r.y+r.h)continue;
+    var cx=clamp(t.x,r.x,r.x+r.w),cy=clamp(t.y,r.y,r.y+r.h),dx=t.x-cx,dy=t.y-cy,d2=dx*dx+dy*dy;
+    if(d2>=BT_R*BT_R)continue;hit=true;
+    if(d2>.0001){var d=Math.sqrt(d2),p=(BT_R-d)/d;t.x+=dx*p;t.y+=dy*p}
+    else{var l=t.x-r.x,rr=r.x+r.w-t.x,u=t.y-r.y,b=r.y+r.h-t.y,m=Math.min(l,rr,u,b);
+      if(m===l)t.x=r.x-BT_R;else if(m===rr)t.x=r.x+r.w+BT_R;else if(m===u)t.y=r.y-BT_R;else t.y=r.y+r.h+BT_R}
+  }
+  var ox=t.x,oy=t.y;t.x=clamp(t.x,BT_R+4,W-BT_R-4);t.y=clamp(t.y,BT_R+4,H-BT_R-4);
+  return hit||ox!==t.x||oy!==t.y;
+}
+/* 이동 루프에서 부른다. 시동 ON: 조종, OFF: 관성 + 물살 */
+function btDrive(mx,my,dt){
+  var F=R.flood,t=btBoat(),want=0;
+  if(t.eng){
+    var sink=1-.45*t.water/100;
+    if(mx||my){
+      var d=Math.atan2(my,mx),df=angDiff(d,t.a);
+      if(df>2.5&&t.v<40)want=-BT_BACK;
+      else{t.a=angToward(t.a,d,dt*(2.2+1.2*clamp(Math.abs(t.v)/BT_V,0,1)));want=(df>1.9?70:BT_V)*sink}
+    }
+    t.v+=clamp(want-t.v,-(want<0?300:200)*dt,300*dt);
+  }else t.v=Math.sign(t.v)*Math.max(0,Math.abs(t.v)-BT_DRAG*dt);
+  var px=t.x,py=t.y,cur=t.eng?0:BT_CUR;
+  t.x+=(Math.cos(t.a)*t.v+Math.cos(F.cur)*cur)*dt;t.y+=(Math.sin(t.a)*t.v+Math.sin(F.cur)*cur)*dt;
+  if(btPush(t)&&dist(px,py,t.x,t.y)<Math.abs(t.v)*dt*.4){
+    if(Math.abs(t.v)>300&&R.clock-t.crashT>.6){t.crashT=R.clock;shake=8;sfxTick(75,.3,.2,'square');btDamage(t,100)}
+    t.v*=.5;
+  }
+  P.x=t.x;P.y=t.y;P.spd=t.eng?Math.abs(t.v):0;
+  F.noiseT-=dt;
+  if(t.eng&&F.noiseT<=0){F.noiseT=.8;var moving=Math.abs(t.v)>30;sfxTick(70+Math.abs(t.v)*.15,.3,moving?.08:.03,'sawtooth');alertScavs(t.x,t.y,moving?BT_EAR:BT_IDLE)}
+  F.sendT-=dt;if(F.sendT<=0){F.sendT=.15;btSend(t)}
+}
+/* 총알·충돌·폭발: 구멍이 생겨 물이 샌다 */
+function btDamage(t,dmg){
+  if(!t||t.dead||!(dmg>0))return;
+  if(R.flood.drive===t.i&&admOn('god'))return;
+  var was=t.leak;t.leak=Math.min(BT_LEAKMAX,t.leak+dmg*BT_LEAK);t.water=Math.min(100,t.water+dmg*BT_SPLASH);t.flash=.15;
+  addFloater(t.x,t.y-34,'누수','#6fd0ff');
+  if(!(was>0)&&R.flood.drive===t.i)toast('보트에 구멍이 났습니다 · 옥상에 대고 내려서 K 로 수리하세요','#e8a33a');
+}
+function btBlast(x,y,r,dmg){
+  var L=R.flood.boats,i;
+  for(i=0;i<L.length;i++){var t=L[i];if(t.dead||t.rem>0||R.flood.drive===t.i)continue;var d=dist(x,y,t.x,t.y);
+    if(d<r+BT_R){btDamage(t,(dmg||60)*(1-clamp((d-BT_R)/r,0,1)*.6)*2)}}
+}
+function btSink(t,remote){
+  if(t.dead)return;
+  var F=R.flood,mine=F.drive===t.i;
+  t.dead=true;t.water=100;t.rem=0;
+  if(mine){F.drive=null;P.spd=0;toast('보트가 가라앉았습니다 · 헤엄쳐서 옥상으로 올라가세요','#e0533f')}
+  conts=conts.filter(function(c){return c!==t.use});if(R.near===t.use)R.near=null;
+  spark(t.x,t.y,'#cfeeff',22);sfxTick(60,.7,.2,'sine');
+  if(!remote)btSend(t,{d:1,f:1});
+}
+/* 옥상(또는 다리) 위에서 보트 곁에 서서 K 를 누르면 물을 퍼내고 구멍을 막는다 */
+function btFixable(){
+  if(!R||!R.flood||btDriving()||P.downed||R.spec||flSwimming())return null;
+  var L=R.flood.boats,best=null,bd=BT_FIXD,i;
+  for(i=0;i<L.length;i++){var t=L[i];if(t.dead||t.rem>0||!(t.water>0||t.leak>0))continue;var d=dist(P.x,P.y,t.x,t.y)-BT_R;if(d<bd){bd=d;best=t}}
+  return best;
+}
+function btRepair(dt){
+  var F=R.flood,t=keys.KeyK?btFixable():null;
+  if(F.fix&&F.fix!==t){if(!F.fix.dead)btSend(F.fix,{f:1});F.fix=null}
+  if(!t)return;
+  F.fix=t;t.leak=0;t.water=Math.max(0,t.water-BT_BAIL*dt);
+  F.fixT=(F.fixT||0)-dt;
+  if(F.fixT<=0){F.fixT=.5;sfxTick(700,.05,.07,'square');spark(t.x+rnd(-24,24),t.y+rnd(-12,12),'#cfeeff',5);btSend(t,{f:1})}
+  if(t.water<=0){toast('보트 수리 완료','#9ad77a');btSend(t,{f:1});F.fix=null}
+}
+function updFlood(dt){
+  var F=R.flood,i;
+  if(!keys.KeyE)F.arm=true;
+  flKeepDry();
+  btRepair(dt);
+  if(F.drive!=null&&(P.downed||R.spec))btExit(true);
+  for(i=0;i<F.boats.length;i++){var t=F.boats[i];if(t.dead)continue;
+    if(t.flash>0)t.flash-=dt;
+    if(t.rem>0){t.rem-=dt;if(t.rem<=0){t.rem=0;btPark(t)}continue}
+    if(t.leak>0){var was=t.water;t.water=Math.min(100,t.water+t.leak*dt);
+      if(F.drive===t.i&&was<70&&t.water>=70)toast('보트가 곧 가라앉습니다!','#e0533f');
+      if(t.water>=100){btSink(t,false);continue}}
+    if(F.drive===t.i)continue;
+    /* 타는 지점: 선체에서 나와 가장 가까운 쪽 */
+    var d=dist(P.x,P.y,t.x,t.y);
+    if(d>1&&d<130){var k=Math.min(BT_R,d)/d;t.use.x=t.x+(P.x-t.x)*k;t.use.y=t.y+(P.y-t.y)*k}
+    else{t.use.x=t.x;t.use.y=t.y}
+  }
+}
+/* ---- 그리기 ---- */
+function flDrawBoat(t,now){
+  var mine=R.flood.drive===t.i,moving=(mine||t.rem>0)&&t.eng;
+  ctx.save();ctx.translate(t.x,t.y);ctx.rotate(t.a);
+  if(moving){ctx.strokeStyle='rgba(220,245,255,.45)';ctx.lineWidth=3;ctx.beginPath();
+    for(var i=1;i<4;i++){var u=(now*3+i/3)%1;ctx.moveTo(-34-u*60,-10-u*22);ctx.lineTo(-44-u*66,-14-u*28);ctx.moveTo(-34-u*60,10+u*22);ctx.lineTo(-44-u*66,14+u*28)}ctx.stroke()}
+  ctx.fillStyle=t.flash>0?'#fff':'#d8d2c2';ctx.beginPath();ctx.moveTo(44,0);ctx.quadraticCurveTo(22,-24,-6,-23);ctx.lineTo(-36,-20);ctx.lineTo(-36,20);ctx.lineTo(-6,23);ctx.quadraticCurveTo(22,24,44,0);ctx.fill();
+  ctx.fillStyle='#8a5a3a';ctx.beginPath();ctx.moveTo(32,0);ctx.quadraticCurveTo(16,-16,-4,-16);ctx.lineTo(-30,-14);ctx.lineTo(-30,14);ctx.lineTo(-4,16);ctx.quadraticCurveTo(16,16,32,0);ctx.fill();
+  if(t.water>0){ctx.fillStyle='rgba(60,160,210,'+(.25+.55*t.water/100)+')';ctx.fillRect(-28,-12,44,24)}
+  ctx.fillStyle='#2a2c2e';ctx.fillRect(-48,-9,13,18);
+  ctx.restore();
+  if(mine||t.water>0){var k=t.water/100;ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(t.x-32,t.y+34,64,7);
+    ctx.fillStyle=k<.4?'#6fd0ff':k<.7?'#e8a33a':'#e0533f';ctx.fillRect(t.x-31,t.y+35,62*k,5)}
+  ctx.font='700 11px "Noto Sans KR",sans-serif';ctx.textAlign='center';
+  if(mine){ctx.fillStyle=t.eng?'#ffd27a':'#b9e0a6';ctx.fillText((t.eng?'시동 ON':'표류 중')+(t.water>0?' · 침수 '+Math.round(t.water)+'%':''),t.x,t.y-38)}
+  else if(btFixable()===t){ctx.fillStyle='#ffe9a0';ctx.fillText((TI.on?'🔧':'K')+' 누르고 있으면 수리 · 침수 '+Math.round(t.water)+'%',t.x,t.y+56)}
+}
+function drawFloodGround(now,vx,vy,vw,vh){
+  var F=R.flood,i,r,x,y;
+  function vis(o,m){return o.x<vx+vw+m&&o.x+o.w>vx-m&&o.y<vy+vh+m&&o.y+o.h>vy-m}
+  ctx.save();
+  ctx.fillStyle='#14384a';ctx.fillRect(vx,vy,vw,vh);
+  for(i=0;i<F.deco.length;i++){var d=F.deco[i];if(!vis(d,0))continue;
+    ctx.fillStyle=d.k?'rgba(10,24,30,.5)':'rgba(120,140,130,.13)';ctx.fillRect(d.x,d.y,d.w,d.h);
+    if(!d.k){ctx.strokeStyle='rgba(160,190,185,.14)';ctx.lineWidth=2;ctx.strokeRect(d.x+6,d.y+6,d.w-12,d.h-12)}}
+  ctx.strokeStyle='rgba(150,210,235,.2)';ctx.lineWidth=2;ctx.beginPath();
+  for(y=Math.floor(vy/80)*80;y<vy+vh+80;y+=80)for(x=Math.floor(vx/120)*120;x<vx+vw+120;x+=120){
+    var ox=x+((y/80|0)%3)*38+Math.sin(now*.9+y*.03)*12,oy=y+Math.sin(now*1.4+x*.02)*5;ctx.moveTo(ox,oy);ctx.quadraticCurveTo(ox+20,oy-6,ox+40,oy)}
+  ctx.stroke();
+  for(i=0;i<F.br.length;i++){r=F.br[i];if(!vis(r,10))continue;
+    ctx.fillStyle='#7a5c3a';ctx.fillRect(r.x,r.y,r.w,r.h);ctx.strokeStyle='#453220';ctx.lineWidth=2;ctx.beginPath();
+    if(r.w>r.h)for(x=r.x+18;x<r.x+r.w;x+=18){ctx.moveTo(x,r.y);ctx.lineTo(x,r.y+r.h)}else for(y=r.y+18;y<r.y+r.h;y+=18){ctx.moveTo(r.x,y);ctx.lineTo(r.x+r.w,y)}
+    ctx.stroke()}
+  for(i=0;i<F.roofs.length;i++){r=F.roofs[i];if(!vis(r,30))continue;
+    ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(r.x+10,r.y+12,r.w,r.h);
+    ctx.fillStyle=r.kind==='dock'?'#6e5a40':r.kind==='mall'?'#8a7a66':r.col;ctx.fillRect(r.x,r.y,r.w,r.h);
+    ctx.strokeStyle='rgba(230,230,220,.35)';ctx.lineWidth=8;ctx.strokeRect(r.x+4,r.y+4,r.w-8,r.h-8);
+    ctx.strokeStyle='rgba(0,0,0,.4)';ctx.lineWidth=2;ctx.strokeRect(r.x+9,r.y+9,r.w-18,r.h-18);
+    if(r.kind==='mall'){ctx.fillStyle='rgba(255,255,255,.18)';ctx.font='900 40px "Big Shoulders Display","Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.fillText('백화점 옥상',r.x+r.w/2,r.y+r.h/2+14)}}
+  for(i=0;i<F.boats.length;i++){var t=F.boats[i];if(t.dead||t.x<vx-90||t.x>vx+vw+90||t.y<vy-90||t.y>vy+vh+90)continue;
+    if(t.rem>0&&!canSee(t.x,t.y))continue;
+    flDrawBoat(t,now)}
+  ctx.restore();
+}
+/* 헤엄치는 내 몸: 물에 반쯤 잠긴 모습 */
+function drawFloodSwim(now){
+  if(R.spec||!flSwimming())return;
+  ctx.save();
+  ctx.fillStyle='rgba(30,100,135,.55)';ctx.beginPath();ctx.arc(P.x,P.y,P.r+3,0,TAU);ctx.fill();
+  ctx.fillStyle='#d8b894';ctx.beginPath();ctx.arc(P.x,P.y,7,0,TAU);ctx.fill();
+  ctx.strokeStyle='rgba(210,240,255,.6)';ctx.lineWidth=2;var u=(now*(P.spd>1?1.8:.7))%1;
+  ctx.beginPath();ctx.arc(P.x,P.y,P.r+2+u*14,0,TAU);ctx.globalAlpha=1-u;ctx.stroke();
+  ctx.restore();
+}
+function flMiniStatic(c,k){
+  var F=R.flood;c.fillStyle='#163a4c';c.fillRect(0,0,mmc.width,mmc.height);
+  c.fillStyle='#8a6a42';F.br.forEach(function(r){c.fillRect(r.x*k,r.y*k,Math.max(1.5,r.w*k),Math.max(1.5,r.h*k))});
+  F.roofs.forEach(function(r){c.fillStyle=r.kind==='mall'?'#a8946e':'#6a6c66';c.fillRect(r.x*k,r.y*k,r.w*k,r.h*k)});
+}
+function flMini(k){
+  R.flood.boats.forEach(function(t){if(t.dead)return;mctx.fillStyle='#7af0ff';mctx.fillRect(t.x*k-3,t.y*k-2,6,4)});
+}
