@@ -253,6 +253,7 @@ var TDEF=[
 ['H','KeyH','H','치료','right:82px;bottom:196px;width:64px','tap'],
 ['B','KeyB','B','지뢰투하','right:10px;bottom:258px;width:64px','tap'],
 ['N','KeyN','N','드론소음','right:80px;bottom:258px;width:64px','tap'],
+['W','KeyK','🔧','수리','left:80px;bottom:134px;width:64px','hold'],
 ['E','KeyE','E','수색','left:8px;bottom:10px;width:64px','hold'],
 ['F','KeyF','F','획득','left:8px;bottom:72px;width:64px','tap'],
 ['C','KeyC','C','살금','left:8px;bottom:134px;width:64px','tap'],
@@ -444,6 +445,7 @@ function tuiAvail(){
     Q:thrIds().length>0,Z:thrIds().length>1,
     G:mineCount()>0,X:minePws().length>1,
     H:tuiCanHeal(),B:hasBomb,N:scouts.length>0,
+    W:!!trcFixable(),
     E:!!(R.near||R.dm||R.da||lootC)||cnDriving(),F:!!(R.near||lootC),
     Y:!!(R.mpAll&&window.MPG&&MPG.hasMate())&&healList().length>0,U:!!(R.mpAll&&window.MPG&&MPG.hasMate())&&healList().length>1};
 }
