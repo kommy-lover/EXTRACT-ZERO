@@ -224,7 +224,7 @@ function allyShoot(a,dist2){
   alertScavs(a.x,a.y,600*(cal.q||1));
 }
 /* 벽과 연막을 모두 감안한 시선 (스캐브와 같은 기준) */
-function allySees(x,y,e){return los(x,y,e.x,e.y)&&!(thrZ.length&&smokeBlock(x,y,e.x,e.y))}
+function allySees(x,y,e){return los(x,y,e.x,e.y)&&!((thrZ.length||R.corn)&&smokeBlock(x,y,e.x,e.y))}
 function updAllies(dt){
   var now=R.clock;
   for(var i=0;i<R.allies.length;i++){
@@ -354,7 +354,7 @@ function drawAllies(now){
 }
 /* ============ 항구 야간: 서치라이트 + 배전함 ============ */
 var PORT_R=420,BRK_HOLD=6,LIGHT_RANGE=640,LIGHT_HALF=.2,SPOT_T=.5,PORT_ZN=['북서','북동','남서','남동'];
-function genHold(c){return c&&c.msw!=null?MT_SW_HOLD:c&&c.pkp?PK_HOLD:c&&c.pkf?PK_FER_HOLD:c&&c.mc!=null?MUS_PICK_T:c&&c.mpanel?MUS_PANEL_T:c&&c.cpl?TR_CPL_HOLD:c&&c.fv?FV_HOLD:c&&c.slot?(c.safe?SAFE_HOLD:SLOT_HOLD):c&&c.hg?HG_HOLD:c&&c.rv?RV_HOLD:c&&c.alt?ALT_HOLD:c&&c.crn?CRANE_HOLD:c&&c.vlt?VAULT_HOLD:c&&c.brk?BRK_HOLD:c&&c.trt?TUR_HOLD:c&&c.ctl?CTL_HOLD:GEN_HOLD}
+function genHold(c){return c&&c.cnk!=null?CN_CAN_HOLD:c&&c.msw!=null?MT_SW_HOLD:c&&c.pkp?PK_HOLD:c&&c.pkf?PK_FER_HOLD:c&&c.mc!=null?MUS_PICK_T:c&&c.mpanel?MUS_PANEL_T:c&&c.cpl?TR_CPL_HOLD:c&&c.fv?FV_HOLD:c&&c.slot?(c.safe?SAFE_HOLD:SLOT_HOLD):c&&c.hg?HG_HOLD:c&&c.rv?RV_HOLD:c&&c.alt?ALT_HOLD:c&&c.crn?CRANE_HOLD:c&&c.vlt?VAULT_HOLD:c&&c.brk?BRK_HOLD:c&&c.trt?TUR_HOLD:c&&c.ctl?CTL_HOLD:GEN_HOLD}
 /* 컨테이너 줄(2~4개 이어 붙임, 가로/세로)을 간격 64 이상으로 흩뿌려 미로 같은 골목을 만든다. 북쪽 가장자리는 바다(통과 불가) */
 function buildPortCont(){
   solids.push({x:0,y:0,w:W,h:110,kind:'water'});
@@ -1120,6 +1120,7 @@ function smokeCut(x1,y1,dx,dy,len){
     var b=fx*dx+fy*dy;if(b>=0)continue;
     var disc=b*b-c;if(disc<=0)continue;
     var t0=-b-Math.sqrt(disc)+SMOKE_PEN;if(t0<lim)lim=t0}
+  if(R&&R.corn)lim=cnCut(x1,y1,dx,dy,lim); /* v472: 옥수수밭도 연막처럼 시야를 가린다 */
   return lim;
 }
 function smokeBlock(x1,y1,x2,y2){
@@ -1403,6 +1404,7 @@ function updEnv(dt){
   if(R.train)updTrain(dt);
   if(R.mus)updMus(dt);
   if(R.park)updPark(dt);
+  if(R.corn){updCorn(dt);if(state!=='raid'&&!R.spec)return}
   if(R.metro){updMetro(dt);if(state!=='raid'&&!R.spec)return}
   updHunt(dt);
   if(R.fac)updFactory(dt);

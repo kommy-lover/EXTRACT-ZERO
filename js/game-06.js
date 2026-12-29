@@ -75,7 +75,7 @@ function renderLoot(){
 var lootHover=-1;
 function autoLoot(){
   if(!lootC){
-    if(R.near){var nc=R.near;if(nc.sw){toggleBelts(nc);return}if(nc.gen){toast(nc.msw!=null?mtPrompt(nc):nc.pkp||nc.pkf?pkPrompt(nc):nc.mc!=null||nc.mpanel?musPrompt(nc):nc.cpl?cplPrompt(nc):nc.fv?fvPrompt(nc):nc.hg?hgPrompt(nc):nc.rxc?'반응로 · 압력이 오르면 냉각 밸브(E 길게)로 식혀야 합니다':nc.rv?(nc.on?nc.name+' 냉각 중 · '+Math.ceil(nc.cdT)+'초 후 재사용':nc.name+'는 E를 '+RV_HOLD+'초간 누르고 있어야 합니다'):nc.crn?(nc.on?nc.name+' 가동 중':'크레인 제어실은 E를 '+CRANE_HOLD+'초간 누르고 있어야 가동됩니다'):nc.vlt?'금고는 E를 12초간 누르고 있어야 열립니다':nc.ctl?'제어실은 E를 '+CTL_HOLD+'초간 누르고 있어야 해킹됩니다':nc.brk?'배전함은 E를 '+BRK_HOLD+'초간 누르고 있어야 해킹됩니다':'발전기는 E를 8초간 누르고 있어야 가동됩니다','#e8a33a');return}if(nc.lock){tryUnlock(nc);return}if(nc.items.length||!nc.opened)openLoot(nc);else{toast('비어 있습니다');nc.opened=true;return}}
+    if(R.near){var nc=R.near;if(nc.sw){toggleBelts(nc);return}if(nc.gen){toast(nc.cnk!=null?cnPrompt(nc):nc.msw!=null?mtPrompt(nc):nc.pkp||nc.pkf?pkPrompt(nc):nc.mc!=null||nc.mpanel?musPrompt(nc):nc.cpl?cplPrompt(nc):nc.fv?fvPrompt(nc):nc.hg?hgPrompt(nc):nc.rxc?'반응로 · 압력이 오르면 냉각 밸브(E 길게)로 식혀야 합니다':nc.rv?(nc.on?nc.name+' 냉각 중 · '+Math.ceil(nc.cdT)+'초 후 재사용':nc.name+'는 E를 '+RV_HOLD+'초간 누르고 있어야 합니다'):nc.crn?(nc.on?nc.name+' 가동 중':'크레인 제어실은 E를 '+CRANE_HOLD+'초간 누르고 있어야 가동됩니다'):nc.vlt?'금고는 E를 12초간 누르고 있어야 열립니다':nc.ctl?'제어실은 E를 '+CTL_HOLD+'초간 누르고 있어야 해킹됩니다':nc.brk?'배전함은 E를 '+BRK_HOLD+'초간 누르고 있어야 해킹됩니다':'발전기는 E를 8초간 누르고 있어야 가동됩니다','#e8a33a');return}if(nc.lock){tryUnlock(nc);return}if(nc.items.length||!nc.opened)openLoot(nc);else{toast('비어 있습니다');nc.opened=true;return}}
     else return;
   }
   var c=lootC;
@@ -341,6 +341,10 @@ function startRaid0(){
   if(mp.metro){
     toast('지하철 종착역 · 선로의 노란 선이 빨갛게 깜빡이면 '+MT_WARN+'초 뒤 열차가 지나갑니다 · 치이면 즉사','#ff6a3a');
     toast('선로 전환기(E '+MT_SW_HOLD+'초)로 열차를 보내 추격자를 치거나 길을 끊으세요 · 남은 시간 '+Math.round(MT_LAST_LEFT/60)+'분에 막차가 와서 '+MT_LAST_STAY+'초 동안 탈출할 수 있습니다','#6fc3ff');
+  }
+  if(mp.corn){
+    toast('옥수수 농장 · 작물 속에서는 서로 안 보입니다. 흔들리는 잎이 누군가의 위치입니다 · C 살금걸음은 잎이 흔들리지 않습니다','#c9d65a');
+    toast('등유통(E)·폭발물·소이탄으로 밭에 불을 지를 수 있습니다 · 시야가 트이지만 불길은 그 밭 전체로 번집니다','#ff8a3a');
   }
   if(mp.park){
     toast('폐놀이공원 · 귀신의 집은 코앞만 보이고, 거울 미로에는 총을 쏘지 않는 가짜 스캐브가 섞여 있습니다','#ff8aa0');
@@ -674,6 +678,7 @@ function updBullets(dt){
       if(r.riv||r.x>maxx||r.x+r.w<minx||r.y>maxy||r.y+r.h<miny)continue;
       var t=rayRect(sx,sy,ux,uy,r,tHit);if(t<tHit){tHit=t;hitRect=true;hr=r}}
     var glass=R.mus&&hr&&hr.kind==='case'?hr:null;
+    if(R.corn&&b.src==='p'&&b.fx==='inc'&&!b.gl)cnBullet(b,sx,sy,ux,uy,tHit);
     if(R.ref&&(b.src==='p'||b.src==='r'||b.src==='a'))refBullet(sx,sy,ux,uy,tHit);
     if(R.mines.length&&b.src==='p'&&!b.gl){var bm=bulletMine(sx,sy,ux,uy,tHit);if(bm){bullets.splice(i,1);explodeMine(bm,'b');continue}}
     var target=null,rtgt=null,slotT=null;
@@ -742,7 +747,7 @@ function computeVis(){
   for(i=0;i<N;i++){
     var a=i/N*TAU,dx=Math.cos(a),dy=Math.sin(a),t=VIS_R;
     for(var j=0;j<cand.length;j++){var h=rayRect(P.x,P.y,dx,dy,cand[j],t);if(h<t)t=h}
-    if(thrZ.length)t=smokeCut(P.x,P.y,dx,dy,t);
+    if(thrZ.length||R.corn)t=smokeCut(P.x,P.y,dx,dy,t);
     poly.push(P.x+dx*(t+1),P.y+dy*(t+1));
   }
   R.visPoly=poly;
@@ -779,7 +784,7 @@ function darkCone(c,base){
 function canSee(x,y){
   if(admOn('see')||(R&&R.range))return true;
   if(R.rv)for(var q=0;q<R.rv.length;q++){var rs=R.rv[q];if(Math.abs(rs.x-x)<=rs.r&&Math.abs(rs.y-y)<=rs.r&&dist(x,y,rs.x,rs.y)<=rs.r&&los(rs.x,rs.y,x,y,rs.cand))return true}
-var d=dist(x,y,P.x,P.y);if(d>VIS_R||!trSame(y,P.y))return false;if(R.map.lab&&d>darkReach(LAB_R,x,y)&&!labLit(x,y))return false;if(R.map.port&&d>darkReach(PORT_R,x,y)&&!portLit(x,y))return false;if(R.hosp&&hospDarkAt(x,y)&&d>darkReach(HB_R,x,y))return false;if(thrZ.length&&d>0&&smokeCut(P.x,P.y,(x-P.x)/d,(y-P.y)/d,d)<d)return false;return los(P.x,P.y,x,y,R.cand)}
+var d=dist(x,y,P.x,P.y);if(d>VIS_R||!trSame(y,P.y))return false;if(R.map.lab&&d>darkReach(LAB_R,x,y)&&!labLit(x,y))return false;if(R.map.port&&d>darkReach(PORT_R,x,y)&&!portLit(x,y))return false;if(R.hosp&&hospDarkAt(x,y)&&d>darkReach(HB_R,x,y))return false;if((thrZ.length||R.corn)&&d>0&&smokeCut(P.x,P.y,(x-P.x)/d,(y-P.y)/d,d)<d)return false;return los(P.x,P.y,x,y,R.cand)}
 /* ===== 리소스팩: 나·적·탄환을 PNG 로 바꾼다. 모양만 바뀌고 판정은 그대로. 이 기기에만 저장 ===== */
 var PACK_SLOTS=[['me','나',34],['foe','적 (스캐브 · 적 플레이어)',34],['bm','내 탄환',18],['bf','적 탄환',18]];
 var PACK={},PIMG={},packMsg='';
@@ -999,6 +1004,7 @@ function render(){
   if(R.fac)drawFactory(now,vx,vy,vw,vh);
   if(R.mus)drawMus(now,vx,vy,vw,vh);
   if(R.metro){drawMetroGround(now,vx,vy,vw,vh);drawMetroLast(now)}
+  if(R.corn)drawCornGround(now,vx,vy,vw,vh);
   if(R.park){drawParkGround(now,vx,vy,vw,vh);drawParkFakes(now,vx,vy,vw,vh)}
   if(R.mines.length||blasts.length||(R.mtr&&R.mtr.length))drawMines(now,vx,vy,vw,vh);
   if((R.barr&&R.barr.length)||R.gb)drawBarr(now);
@@ -1121,6 +1127,7 @@ function render(){
   }
   if(!admOn('see')){if(R.park)drawParkDark(z,vx,vy,now);if(R.map.lab)drawLabDark(z,vx,vy,now);if(R.map.port)drawPortDark(z,vx,vy,now);if(R.hosp&&hospBO())drawHospDark(z,vx,vy,now)}
   if(R.barr&&R.barr.length)drawBarrUp(now);
+  if(R.corn){drawCornFire(now,vx,vy,vw,vh);drawCornRustle(now)}
   if(R.casino)drawRlBoard(now,vx,vy,vw,vh);
   drawSeenConts(now,vx,vy,vw,vh);drawGpsMarks(now,vx,vy,vw,vh);drawScoutDet(now,vx,vy,vw,vh);if(R.sh)drawBuried(now);
   drawRanges(vx,vy,vw,vh);
@@ -1227,6 +1234,7 @@ function buildMiniStatic(){
   c.fillStyle=R.map.mg;c.fillRect(0,0,mmc.width,mmc.height);
   if(R.ship){c.fillStyle='#10405e';c.fillRect(0,0,mmc.width,mmc.height);hullPath(c,k,0);c.fillStyle='#5a4c3a';c.fill();c.strokeStyle='#c9ced3';c.lineWidth=1.5;c.stroke();var hr=holdRect();c.fillStyle='#3a332a';c.fillRect(hr.x*k,hr.y*k,hr.w*k,hr.h*k);c.strokeRect(hr.x*k,hr.y*k,hr.w*k,hr.h*k);c.fillStyle='#ffd050';c.fillRect(hatchPos().x*k-2,hatchPos().y*k-2,5,5)}
   floors.forEach(function(f){c.fillStyle='#434840';c.fillRect(f.x*k,f.y*k,f.w*k,f.h*k)});
+  if(R.corn)cnMiniStatic(c,k);
   if(R.mineZ)R.mineZ.forEach(function(z){c.fillStyle='rgba(224,83,63,.22)';c.strokeStyle='rgba(232,163,58,.85)';c.lineWidth=1.2;c.beginPath();c.arc(z.x*k,z.y*k,z.r*k,0,TAU);c.fill();c.setLineDash([3,3]);c.stroke();c.setLineDash([])});
   if(R.lake){c.fillStyle='rgba(150,205,230,.75)';c.beginPath();c.ellipse(R.lake.x*k,R.lake.y*k,R.lake.rx*k,R.lake.ry*k,0,0,TAU);c.fill()}
   if(R.aval)R.aval.forEach(function(a){c.strokeStyle='rgba(255,140,100,.9)';c.lineWidth=1;c.setLineDash([3,2]);c.strokeRect(a.x*k,a.y*k,a.w*k,a.h*k);c.setLineDash([])});
@@ -1264,6 +1272,7 @@ function drawMini(){
   }
   if(R.mus)musMini(k);
   if(R.park)pkMini(k);
+  if(R.corn)cnMini(k);
   if(R.metro)mtMini(k);
   if(R.port){
     R.port.lights.forEach(function(l){mctx.fillStyle=l.on?'#fff3b0':'#555';mctx.beginPath();mctx.arc(l.x*k,l.y*k,2.5,0,TAU);mctx.fill();

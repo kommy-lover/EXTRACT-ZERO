@@ -339,7 +339,7 @@ var MATS={sensor:{name:'정찰 센서 모듈',src:'지뢰밭 폐기지',val:2500
   /* 일반 맵 6곳 전용 재료 (외곽 부지~황무지) */
   chip:{name:'금장 칩',src:'카지노 호텔',val:3000,rar:3},
   powder:{name:'신호 화약',src:'외곽 부지',val:2000,rar:2},stamp:{name:'검문 인장',src:'국경 검문소',val:2500,rar:3},rebar:{name:'철근 다발',src:'폐허 도심',val:2500,rar:3},steel:{name:'정제 강철',src:'공단',val:3000,rar:3},herb:{name:'사막 약초',src:'사막 기지',val:2500,rar:3},relic:{name:'황무지 유물 파편',src:'황무지',val:4000,rar:4},blade:{name:'단련 칼날',src:'백병전 구역',val:2500,rar:3},relay:{name:'구조대 보급품',src:'구조 작전지',val:3500,rar:3},serum:{name:'의료 약품 앰풀',src:'병원',val:3000,rar:3},dcore:{name:'의료 드론 모듈',src:'병원',val:4500,rar:4}},MAT_STACK=20;
-var STD_MAT={m:'sensor',o:'powder',d:'stamp',u:'rebar',i:'steel',s:'herb',e:'relic',k:'blade',a:'relay',z:'chip',y:'steel'};
+var STD_MAT={m:'sensor',o:'powder',d:'stamp',u:'rebar',i:'steel',s:'herb',e:'relic',k:'blade',a:'relay',z:'chip',y:'steel',corn:'herb'};
 function matItem(id,n){return {k:'mat',id:id,n:n,r:MATS[id].rar,v:MATS[id].val}}
 /* 제작 레시피: 맵 고유 재료 n개 → 범용 소모품 1개 */
 var CRAFTS=[{id:'antiGel',mat:'sample',n:2},{id:'fastInj',mat:'sample',n:3},{id:'regen',mat:'sample',n:6},{id:'sprintA',mat:'gold',n:3},{id:'sprintB',mat:'gold',n:6},{id:'visA',mat:'key',n:3},{id:'visB',mat:'key',n:6},{id:'herbK',mat:'herb',n:2},{id:'armU',mat:'rebar',n:3},{id:'guardP',mat:'stamp',n:3},{id:'helI',mat:'steel',n:4},{id:'bodyW',mat:'relic',n:5},{id:'serumP',mat:'serum',n:3},{id:'nanoK',mat:'serum',n:6},{id:'fieldK',mat:'relay',n:2},{id:'scoutV',mat:'relay',n:3},{id:'rescueI',mat:'relay',n:6},{id:'bladeP',mat:'blade',n:4},{id:'powM',mat:'powder',n:2},{id:'catM',mat:'cata',n:2},{id:'frostM',mat:'frost',n:2},{id:'sealM',mat:'seal',n:3},{id:'vest',mat:'chip',n:4}];
@@ -562,6 +562,10 @@ var MAPS={
   metro:{id:'metro',name:'지하철 종착역',col:'#6fc3ff',W:4400,H:3200,time:840,sm:1,bn:0,bw:[240,420],bh:[200,320],gap:120,cv:70,ck:[['crate',45],['barrier',55],['car',0]],out:24,metro:1,
     g:'#25262b',pc:['#1f2025','#2a2b31','#1c1d21','#2f3036','#242529'],tf:'#3a3c44',mg:'#17181c',fc:['#3f4147','#393b41','#45474e'],
     desc:'선로를 지나는 열차에 치이면 즉사 · 선로 전환기로 열차를 보내 추격 차단 · 마지막 열차 탑승 탈출 · 14분'},
+  /* v472 옥수수 농장 (js/game-20.js) */
+  corn:{id:'corn',name:'옥수수 농장',col:'#c9d65a',W:4200,H:3200,time:840,sm:1.1,bn:5,bw:[260,380],bh:[220,300],gap:420,cv:28,ck:[['crate',55],['barrier',25],['car',20]],out:16,corn:1,
+    g:'#4a3f2a',pc:['#433924','#52462f','#3d3421','#584b33','#473c28'],tf:'#6b6a34',mg:'#2a2417',fc:['#5a4a34','#53442f','#60503a'],
+    desc:'키 큰 작물 속에서는 서로 안 보임 · 흔들리는 잎으로 위치 파악 · 등유통·폭발·소이탄으로 밭에 불 · 밭 속 숨은 상자 · 14분'},
   /* v462 폐놀이공원 (js/game-18.js) */
   park:{id:'park',name:'폐놀이공원',col:'#ff8aa0',W:4400,H:3600,time:840,sm:1,bn:0,bw:[240,420],bh:[200,320],gap:120,cv:90,ck:[['crate',55],['barrier',35],['car',10]],out:28,park:1,
     g:'#29252c',pc:['#221f26','#2d2933','#1e1b22','#322d38','#272330'],tf:'#3f3a48',mg:'#19161f',fc:['#3f3947','#39343f','#45404d'],

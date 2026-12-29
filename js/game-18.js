@@ -102,7 +102,7 @@ function pkNextCell(f){
 }
 function pkFakeUpd(f,dt){
   var d=dist(f.x,f.y,P.x,P.y),toP=Math.atan2(P.y-f.y,P.x-f.x),alive=state==='raid'&&!R.spec&&!P.downed;
-  var clear=alive&&los(f.x,f.y,P.x,P.y)&&!(thrZ.length&&smokeBlock(f.x,f.y,P.x,P.y));
+  var clear=alive&&los(f.x,f.y,P.x,P.y)&&!((thrZ.length||R.corn)&&smokeBlock(f.x,f.y,P.x,P.y));
   var seen=clear&&d<f.vis*(P.sneak?.65:P.sprint?1.15:1)&&angDiff(toP,f.ang)<f.fov/2;
   var heard=alive&&angDiff(toP,f.ang)<=Math.PI/2&&d<P.noise*.55;
   if(seen){f.react+=dt;f.last={x:P.x,y:P.y};if(f.react>=f.reactT&&f.state!=='combat'){f.state='combat';f.lost=0}}

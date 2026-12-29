@@ -431,7 +431,7 @@ function drawSubject(s,now){
   if(s.flash>0){ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.arc(0,0,15,0,TAU);ctx.fill()}
   ctx.restore();
 }
-function useGen(c){if(c.msw!=null){mtUse(c);return}if(c.pkp||c.pkf){pkUse(c);return}if(c.mc!=null){musPick(c);return}if(c.mpanel){musPanel(c);return}if(c.cpl){useCoupler(c);return}if(c.fv){useFireValve(c);return}if(c.slot){c.safe?useSafe(c):useSlot(c);return}if(c.hg){useHospGen(c);return}if(c.rv){useValve(c);return}if(c.alt){useAlt(c);return}if(c.crn){useCrane(c);return}if(c.vlt){useVault(c);return}if(c.ctl){useCtl(c);return}if(c.brk){useBreaker(c);return}if(c.trt){useTurretCtl(c);return}
+function useGen(c){if(c.cnk!=null){cnLight(c);return}if(c.msw!=null){mtUse(c);return}if(c.pkp||c.pkf){pkUse(c);return}if(c.mc!=null){musPick(c);return}if(c.mpanel){musPanel(c);return}if(c.cpl){useCoupler(c);return}if(c.fv){useFireValve(c);return}if(c.slot){c.safe?useSafe(c):useSlot(c);return}if(c.hg){useHospGen(c);return}if(c.rv){useValve(c);return}if(c.alt){useAlt(c);return}if(c.crn){useCrane(c);return}if(c.vlt){useVault(c);return}if(c.ctl){useCtl(c);return}if(c.brk){useBreaker(c);return}if(c.trt){useTurretCtl(c);return}
   if(c.on){toast(c.name+' 가동 중','#e8a33a');return}
   var L=R.lab;c.on=true;c.nt=0;c.noiseT=60;L.n++;
   c.lights.forEach(function(ix){L.cells[ix].on=true});
@@ -445,7 +445,7 @@ function useGen(c){if(c.msw!=null){mtUse(c);return}if(c.pkp||c.pkf){pkUse(c);ret
     alertScavs(c.x,c.y,2600);
   }
 }
-function drawGen(c,now){if(c.msw!=null){mtDrawSwitch(c,now);return}if(c.pkp||c.pkf){pkDrawBox(c,now);return}if(c.mc!=null||c.mpanel)return;if(c.cpl){drawCoupler(c,now);return}if(c.fv){drawFireValve(c,now);return}if(c.slot){drawSlot(c,now);return}if(c.hg){drawHospGen(c,now);return}if(c.rxc){drawReactor(c,now);return}if(c.rv){drawValve(c,now);return}if(c.alt){drawAlt(c,now);return}if(c.sw){drawSwitch(c,now);return}if(c.crn){drawCrane(c,now);return}if(c.vlt){drawVaultObj(c,now);return}if(c.ctl){drawCtl(c,now);return}if(c.brk){drawBrk(c,now);return}if(c.trt){drawTurretCtl(c,now);return}
+function drawGen(c,now){if(c.cnk!=null){cnDrawCan(c,now);return}if(c.msw!=null){mtDrawSwitch(c,now);return}if(c.pkp||c.pkf){pkDrawBox(c,now);return}if(c.mc!=null||c.mpanel)return;if(c.cpl){drawCoupler(c,now);return}if(c.fv){drawFireValve(c,now);return}if(c.slot){drawSlot(c,now);return}if(c.hg){drawHospGen(c,now);return}if(c.rxc){drawReactor(c,now);return}if(c.rv){drawValve(c,now);return}if(c.alt){drawAlt(c,now);return}if(c.sw){drawSwitch(c,now);return}if(c.crn){drawCrane(c,now);return}if(c.vlt){drawVaultObj(c,now);return}if(c.ctl){drawCtl(c,now);return}if(c.brk){drawBrk(c,now);return}if(c.trt){drawTurretCtl(c,now);return}
   var on=c.on,pl=.5+.5*Math.sin(now*(on?9:2)+c.x);
   ctx.fillStyle='#3a3f3a';ctx.fillRect(c.x-19,c.y-14,38,28);
   ctx.strokeStyle=on?'rgba(121,182,101,'+(.6+.4*pl)+')':'rgba(224,83,63,'+(.4+.5*pl)+')';ctx.lineWidth=2;ctx.strokeRect(c.x-19,c.y-14,38,28);
@@ -721,7 +721,7 @@ function updCombat(dt){
     if(dd>6){var st=Math.min(dd,Math.max(d.spd*.25,Math.min(d.spd,dd*5))*dt);d.x+=(bx-d.x)/dd*st;d.y+=(by-d.y)/dd*st}
     var tg=null,bd=290;
     for(var j=0;j<scavs.length;j++){var sc=scavs[j];if(sc.dead||(sc.cage&&sc.cage.locked))continue;
-      var q=dist(d.x,d.y,sc.x,sc.y);if(q<bd&&los(d.x,d.y,sc.x,sc.y)&&!(thrZ.length&&smokeBlock(d.x,d.y,sc.x,sc.y))){bd=q;tg=sc}}
+      var q=dist(d.x,d.y,sc.x,sc.y);if(q<bd&&los(d.x,d.y,sc.x,sc.y)&&!((thrZ.length||R.corn)&&smokeBlock(d.x,d.y,sc.x,sc.y))){bd=q;tg=sc}}
     if(tg){
       var want=Math.atan2(tg.y-d.y,tg.x-d.x),df=want-d.ang;while(df>Math.PI)df-=TAU;while(df<-Math.PI)df+=TAU;
       d.ang+=clamp(df,-dt*9,dt*9);
@@ -1363,6 +1363,7 @@ function barrBreak(b){
 function barrBlast(x,y,r,dmg){
   if(R&&R.drm)drumBlast(x,y,r);
   if(R&&R.ref)tankBlast(x,y,r);
+  if(R&&R.corn)cnBlast(x,y,r);
   if(R&&R.casino)slotBlast(x,y,r,dmg);
   if(!R||!R.barr)return;
   for(var i=0;i<R.barr.length;i++){var b=R.barr[i];if(!b.up||b.wreck||b.rem)continue;var rc=b.rect,d=dist(x,y,clamp(x,rc.x,rc.x+rc.w),clamp(y,rc.y,rc.y+rc.h));
@@ -1489,7 +1490,7 @@ function addContainer(x,y,tier){
   for(var i=0;i<n;i++)items.push(genItem(rollRarity(tier),true));
   if(tier>=2&&Math.random()<(tier===3?.6:.3)){var rx=rollRarity(3);if(rx>=4)items.push({k:'val',name:pick(VALS[rx]),r:rx,v:Math.round(VAL_PRICE[rx]*rnd(.85,1.2)),n:1})}
   if(R&&R.map){
-    if(R.map.fire&&Math.random()<(tier>=2?.45:.3))items.push({k:'med',id:'burnk',n:ri(1,2)});
+    if((R.map.fire||R.map.corn)&&Math.random()<(tier>=2?.45:.3))items.push({k:'med',id:'burnk',n:ri(1,2)});
     if(R.map.id==='c'&&Math.random()<(inGas(x,y,0)?.85:tier===3?.55:tier===2?.45:.4))items.push(matItem('cata',inGas(x,y,0)?ri(2,4):ri(1,2)));
     if(R.map.id==='r'&&Math.random()<(tier>=2?.6:.5))items.push(matItem('ura',tier>=2?ri(2,3):ri(1,2)));
     if(R.map.snow&&Math.random()<(tier===3?.6:tier===2?.45:.4))items.push(matItem('frost',tier===3?ri(2,4):ri(1,2)));

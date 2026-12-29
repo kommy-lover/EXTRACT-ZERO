@@ -1157,6 +1157,7 @@ function scavMove(s,tx,ty,speed,dt){
   if(s.detourT>0){s.detourT-=dt;ang=s.detour}
   ang=mineAvoid(s,ang,speed*dt);
   if(R.ref&&s.state==='patrol'){ang=fireAvoid(s,ang,speed*dt);if(ang===null){s.spd=0;s.stuck=0;return d}}
+  if(R.corn&&s.state==='patrol'){ang=cnAvoid(s,ang,speed*dt);if(ang===null){s.spd=0;s.stuck=0;return d}}
   var vx=Math.cos(ang)*speed*dt,vy=Math.sin(ang)*speed*dt,px=s.x,py=s.y;
   moveEnt(s,vx,vy);
   var moved=dist(s.x,s.y,px,py);
@@ -1269,7 +1270,7 @@ function updScav(s,dt){
   if(s.relT>0){s.relT-=dt;if(s.relT<=0){var n=Math.min(wd.mag,s.ammo);s.w.mag.n=n;s.ammo-=n}}
   if(s.stunImm>0)s.stunImm-=dt;
   if(s.stunT>0){s.stunT-=dt;s.spd=0;s.aimT=0;s.exposed=false;if(s.stunT<=0){s.stunT=0;s.tq=false;s.stunImm=STUN_IMM;s.react=s.reactT}return}
-  var toP=Math.atan2(dy,dx),clear=los(s.x,s.y,T.x,T.y)&&!(thrZ.length&&smokeBlock(s.x,s.y,T.x,T.y));
+  var toP=Math.atan2(dy,dx),clear=los(s.x,s.y,T.x,T.y)&&!((thrZ.length||R.corn)&&smokeBlock(s.x,s.y,T.x,T.y));
   /* 시야: 정면 부채꼴만. 뒤쪽은 볼 수 없고 소리로만 감지(살금걸음 C 로 회피) */
   var vr=s.vis*(T.sneak?.65:T.sprint?1.15:1)*R.bk*(R.map.lab&&!labLit(T.x,T.y)?.75:1)*(R.map.port&&!portLit(T.x,T.y)?.8:1);
   var grace=(R.prison&&R.clock<PR_GRACE&&(T===P||!!T.rid))||(R.casino&&!R.casino.hot&&T===P),seen=!grace&&d<vr&&clear&&angDiff(toP,s.ang)<s.fov/2;

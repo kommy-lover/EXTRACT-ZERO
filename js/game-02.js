@@ -536,6 +536,8 @@ function mpWorld(o){
   if(o.k==='mtc'){if(R.metro)mtCall(o.i?1:0,true,+o.t||R.clock);return}
   if(o.k==='pkpw'){if(R.park)pkPower(true,+o.t||R.clock);return}
   if(o.k==='pkfer'){if(R.park)pkOpen(true);return}
+  if(o.k==='cnf'){if(R.corn)cnIgnite(o.i|0,true);return}
+  if(o.k==='cnk'){var cnc=R.corn&&R.corn.cans[o.i|0];if(cnc)cnLight(cnc,true);return}
   if(o.k==='mpanel'){if(R.mus)musPanel(R.mus.panel,true);return}
   if(o.k==='fire'){lightDrum(o.i,true);return}
   if(o.k==='slb'){if(R.casino)slotBreak(R.casino.mach[o.i|0],true);return}
@@ -972,6 +974,7 @@ function genMap(){
   if(MP.alt)conts=conts.filter(function(c){return c.alt});
   if(!MP.train)placePickRoom();
   if(R.map.snow){buildLakeLoot();buildDrums();buildAvalLoot()}
+  if(MP.corn)buildCorn();
 }
 /* ===== v135 공단 기믹: 컨베이어 벨트 · 증기 배관 분출 · 크레인 화물 투하 ===== */
 var BELT_W=96,BELT_SPD=120,VENT_R=82,VENT_P=11,VENT_WARN=1.6,VENT_BURST=2.4,VENT_DMG=12,VENT_SCAV=12,VENT_PUSH=240,CRANE_HOLD=7,CRANE_T=18;
