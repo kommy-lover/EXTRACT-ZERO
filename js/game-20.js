@@ -148,7 +148,7 @@ function updCorn(dt){
       w.state='search';w.lastKnown={x:P.x+rnd(-50,50),y:P.y+rnd(-50,50)};w.target=w.lastKnown;w.searchT=0}
   }
 }
-var cnTiles=null,HV_V=95,HV_L=170,HV_W=136,HV_STOP=20,HV_HOLD=1.2,HV_CD=12,HV_DMG=45,CN_TRAIL=30;
+var cnTiles=null,HV_V=95,HV_L=170,HV_W=136,HV_STOP=20,HV_HOLD=1.2,HV_CD=12,HV_DMG=45,CN_TRAIL=5,CN_RISE=1.2; /* 밟힌 포기는 CN_TRAIL 초 뒤 다시 선다 (마지막 CN_RISE 초 동안 일어남) */
 function cnPlant(g,x,y,v){
   g.fillStyle='rgba(0,0,0,.28)';g.beginPath();g.arc(x+4,y+5,12,0,TAU);g.fill();
   for(var i=0;i<6;i++){var a=i/6*TAU+v*.9+(i%2)*.35,l=17+((i*7+v*5)%8),ex=x+Math.cos(a)*l,ey=y+Math.sin(a)*l,mx=x+Math.cos(a)*l*.55,my=y+Math.sin(a)*l*.55,nx=-Math.sin(a)*5,ny=Math.cos(a)*5;
@@ -180,9 +180,13 @@ function drawCornGround(now,vx,vy,vw,vh){
   for(y=y0;y<=y1;y++)for(x=x0;x<=x1;x++){var k=y*C.nx+x,q=C.g[k],px=x*CN_CS,py=y*CN_CS,r=C.row[k];if(!q||q===2)continue;
     if(q===3){ctx.fillStyle='#3d3832';ctx.fillRect(px+9,py+11,5,12);ctx.fillRect(px+25,py+22,11,4);continue}
     if(q===4){ctx.drawImage(cnTiles[10],px-12,py-12);continue}
-    if(C.tr[k]&&R.clock-C.tr[k]<CN_TRAIL){ctx.drawImage(cnTiles[8+r],px-12,py-12);continue}
-    var sw=Math.sin(now*1.6+x*.55+y*.35)*1.8;
-    ctx.drawImage(cnTiles[r*4+((x*7+y*13)&3)],px-12+sw,py-12+sw*.4)}
+    var sw=Math.sin(now*1.6+x*.55+y*.35)*1.8,tile=cnTiles[r*4+((x*7+y*13)&3)],age=C.tr[k]?R.clock-C.tr[k]:CN_TRAIL;
+    if(age<CN_TRAIL){
+      var u=clamp((age-(CN_TRAIL-CN_RISE))/CN_RISE,0,1);
+      ctx.globalAlpha=1-u;ctx.drawImage(cnTiles[8+r],px-12,py-12);
+      if(u>0){var sz=tile.width*(.55+.45*u);ctx.globalAlpha=u;ctx.drawImage(tile,px+CN_CS/2-sz/2,py+CN_CS/2-sz/2,sz,sz)}
+      ctx.globalAlpha=1;continue}
+    ctx.drawImage(tile,px-12+sw,py-12+sw*.4)}
 }
 /* 사람이 지나간 자리는 옥수수가 눕는다 (보이는 흔적) */
 function cnTrample(){
