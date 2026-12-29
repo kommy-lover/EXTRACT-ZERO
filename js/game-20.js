@@ -19,6 +19,7 @@ function buildCornPre(){
 /* 시야 규칙: 밭 안에 있으면 CN_IN 까지만, 밖에서는 작물을 CN_PEN 만큼만 들여다본다 */
 function cnCut(x1,y1,dx,dy,len){
   var t,st=10;
+  if(cnDriving()&&x1===P.x&&y1===P.y)return len; /* 트랙터 위에서는 작물 너머가 보인다 */
   if(cnAt(x1,y1)===1)return Math.min(len,CN_IN);
   var deep=0;
   for(t=st;t<len;t+=st)if(cnAt(x1+dx*t,y1+dy*t)===1){deep+=st;if(deep>=CN_PEN)return t}
@@ -48,12 +49,13 @@ function buildCorn(){
     for(a=-1;a<=1;a++)for(b=-1;b<=1;b++){var k=cnIdx(sx+a*CN_CS,sy+b*CN_CS);if(k>=0)C.g[k]=0}
     solids.push({x:sx-9,y:sy-9,w:18,h:18,kind:'scare'})});
   /* 흙길의 건초 더미 · 버려진 트랙터 */
-  var hay=0,ht=0,trc=0;
+  var hay=0,ht=0;
+  trcInit();
   while(hay<26&&ht++<900){
-    var hz=pick(C.rect),hx=Math.round(hz.x+rnd(0,hz.w)),hy=Math.round(Math.random()<.5?hz.y-44:hz.y+hz.h+6),big=trc<4&&hay%6===0;
-    var o={x:hx,y:hy,w:big?92:40,h:big?54:40,kind:big?'tractor':'hay'};
+    var hz=pick(C.rect),hx=Math.round(hz.x+rnd(0,hz.w)),hy=Math.round(Math.random()<.5?hz.y-44:hz.y+hz.h+6);
+    var o={x:hx,y:hy,w:40,h:40,kind:'hay'};
     if(nearReserved(o,20)||spawns.some(function(q){return dist(q.x,q.y,hx,hy)<260})||conts.some(function(c){return dist(c.x,c.y,hx,hy)<90})||solids.some(function(q){return rectsOverlap(o,q,60)})||blds.some(function(q){return rectsOverlap(o,q,60)}))continue;
-    solids.push(o);hay++;if(big)trc++;
+    solids.push(o);hay++;
     for(var yy=o.y;yy<o.y+o.h+CN_CS;yy+=CN_CS)for(var xx=o.x;xx<o.x+o.w+CN_CS;xx+=CN_CS){var k2=cnIdx(Math.min(xx,o.x+o.w),Math.min(yy,o.y+o.h));if(k2>=0)C.g[k2]=0}
   }
   blds.forEach(function(b){b.col='#4a2a22'});
@@ -124,6 +126,7 @@ function cnAvoid(s,ang,step){
 }
 function updCorn(dt){
   var C=R.corn,i,k;
+  trcUpdate(dt);
   hvUpdate(dt);if(state!=='raid'&&!R.spec)return;
   cnTrample();
   for(i=0;i<C.cans.length;i++){var c=C.cans[i];if(c.fuse>0){c.fuse-=dt;if(c.fuse<=0){c.fuse=0;
@@ -195,6 +198,98 @@ function cnTrample(){
   if(!R.spec&&!P.downed&&P.spd>20&&!P.sneak)mark(P.x,P.y);
   for(i=0;i<scavs.length;i++){var s=scavs[i];if(!s.dead&&s.spd>20)mark(s.x,s.y)}
   if(R.mpAll&&window.MPG){var L=MPG.alive();for(i=0;i<L.length;i++)if(!L[i].sn)mark(L[i].x,L[i].y)}
+}
+/* ===== 트랙터: 세워 둔 것을 E 로 타고 직접 몬다. 몰고 있는 동안에는 solids 에서 빠지고 R.corn.drive 에 번호가 들어간다 ===== */
+var TRC_V=270,TRC_BACK=110,TRC_R=28,TRC_W=92,TRC_H=54,TRC_HOLD=.6,TRC_HIT=80;
+function trcInit(){
+  var C=R.corn;C.trc=[];C.drive=null;C.arm=false;C.sendT=0;C.noiseT=0;
+  function tryAt(cx,cy){
+    var o={x:Math.round(cx-TRC_W/2),y:Math.round(cy-TRC_H/2),w:TRC_W,h:TRC_H,kind:'tractor'};
+    if(o.x<80||o.y<80||o.x+o.w>W-80||o.y+o.h>H-80||nearReserved(o,0)&&!spawns.some(function(q){return dist(q.x,q.y,cx,cy)<460})||
+       solids.some(function(q){return rectsOverlap(o,q,44)})||blds.some(function(q){return rectsOverlap(o,q,50)})||
+       conts.some(function(c){return dist(c.x,c.y,cx,cy)<110})||spawns.some(function(q){return dist(q.x,q.y,cx,cy)<150})||
+       extracts.some(function(e){return dist(e.x,e.y,cx,cy)<170})||C.trc.some(function(t){return dist(t.x,t.y,cx,cy)<500}))return false;
+    var t={i:C.trc.length,x:cx,y:cy,a:0,v:0,rect:o,rem:0,use:null,hits:{}};
+    t.use={gen:true,trc:t.i,name:'트랙터',x:cx,y:cy+TRC_H/2+16,w:24,h:24,items:[],tier:0};
+    o.mv=true;o.ti=t.i;C.trc.push(t);solids.push(o);conts.push(t.use);
+    for(var yy=o.y-20;yy<=o.y+o.h+40;yy+=20)for(var xx=o.x-20;xx<=o.x+o.w+20;xx+=20){var k=cnIdx(xx,yy);if(k>=0)C.g[k]=0}
+    return true;
+  }
+  /* 시작 지점마다 근처에 한 대, 그 밖에 밭 사이에 두 대 */
+  spawns.forEach(function(s){for(var n=0;n<80;n++){var a=rnd(0,TAU),d=rnd(170,420);if(tryAt(Math.round(s.x+Math.cos(a)*d),Math.round(s.y+Math.sin(a)*d)))break}});
+  var want=C.trc.length+2,n=0;
+  while(C.trc.length<want&&n++<600){var z=pick(C.rect);tryAt(Math.round(z.x+rnd(0,z.w)),Math.round(z.y-45))}
+}
+function cnDriving(){return !!(R&&R.corn&&R.corn.drive!=null)}
+function trcPark(t){
+  var hor=Math.abs(Math.cos(t.a))>.7,w=hor?TRC_W:Math.abs(Math.sin(t.a))>.7?TRC_H:74,h=hor?TRC_H:Math.abs(Math.sin(t.a))>.7?TRC_W:74;
+  t.rect.x=t.x-w/2;t.rect.y=t.y-h/2;t.rect.w=w;t.rect.h=h;t.v=0;
+  if(solids.indexOf(t.rect)<0)solids.push(t.rect);
+  if(conts.indexOf(t.use)<0)conts.push(t.use);
+  /* 타는 자리: 벽에 막히지 않은 옆쪽 */
+  var spots=[[0,h/2+16],[0,-h/2-16],[w/2+16,0],[-w/2-16,0]];
+  for(var i=0;i<4;i++){t.use.x=t.x+spots[i][0];t.use.y=t.y+spots[i][1];if(pointFree(t.use.x,t.use.y,10))break}
+}
+function trcLeave(t){
+  solids=solids.filter(function(q){return q!==t.rect});
+  conts=conts.filter(function(c){return c!==t.use});if(R.near===t.use)R.near=null;
+}
+function trcSend(t,on){if(mpOn())mpEv({k:'trc',i:t.i,x:Math.round(t.x),y:Math.round(t.y),a:Math.round(t.a*100)/100,on:on?1:0})}
+function trcRecv(o){
+  var t=R.corn&&R.corn.trc[o.i|0];if(!t||!isFinite(+o.x)||!isFinite(+o.y)||R.corn.drive===t.i)return;
+  t.x=+o.x;t.y=+o.y;t.a=+o.a||0;
+  if(o.on){if(!(t.rem>0))trcLeave(t);t.rem=2}else{t.rem=0;trcPark(t)}
+}
+function trcBoard(c){
+  var C=R.corn,t=C.trc[c.trc];if(!t||t.rem>0||C.drive!=null)return;
+  trcLeave(t);C.drive=t.i;C.arm=false;t.v=0;P.x=t.x;P.y=t.y;P.rel=null;P.heal=null;mouse.down=false;mouse.r=false;throwCharging=false;
+  toast('트랙터 탑승 · WASD 운전 (반대쪽을 누르면 후진) · E 로 내리기 · 타는 동안에는 공격할 수 없습니다','#9ad77a');sfxTick(90,.5,.2,'sawtooth');
+}
+function trcExit(force){
+  var C=R.corn,t=C.trc[C.drive];if(!t||(!force&&!C.arm))return;
+  C.drive=null;trcPark(t);P.x=t.use.x;P.y=t.use.y;resolveEnt(P);P.spd=0;trcSend(t,false);
+}
+/* 운전: 누른 방향으로 차머리를 돌리며 나아간다 */
+function trcDrive(mx,my,dt){
+  var C=R.corn,t=C.trc[C.drive],want=0,i;
+  if(mx||my){
+    var d=Math.atan2(my,mx),df=angDiff(d,t.a);
+    if(df>2.5&&t.v<40){want=-TRC_BACK}
+    else{t.a=angToward(t.a,d,dt*(1.6+1.6*clamp(Math.abs(t.v)/TRC_V,0,1)));want=df>1.9?60:TRC_V}
+  }
+  t.v+=clamp(want-t.v,-420*dt,(want<0?300:190)*dt);
+  var e={x:t.x,y:t.y,r:TRC_R};moveEnt(e,Math.cos(t.a)*t.v*dt,Math.sin(t.a)*t.v*dt);
+  var moved=dist(e.x,e.y,t.x,t.y);if(moved<Math.abs(t.v)*dt*.4)t.v*=.6; /* 벽에 박으면 멈춘다 */
+  t.x=e.x;t.y=e.y;P.x=t.x;P.y=t.y;P.spd=Math.abs(t.v);
+  /* 옥수수를 눕힌다 (몇 초 뒤 다시 일어남) */
+  if(Math.abs(t.v)>20)for(var a=-28;a<=28;a+=28)for(var b=-28;b<=28;b+=28){var k=cnIdx(t.x+a,t.y+b);if(k>=0&&C.g[k]===1)C.tr[k]=R.clock}
+  if(Math.abs(t.v)>100)for(i=0;i<scavs.length;i++){var s=scavs[i];
+    if(s.dead||s.dummy||s.res||(R.mpAll&&window.MPG&&MPG.zFollow(s))||dist(s.x,s.y,t.x,t.y)>TRC_R+s.r+20||R.clock-(t.hits[i]||-9)<1)continue;
+    t.hits[i]=R.clock;var an=Math.atan2(s.y-t.y,s.x-t.x);moveEnt(s,Math.cos(an)*55,Math.sin(an)*55);
+    s.hp-=TRC_HIT;s.hpShow=2.5;addFloater(s.x,s.y-18,'트랙터 -'+TRC_HIT,'#9ad77a');spark(s.x,s.y,'#c9d65a',10);shake=8;sfxTick(80,.25,.2,'square');if(s.hp<=0)killScav(s)}
+  C.noiseT-=dt;if(C.noiseT<=0){C.noiseT=.8;sfxTick(55+Math.abs(t.v)*.12,.35,.08,'sawtooth');if(Math.abs(t.v)>30)alertScavs(t.x,t.y,520)}
+  C.sendT-=dt;if(C.sendT<=0){C.sendT=.15;trcSend(t,true)}
+}
+/* 남이 몰던 트랙터의 소식이 끊기면 그 자리에 세운다 */
+function trcUpdate(dt){
+  var C=R.corn;
+  if(!keys.KeyE)C.arm=true;
+  if(C.drive!=null&&(P.downed||R.spec))trcExit(true);
+  C.trc.forEach(function(t){if(t.rem>0){t.rem-=dt;if(t.rem<=0){t.rem=0;trcPark(t)}}});
+}
+function trcDraw(x,y,a,driver,now){
+  ctx.save();ctx.translate(x,y);ctx.rotate(a);
+  ctx.fillStyle='#1c1c1a';ctx.fillRect(-46,-29,38,16);ctx.fillRect(-46,13,38,16);ctx.fillRect(20,-23,22,10);ctx.fillRect(20,13,22,10);
+  ctx.fillStyle='#3f7a3a';ctx.fillRect(-36,-15,56,30);ctx.fillRect(14,-11,32,22);
+  ctx.fillStyle='#24363f';ctx.fillRect(-30,-12,26,24);ctx.strokeStyle='#cfe0b8';ctx.lineWidth=2;ctx.strokeRect(-30,-12,26,24);
+  ctx.fillStyle='#111';ctx.beginPath();ctx.arc(24,0,5,0,TAU);ctx.fill();
+  ctx.fillStyle='#ffe9a0';ctx.fillRect(43,-9,4,5);ctx.fillRect(43,4,4,5);
+  if(driver){ctx.fillStyle='#d8b894';ctx.beginPath();ctx.arc(-17,0,8,0,TAU);ctx.fill();ctx.strokeStyle='#222';ctx.lineWidth=2;ctx.stroke()}
+  ctx.restore();
+}
+function cnDrawDriving(now){
+  var C=R.corn;
+  C.trc.forEach(function(t){var mine=C.drive===t.i;if(mine||(t.rem>0&&canSee(t.x,t.y)))trcDraw(t.x,t.y,t.a,true,now)});
 }
 /* ===== 수확기: 정해진 길을 돌며 밭을 밀어 버린다. 위치는 (기준 거리, 기준 시각, 방향)으로 정해져 멀티에서도 같다 ===== */
 function hvInit(){
@@ -285,9 +380,8 @@ function cnDrawSolid(r,now){
   if(r.kind==='scare'){ctx.strokeStyle='#6a4a2a';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(x-28,y);ctx.lineTo(x+28,y);ctx.stroke();
     ctx.fillStyle='#4a5a7a';ctx.fillRect(x-14,y-8,28,16);ctx.strokeStyle='#e0bc4c';ctx.lineWidth=2;ctx.beginPath();for(i=-1;i<=1;i++){ctx.moveTo(x-28,y);ctx.lineTo(x-37,y+i*7);ctx.moveTo(x+28,y);ctx.lineTo(x+37,y+i*7)}ctx.stroke();
     ctx.fillStyle='#d9a84a';ctx.beginPath();ctx.arc(x,y,15,0,TAU);ctx.fill();ctx.fillStyle='#8a5a2a';ctx.beginPath();ctx.arc(x,y,8,0,TAU);ctx.fill();return}
-  /* 트랙터 */
-  ctx.fillStyle='#1c1c1a';ctx.fillRect(r.x,r.y,34,14);ctx.fillRect(r.x,r.y+r.h-14,34,14);ctx.fillRect(r.x+r.w-24,r.y+6,20,9);ctx.fillRect(r.x+r.w-24,r.y+r.h-15,20,9);
-  ctx.fillStyle='#3f7a3a';ctx.fillRect(r.x+6,r.y+13,r.w-10,r.h-26);ctx.fillStyle='#24363f';ctx.fillRect(r.x+12,r.y+17,24,r.h-34);ctx.fillStyle='#111';ctx.beginPath();ctx.arc(r.x+r.w-26,y,5,0,TAU);ctx.fill();
+  var t=R.corn.trc[r.ti];if(t){trcDraw(t.x,t.y,t.a,false,now);
+    if(dist(P.x,P.y,t.x,t.y)<220){ctx.font='700 11px "Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.fillStyle='#cfe8a8';ctx.fillText('트랙터',t.x,t.y-r.h/2-8)}}
 }
 function hvMini(k){
   var h=R.corn.hv,hor=Math.abs(Math.cos(h.a))>.5;
@@ -339,5 +433,6 @@ function cnMini(k){
   var C=R.corn,i;
   for(i=0;i<C.g.length;i++){var g=C.g[i];if(g<2)continue;mctx.fillStyle=g===2?'#ff7a2a':g===4?'#6a5630':'#2a2620';mctx.fillRect((i%C.nx)*CN_CS*k,((i/C.nx)|0)*CN_CS*k,CN_CS*k+.5,CN_CS*k+.5)}
   hvMini(k);
+  C.trc.forEach(function(t){mctx.fillStyle='#9ad77a';mctx.fillRect(t.x*k-3,t.y*k-2,6,4)});
   C.cans.forEach(function(c){if(c.on)return;mctx.fillStyle='#e0533f';mctx.fillRect(c.x*k-2,c.y*k-2,4,4)});
 }

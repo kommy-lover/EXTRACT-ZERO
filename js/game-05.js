@@ -969,6 +969,7 @@ function drawBow(w){
 }
 var MEL_STAND=33,MEL_R=36; /* v146: 타격 사거리는 예전 그대로 36, 근접 스캐브는 그 사거리 끝(33)에서 멈춰 때린다 — 몸을 밀어붙이지 않음 */
 function hurtPlayer(dmg,cls,fromAng,melee,hx,hy,fx,zf){
+  if(cnDriving())dmg*=.5; /* 트랙터 차체가 절반을 막아 준다 */
   if(P.downed&&R&&R.mpAll)return; /* v205: 멀티에서 쓰러진 사람은 피해를 받지 않고 시간만 흐른다 */
   var zone=zf||hitZone(P,hx,hy);
   var r=resolveHit(dmg,cls,zone,P.eq.helmet,P.eq.armor,fx,zone==='head'?(P.upHT>0?P.upH:0):(P.upAT>0?P.upA:0));

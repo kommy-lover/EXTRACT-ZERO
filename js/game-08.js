@@ -39,6 +39,7 @@ function drawRanges(vx,vy,vw,vh){
 /* ============ INPUT ============ */
 function onKey(code){
   if(paused){if(code==='Escape')setPause(false);return}
+  if(cnDriving()){if(code==='KeyE'){trcExit(false);return}if(code!=='Escape'&&code!=='Tab'&&code!=='KeyM')return}
   switch(code){
     case 'Escape':
       if(!$('inv').hidden||lootC){closeLoot();$('inv').hidden=true}else setPause(true);break;
@@ -404,7 +405,7 @@ function tuiFrame(){
   var i,k='';
   for(i=0;i<4;i++)k+=(i===3?meleeShort():P.w[i]?WEAP[P.w[i].id].short:'-')+(P.cur===i?'*':'|');
   var hasT=thrIds().length>0,hasM=mineCount()>0,hasA=!!(R.map&&R.map.ally);
-  k+=(R.mt?'y':'')+(sneakOn?'S':'')+((R.near||R.dm||R.da)?'E':'')+(hasT?'Z':'')+(hasM?'X':'')+(hasA?'A':'')+(minePws().length>1?'M':'');
+  k+=(R.mt?'y':'')+(sneakOn?'S':'')+((R.near||R.dm||R.da)?'E':cnDriving()?'D':'')+(hasT?'Z':'')+(hasM?'X':'')+(hasA?'A':'')+(minePws().length>1?'M':'');
   var w0=curW(),tv=(P.cur!==3&&w0)?ROMAN[w0.sel||1]+'급':'-',tid=selThr(),tn=tid?THR[tid].name:'-',tc=tid?thrInv()[tid]:0,mp=selMine(),mnn=mp?mineSelN():0,mv=mp?'Lv'+mkPw(mp):'-';
   var hsel=selHeal(),hn=hsel?MEDS[hsel].name:'-',hcn=hsel?medCount(hsel):0;
   k+='|'+tv+'|'+tn+tc+'|'+mv+mnn+'|'+hn+hcn;
@@ -443,7 +444,7 @@ function tuiAvail(){
     Q:thrIds().length>0,Z:thrIds().length>1,
     G:mineCount()>0,X:minePws().length>1,
     H:tuiCanHeal(),B:hasBomb,N:scouts.length>0,
-    E:!!(R.near||R.dm||R.da||lootC),F:!!(R.near||lootC),
+    E:!!(R.near||R.dm||R.da||lootC)||cnDriving(),F:!!(R.near||lootC),
     Y:!!(R.mpAll&&window.MPG&&MPG.hasMate())&&healList().length>0,U:!!(R.mpAll&&window.MPG&&MPG.hasMate())&&healList().length>1};
 }
 function drawCmdAim(){

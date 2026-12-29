@@ -537,6 +537,7 @@ function mpWorld(o){
   if(o.k==='pkpw'){if(R.park)pkPower(true,+o.t||R.clock);return}
   if(o.k==='pkfer'){if(R.park)pkOpen(true);return}
   if(o.k==='hv'){if(R.corn&&isFinite(+o.s)&&isFinite(+o.t))hvApply(+o.s,+o.t,o.d<0?-1:1);return}
+  if(o.k==='trc'){trcRecv(o);return}
   if(o.k==='cnf'){if(R.corn)cnIgnite(o.i|0,true);return}
   if(o.k==='cnk'){var cnc=R.corn&&R.corn.cans[o.i|0];if(cnc)cnLight(cnc,true);return}
   if(o.k==='mpanel'){if(R.mus)musPanel(R.mus.panel,true);return}

@@ -75,7 +75,7 @@ function renderLoot(){
 var lootHover=-1;
 function autoLoot(){
   if(!lootC){
-    if(R.near){var nc=R.near;if(nc.sw){toggleBelts(nc);return}if(nc.gen){toast(nc.hvb?hvPrompt(nc):nc.cnk!=null?cnPrompt(nc):nc.msw!=null?mtPrompt(nc):nc.pkp||nc.pkf?pkPrompt(nc):nc.mc!=null||nc.mpanel?musPrompt(nc):nc.cpl?cplPrompt(nc):nc.fv?fvPrompt(nc):nc.hg?hgPrompt(nc):nc.rxc?'반응로 · 압력이 오르면 냉각 밸브(E 길게)로 식혀야 합니다':nc.rv?(nc.on?nc.name+' 냉각 중 · '+Math.ceil(nc.cdT)+'초 후 재사용':nc.name+'는 E를 '+RV_HOLD+'초간 누르고 있어야 합니다'):nc.crn?(nc.on?nc.name+' 가동 중':'크레인 제어실은 E를 '+CRANE_HOLD+'초간 누르고 있어야 가동됩니다'):nc.vlt?'금고는 E를 12초간 누르고 있어야 열립니다':nc.ctl?'제어실은 E를 '+CTL_HOLD+'초간 누르고 있어야 해킹됩니다':nc.brk?'배전함은 E를 '+BRK_HOLD+'초간 누르고 있어야 해킹됩니다':'발전기는 E를 8초간 누르고 있어야 가동됩니다','#e8a33a');return}if(nc.lock){tryUnlock(nc);return}if(nc.items.length||!nc.opened)openLoot(nc);else{toast('비어 있습니다');nc.opened=true;return}}
+    if(R.near){var nc=R.near;if(nc.sw){toggleBelts(nc);return}if(nc.gen){toast(nc.trc!=null?'E 유지 · 트랙터 타기':nc.hvb?hvPrompt(nc):nc.cnk!=null?cnPrompt(nc):nc.msw!=null?mtPrompt(nc):nc.pkp||nc.pkf?pkPrompt(nc):nc.mc!=null||nc.mpanel?musPrompt(nc):nc.cpl?cplPrompt(nc):nc.fv?fvPrompt(nc):nc.hg?hgPrompt(nc):nc.rxc?'반응로 · 압력이 오르면 냉각 밸브(E 길게)로 식혀야 합니다':nc.rv?(nc.on?nc.name+' 냉각 중 · '+Math.ceil(nc.cdT)+'초 후 재사용':nc.name+'는 E를 '+RV_HOLD+'초간 누르고 있어야 합니다'):nc.crn?(nc.on?nc.name+' 가동 중':'크레인 제어실은 E를 '+CRANE_HOLD+'초간 누르고 있어야 가동됩니다'):nc.vlt?'금고는 E를 12초간 누르고 있어야 열립니다':nc.ctl?'제어실은 E를 '+CTL_HOLD+'초간 누르고 있어야 해킹됩니다':nc.brk?'배전함은 E를 '+BRK_HOLD+'초간 누르고 있어야 해킹됩니다':'발전기는 E를 8초간 누르고 있어야 가동됩니다','#e8a33a');return}if(nc.lock){tryUnlock(nc);return}if(nc.items.length||!nc.opened)openLoot(nc);else{toast('비어 있습니다');nc.opened=true;return}}
     else return;
   }
   var c=lootC;
@@ -345,6 +345,7 @@ function startRaid0(){
   if(mp.corn){
     toast('옥수수 농장 · 작물 속에서는 서로 안 보입니다. 흔들리는 잎이 누군가의 위치입니다 · C 살금걸음은 잎이 흔들리지 않습니다','#c9d65a');
     toast('거대한 수확기가 밭을 돌며 작물을 밀어 버립니다 (미니맵 빨강) · 옆의 브레이크·조향 레버(E)로 세우거나 방향을 돌릴 수 있습니다','#e8c14a');
+    toast('세워 둔 트랙터(미니맵 초록)는 E 로 타고 몰 수 있습니다 · 빠르고 피해를 절반 막지만 시끄럽고, 타는 동안에는 공격할 수 없습니다','#9ad77a');
     toast('등유통(E)·폭발물·소이탄으로 밭에 불을 지를 수 있습니다 · 시야가 트이지만 불길은 그 밭 전체로 번집니다','#ff8a3a');
   }
   if(mp.park){
@@ -528,7 +529,8 @@ function update(dt){
   var wsl=curW();if(wsl&&WEAP[wsl.id].slow)speed*=1-WEAP[wsl.id].slow;if(P.boost>0)speed*=1.18;if(P.spdT>0)speed*=P.spdM;if(P.frostT>0)speed*=.6;if(R.ship)speed*=holdSlow();if(R.train&&!P.sneak&&trRoof(P.y))speed*=TR_ROOF_SPD;
   if(P.downed)speed=CRAWL_SPD;
   P.spd=moving?speed:0;
-  if(R.lake){if(!P.downed)speed*=coldSpeed()*(P.wet?.45:1)*(R.aval?avalSlow():1);P.spd=moving?speed:0;snowMove(mx,my,speed,moving,dt)}
+  if(cnDriving()){trcDrive(moving?mx:0,moving?my:0,dt);moving=0;mouse.down=false;mouse.r=false}
+  else if(R.lake){if(!P.downed)speed*=coldSpeed()*(P.wet?.45:1)*(R.aval?avalSlow():1);P.spd=moving?speed:0;snowMove(mx,my,speed,moving,dt)}
   else if(moving)moveEnt(P,mx*speed*dt,my*speed*dt);
   if(R.map.snow)stampPrints(dt);
   stampScavPrints(dt);
@@ -640,7 +642,7 @@ function update(dt){
   for(i=0;i<conts.length;i++){var c=conts[i],dd=dist(P.x,P.y,c.x,c.y);if(!c.buried&&dd<bd&&(c.mc!=null||los(P.x,P.y,c.x,c.y))){bd=dd;best=c}}
   if(hasPick())solids.forEach(function(door){if(door.kind!=='lock'||door.cell)return;var d0=dist(P.x,P.y,door.x+door.w/2,door.y+door.h/2);if(d0>=52||d0>=bd)return;var lk=conts.filter(function(x){return x.lock&&x.rect===door})[0];if(!lk)lk=door.pickCont||(door.pickCont={lock:true,vid:door.vid||'문',name:'잠긴 문',x:0,y:0,w:18,h:18,rect:door});lk.x=door.x+door.w/2;lk.y=door.y+door.h/2;bd=d0;best=lk});
   if(R.prison&&hasPick())R.prison.cells.forEach(function(ce){if(!ce.locked)return;var d0=dist(P.x,P.y,ce.door.x+ce.door.w/2,ce.door.y+ce.door.h/2);if(d0<52&&d0<bd){bd=d0;best=ce.door.pickCont||(ce.door.pickCont={lock:true,vid:'감방',name:'잠긴 감방 문',x:ce.door.x+ce.door.w/2,y:ce.door.y+ce.door.h/2,w:18,h:18,rect:ce.door,cell:ce})}});
-  if(P.downed)best=null;R.near=best;
+  if(P.downed||cnDriving())best=null;R.near=best;
   if(keys.KeyE&&best&&best.gen&&!best.sw&&(!best.on||turRehack(best))&&!(best.mc!=null&&!hasPick())&&!(best.hg&&!hospBO())&&!(best.slot&&(best.cd>0||!best.safe))&&!CG.open&&!lootC&&!paused){
     R.gc=(R.gc||0)+dt;R.gcN=(R.gcN||0)-dt;
     if(R.gcN<=0){R.gcN=2;if(best.mc==null&&!best.mpanel)alertScavs(best.x,best.y,(best.brk||best.ctl||best.trt||best.rv||best.slot)?340:best.vlt?900:650);if(!best.brk&&!best.trt&&best.mc==null&&!best.mpanel)sfxTick(130,.25,.08,'sawtooth')}
@@ -1110,6 +1112,7 @@ function render(){
   if(!R.spec&&!P.downed&&P.cur<3&&wcur&&WEAP[wcur.id].bow&&!(P.knifeAnim>0))drawBow(wcur);
   if(!R.spec)drawShield()
   if(P.hitT>0&&!R.spec){ctx.strokeStyle='rgba(224,83,63,'+clamp(P.hitT,0,1)+')';ctx.lineWidth=5;ctx.beginPath();ctx.arc(P.x,P.y,34,P.hitDir-.5,P.hitDir+.5);ctx.stroke()}
+  if(R.corn)cnDrawDriving(now);
   /* particles */
   for(i=0;i<parts.length;i++){var pp=parts[i];ctx.fillStyle=pp.col;ctx.globalAlpha=clamp(1-pp.t/pp.life,0,1);
     if(GFX.q>=2){ctx.beginPath();ctx.arc(pp.x,pp.y,1.1+1.4*clamp(1-pp.t/pp.life,0,1),0,TAU);ctx.fill()}else ctx.fillRect(pp.x-1.5,pp.y-1.5,3,3)}
