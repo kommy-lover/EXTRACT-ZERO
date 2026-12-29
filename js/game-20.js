@@ -206,7 +206,7 @@ function cnTrample(){
   if(R.mpAll&&window.MPG){var L=MPG.alive();for(i=0;i<L.length;i++)if(!L[i].sn)mark(L[i].x,L[i].y)}
 }
 /* ===== 트랙터: 세워 둔 것을 E 로 타고 직접 몬다. 몰고 있는 동안에는 solids 에서 빠지고 R.corn.drive 에 번호가 들어간다 ===== */
-var TRC_V=430,TRC_BACK=180,TRC_R=28,TRC_W=92,TRC_H=54,TRC_HOLD=.6,TRC_HIT=80,TRC_SEEN=1.35,TRC_SPOT=2.5,TRC_EAR=750;
+var TRC_V=600,TRC_BACK=180,TRC_R=28,TRC_W=92,TRC_H=54,TRC_HOLD=.6,TRC_HIT=80,TRC_SEEN=1.35,TRC_SPOT=2.5,TRC_EAR=750;
 var TRC_HP=3000,TRC_CRASH=.15,TRC_RAM=8,TRC_HARV=120,TRC_BR=150,TRC_BD=150,TRC_PD=60;
 function trcInit(){
   var C=R.corn;C.trc=[];C.drive=null;C.arm=false;C.sendT=0;C.noiseT=0;
