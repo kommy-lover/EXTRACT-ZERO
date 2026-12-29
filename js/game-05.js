@@ -742,6 +742,7 @@ function fire0(w){
   var dmg=calDmg(d.cal,w.mag.cls)*d.mul;
   var moving=P.spd>20;
   var sp=(d.spread*(P.sneak?SNEAK_SPREAD:1)*(moving?(P.sprint?2.2:1.5):1)+P.recoil)*P_SPREAD*coldSpread();
+  if(R&&R.flood)sp=btSpread(sp);
   if(cal.gl){
     var ga=P.ang+(Math.random()+Math.random()-1)*sp,gsx=P.x+Math.cos(P.ang)*(14+d.len*.5),gsy=P.y+Math.sin(P.ang)*(14+d.len*.5);
     var aimD=clamp(dist(P.x,P.y,mouse.wx,mouse.wy)-(14+d.len*.5),40,d.range);
@@ -806,7 +807,7 @@ function meleeFx(s,ms,hp0){
     spark(s.x,s.y,'#c8ccd0',8);if(ms.knockStun&&s.stunT<=0&&!(s.stunImm>0)){s.stunT=ms.knockStun;s.burst=0}}
 }
 function knifeAttack(){
-  if(hatchBlock())return;
+  if(hatchBlock()||btPowered())return;
   var ms=meleeStats();
   /* v316: 휘두를 때마다 무기별 스태미너를 쓴다 (0 이 되면 지쳐서 달리기 불가, 바닥이면 휘두를 수 없음) */
   if(P.sta<=.5){P.fireT=.25;toast('스태미너 부족','#e8a33a');return}

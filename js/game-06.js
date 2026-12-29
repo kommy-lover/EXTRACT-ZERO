@@ -351,7 +351,7 @@ function startRaid0(){
   }
   if(mp.flood){
     toast('수몰 도시 · 옥상에서 파밍하고 물은 보트(미니맵 하늘색)로 건너세요 · 헤엄치면 느리고 총을 못 씁니다','#4fc3d9');
-    toast('보트는 빠르지만 시끄럽습니다 · C 로 시동을 끄면 조용히 떠내려가며 사격할 수 있습니다','#e8c14a');
+    toast('보트는 빠르지만 시끄럽습니다 · 시동 중 사격은 많이 퍼지고, C 로 끄면 조용하고 정확합니다','#e8c14a');
     toast('붉은 보트를 탄 스캐브가 물길을 순찰합니다 · 처치하면 그 배를 빼앗을 수 있습니다','#e0533f');
     toast('총에 맞으면 물이 새서 가라앉습니다 · 옥상에 올라 보트 곁에서 K 를 눌러 수리하세요','#ff8a3a');
   }
@@ -538,7 +538,7 @@ function update(dt){
   if(R.flood)speed=flSpeed(speed);
   P.spd=moving?speed:0;
   if(cnDriving()){trcDrive(moving?mx:0,moving?my:0,dt);moving=0;mouse.down=false;mouse.r=false}
-  else if(btDriving()){btDrive(moving?mx:0,moving?my:0,dt);moving=0;if(btPowered()){mouse.down=false;mouse.r=false}}
+  else if(btDriving()){btDrive(moving?mx:0,moving?my:0,dt);moving=0;mouse.r=false}
   else if(R.lake){if(!P.downed)speed*=coldSpeed()*(P.wet?.45:1)*(R.aval?avalSlow():1);P.spd=moving?speed:0;snowMove(mx,my,speed,moving,dt)}
   else if(moving)moveEnt(P,mx*speed*dt,my*speed*dt);
   if(R.map.snow)stampPrints(dt);
@@ -1176,7 +1176,7 @@ function render(){
   if(!R.spec&&P.hp>0){var lowK=P.hp<P.maxhp*.3?(1-P.hp/(P.maxhp*.3)):0,pul=lowK>0?lowK*(.18+.14*Math.sin(now*(5+4*lowK))):0,vk=Math.max(P.dmgFx||0,0)*.55+pul;
     if(vk>.01){var vg=ctx.createRadialGradient(CW/2,CH/2,Math.min(CW,CH)*.32,CW/2,CH/2,Math.max(CW,CH)*.75);vg.addColorStop(0,'rgba(150,10,10,0)');vg.addColorStop(1,'rgba(170,16,12,'+Math.min(.8,vk)+')');ctx.fillStyle=vg;ctx.fillRect(0,0,CW,CH)}}
   var w2=curW(),sprd=0;
-  if(w2){var dd=WEAP[w2.id];sprd=(dd.spread*(P.sneak?SNEAK_SPREAD:1)*(P.spd>20?(P.sprint?2.2:1.5):1)+P.recoil)*P_SPREAD*coldSpread()*dist(P.x,P.y,mouse.wx,mouse.wy)*SC}
+  if(w2){var dd=WEAP[w2.id];sprd=(dd.spread*(P.sneak?SNEAK_SPREAD:1)*(P.spd>20?(P.sprint?2.2:1.5):1)+P.recoil)*P_SPREAD*coldSpread();if(R.flood)sprd=btSpread(sprd);sprd*=dist(P.x,P.y,mouse.wx,mouse.wy)*SC}
   var cr=clamp(sprd,3,90),col=mouse.hitm>0?'#e0533f':'#e4e1d3';
   ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(mouse.fx,mouse.fy,cr,0,TAU);ctx.stroke();
   ctx.beginPath();ctx.moveTo(mouse.fx-4,mouse.fy);ctx.lineTo(mouse.fx+4,mouse.fy);ctx.moveTo(mouse.fx,mouse.fy-4);ctx.lineTo(mouse.fx,mouse.fy+4);ctx.stroke();

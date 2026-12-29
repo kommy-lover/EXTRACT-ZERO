@@ -41,7 +41,7 @@ function onKey(code){
   if(paused){if(code==='Escape')setPause(false);return}
   if(cnDriving()){if(code==='KeyE'){trcExit(false);return}if(code!=='Escape'&&code!=='Tab'&&code!=='KeyM')return}
   if(btDriving()){if(code==='KeyE'){btExit(false);return}if(code==='KeyC'){btToggle();return}
-    if(code==='KeyG'||(btPowered()&&code!=='Escape'&&code!=='Tab'&&code!=='KeyM'))return}
+    if(code==='KeyG'||(btPowered()&&!/^(Escape|Tab|KeyM|KeyR|KeyT|KeyI|KeyJ|KeyH|Digit[1-4])$/.test(code)))return}
   switch(code){
     case 'Escape':
       if(!$('inv').hidden||lootC){closeLoot();$('inv').hidden=true}else setPause(true);break;

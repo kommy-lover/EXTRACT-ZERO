@@ -169,8 +169,10 @@ function btDriving(){return !!(R&&R.flood&&R.flood.drive!=null)}
 function btBoat(){return btDriving()?R.flood.boats[R.flood.drive]:null}
 function btPowered(){var t=btBoat();return !!(t&&t.eng)}
 function flSwimming(){return !!(R&&R.flood&&P&&!btDriving()&&!flOnRoof(P.x,P.y))}
-/* 총·칼·투척·지뢰를 쓸 수 없는 상태: 헤엄 중이거나 시동 켠 보트의 키를 잡고 있을 때 */
-function flBusy(){return flSwimming()||btPowered()}
+/* v489: 총은 헤엄 중에만 못 쏜다. 시동 켠 보트에서는 쏠 수 있는 대신 크게 퍼진다 (칼·투척은 계속 불가) */
+function flBusy(){return flSwimming()}
+var BT_SPREAD_MUL=1.8,BT_SPREAD_ADD=.06;
+function btSpread(sp){return btPowered()?sp*BT_SPREAD_MUL+BT_SPREAD_ADD:sp}
 function flSpeed(speed){
   P.swim=flSwimming();
   if(!P.swim)return speed;
@@ -203,13 +205,13 @@ function btBoard(c){
   var F=R.flood,t=F.boats[c.bt];if(!t||t.dead||t.rem>0||F.drive!=null||P.downed)return;
   conts=conts.filter(function(q){return q!==t.use});if(R.near===t.use)R.near=null;
   F.drive=t.i;F.arm=false;t.eng=true;t.v=0;P.x=t.x;P.y=t.y;P.swim=false;P.rel=null;P.heal=null;mouse.down=false;mouse.r=false;throwCharging=false;
-  toast('보트 탑승 · WASD 운전 · C 시동 끄기/켜기 · E 내리기 · 시동을 켜면 공격할 수 없고, 끄면 조용히 떠내려가며 사격할 수 있습니다','#4fc3d9');sfxTick(95,.5,.2,'sawtooth');
+  toast('보트 탑승 · WASD 운전 · C 시동 끄기/켜기 · E 내리기 · 시동 중에도 쏠 수 있지만 많이 퍼집니다 · 끄면 조용하고 정확합니다','#4fc3d9');sfxTick(95,.5,.2,'sawtooth');
   btSend(t);
 }
 function btToggle(){
   var t=btBoat();if(!t)return;
-  t.eng=!t.eng;mouse.down=false;mouse.r=false;throwCharging=false;P.rel=null;
-  toast(t.eng?'시동 켬 · 공격 불가':'시동 끔 · 조용히 표류 · 사격 가능 (몸이 드러납니다)',t.eng?'#e8a33a':'#79b665');sfxTick(t.eng?110:60,.3,.16,'sawtooth');
+  t.eng=!t.eng;mouse.r=false;throwCharging=false;
+  toast(t.eng?'시동 켬 · 사격 시 탄이 많이 퍼집니다':'시동 끔 · 조용히 표류 · 정확한 사격 (몸이 드러납니다)',t.eng?'#e8a33a':'#79b665');sfxTick(t.eng?110:60,.3,.16,'sawtooth');
   btSend(t);
 }
 function btExit(force){

@@ -1130,7 +1130,7 @@ function smokeBlock(x1,y1,x2,y2){
 }
 var throwCharging=false;
 function beginThrow(){
-  if(P.downed||P.heal||lootC||paused||thrCdT>0||flBusy())return;
+  if(P.downed||P.heal||lootC||paused||thrCdT>0||flBusy()||btPowered())return;
   var id=selThr();if(!id){toast('투척류가 없습니다 · 맵 고유 재료로 제작소에서 만드세요');return}
   if(!TI.on&&throwCharging){throwCharging=false;toast('투척 조준 취소');return}
   throwCharging=true;if(!TI.on)toast('투척 조준 · 좌클릭: 던지기 · Q 또는 우클릭: 취소','#70e6be');
@@ -1172,7 +1172,7 @@ function drawThrowAim(){
   ctx.fillStyle='#d9f5e8';ctx.font='700 12px "Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.fillText(TI.on?'놓으면 던짐':'좌클릭: 던지기',a.x,a.y-24);ctx.restore();
 }
 function throwThr(){
-  if(P.downed||P.heal||lootC||paused||thrCdT>0||flBusy())return;
+  if(P.downed||P.heal||lootC||paused||thrCdT>0||flBusy()||btPowered())return;
   var id=selThr();if(!id){toast('투척류가 없습니다 · 맵 고유 재료로 제작소에서 만드세요');return}
   for(var i=0;i<P.inv.length;i++){var x=P.inv[i];if(x.k==='thr'&&x.id===id){x.n--;if(x.n<=0)P.inv.splice(i,1);break}}
   var aim=throwAimPoint(),tx=aim.x,ty=aim.y,ang=aim.ang;
