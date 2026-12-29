@@ -383,7 +383,7 @@ function invToolCount(id){var n=0;P.inv.forEach(function(s){if(s.k==='tool'&&s.i
 function toolUse(i){var it=P.inv[i];if((it.n||1)>1)it.n--;else P.inv.splice(i,1);if(!$('inv').hidden)renderInv()}
 /* 방패: (vx,vy) 로 날아오는 총알이 앞쪽이면 막는다 */
 function shieldBlock(b){
-  if(P.downed||P.inHatch)return false;
+  if(P.downed||P.inHatch||cnDriving())return false;
   var i=invTool('shield');if(i<0)return false;
   if(Math.abs(angDiff(Math.atan2(-b.vy,-b.vx),shieldAng()))>SHIELD_ARC)return false;
   var it=P.inv[i];if(!(it.hp>0))it.hp=SHIELD_HP;

@@ -345,7 +345,7 @@ function startRaid0(){
   if(mp.corn){
     toast('옥수수 농장 · 작물 속에서는 서로 안 보입니다. 흔들리는 잎이 누군가의 위치입니다 · C 살금걸음은 잎이 흔들리지 않습니다','#c9d65a');
     toast('거대한 수확기가 밭을 돌며 작물을 밀어 버립니다 (미니맵 빨강) · 옆의 브레이크·조향 레버(E)로 세우거나 방향을 돌릴 수 있습니다','#e8c14a');
-    toast('세워 둔 트랙터(미니맵 초록)는 E 로 타고 몰 수 있습니다 · 빠르고 피해를 절반 막지만 시끄럽고, 타는 동안에는 공격할 수 없습니다','#9ad77a');
+    toast('세워 둔 트랙터(미니맵 초록)는 E 로 타고 몰 수 있습니다 · 빠르지만 시끄럽고 눈에 띕니다. 총·충돌로 차체가 부서지면 폭발합니다, 타는 동안에는 공격할 수 없습니다','#9ad77a');
     toast('등유통(E)·폭발물·소이탄으로 밭에 불을 지를 수 있습니다 · 시야가 트이지만 불길은 그 밭 전체로 번집니다','#ff8a3a');
   }
   if(mp.park){
@@ -456,7 +456,7 @@ function endRaid(kind){if(R&&R.range&&state==='raid'){if(kind==='quit'||kind==='
       '<div class="btns"><button class="btn primary" id="again" type="button">보관함으로</button></div>';
   }else{
     SAVE.dead++;
-    var why=kind==='mia'?'제한 시간 안에 탈출하지 못해 실종(MIA) 처리되었습니다.':kind==='quit'?'작전을 포기했습니다.':kind==='harv'?'수확기에 치였습니다.':kind==='metro'?'지나가는 열차에 치였습니다.':kind==='gas'?'독가스에 중독되어 쓰러졌습니다.':kind==='mine'?'지뢰가 터져 쓰러졌습니다.':kind==='rad'?'방사선에 피폭되어 쓰러졌습니다.':kind==='steam'?'증기 분출에 휘말려 쓰러졌습니다.':kind==='cold'?'체온이 바닥나 얼어붙었습니다.':kind==='aval'?'눈사태에 휩쓸렸습니다.':kind==='fire'?'불길에 휩싸여 쓰러졌습니다.':kind==='drown'?'물에 잠긴 화물칸에서 빠져나오지 못했습니다.':kind==='cargo'?'굴러온 컨테이너에 깔렸습니다.':kind==='tunnel'?'터널 입구에 부딪혔습니다.':kind==='drum'?'폭발 드럼통에 휘말려 쓰러졌습니다.':kind==='reactor'?'반응로 폭발에 휘말려 쓰러졌습니다.':kind==='crane'?'떨어지는 크레인 화물에 깔렸습니다.':R.mpKillBy?R.mpKillBy+'에게 쓰러졌습니다.':'스캐브에게 쓰러졌습니다.';
+    var why=kind==='mia'?'제한 시간 안에 탈출하지 못해 실종(MIA) 처리되었습니다.':kind==='quit'?'작전을 포기했습니다.':kind==='harv'?'수확기에 치였습니다.':kind==='trc'?'트랙터가 폭발했습니다.':kind==='metro'?'지나가는 열차에 치였습니다.':kind==='gas'?'독가스에 중독되어 쓰러졌습니다.':kind==='mine'?'지뢰가 터져 쓰러졌습니다.':kind==='rad'?'방사선에 피폭되어 쓰러졌습니다.':kind==='steam'?'증기 분출에 휘말려 쓰러졌습니다.':kind==='cold'?'체온이 바닥나 얼어붙었습니다.':kind==='aval'?'눈사태에 휩쓸렸습니다.':kind==='fire'?'불길에 휩싸여 쓰러졌습니다.':kind==='drown'?'물에 잠긴 화물칸에서 빠져나오지 못했습니다.':kind==='cargo'?'굴러온 컨테이너에 깔렸습니다.':kind==='tunnel'?'터널 입구에 부딪혔습니다.':kind==='drum'?'폭발 드럼통에 휘말려 쓰러졌습니다.':kind==='reactor'?'반응로 폭발에 휘말려 쓰러졌습니다.':kind==='crane'?'떨어지는 크레인 화물에 깔렸습니다.':R.mpKillBy?R.mpKillBy+'에게 쓰러졌습니다.':'스캐브에게 쓰러졌습니다.';
     h='<h2 class="bad">'+(kind==='mia'?'실종':kind==='quit'?'작전 포기':'사망')+'</h2><p class="why">'+why+' 가지고 있던 모든 무장과 아이템을 잃었습니다.</p>'+
       '<div class="sum"><span>맵</span><b>'+R.map.name+'</b><span>작전 모드</span><b style="color:'+m.col+'">'+m.name+'</b><span>생존 시간</span><b>'+tm+'</b><span>스캐브 처치</span><b>'+P.kills+'</b><span>잃은 장비 총가치</span><b style="color:#e0533f">−₩'+fmt(val)+'</b></div>'+
       '<div class="btns"><button class="btn primary" id="again" type="button">보관함으로</button></div>';
@@ -535,6 +535,7 @@ function update(dt){
   if(R.map.snow)stampPrints(dt);
   stampScavPrints(dt);
   P.noise=(!moving?40:P.sprint?380:P.sneak?70:170)*R.bz;if(R.fac&&P.onBelt)P.noise*=.5;
+  if(cnDriving())P.noise=(P.spd>20?420:220)*R.bz; /* v476: 엔진 소리 */
   if(SET.rng.snd&&moving&&!P.downed){sndFx(P.x,P.y,P.noise,P.ang,'a')}
   var camLd=.12+.23*clamp(((P.scopeM||1)-1)/.9,0,1);
   cam.x+=((P.x+(mouse.wx-P.x)*camLd)-cam.x)*Math.min(1,dt*9);
@@ -690,14 +691,14 @@ function updBullets(dt){
         var t2=rayCircle(sx,sy,ux,uy,s.x,s.y,s.r,tHit);if(t2<tHit){tHit=t2;target=s;hitRect=false}}
       if(R.mpAll&&window.MPG&&b.src!=='t'&&(b.src!=='a'||b.dr)){
         var rl=MPG.alive();for(j=0;j<rl.length;j++){var rp=rl[j];if(rp.id===b.owner||MPG.same(b.owner,rp.id))continue;var t7=rayCircle(sx,sy,ux,uy,rp.x,rp.y,14,tHit);if(t7<tHit){tHit=t7;target=null;rtgt=rp;hitRect=false}}
-        if(b.src==='r'&&state==='raid'&&!R.spec&&!MPG.same(b.owner,null)){var t8=rayCircle(sx,sy,ux,uy,P.x,P.y,P.r,tHit);if(t8<tHit){tHit=t8;target=P;rtgt=null;hitRect=false}}
+        if(b.src==='r'&&state==='raid'&&!R.spec&&!MPG.same(b.owner,null)){var t8=rayCircle(sx,sy,ux,uy,P.x,P.y,cnDriving()?TRC_R:P.r,tHit);if(t8<tHit){tHit=t8;target=P;rtgt=null;hitRect=false}}
       }
       if(b.src==='t'&&R.mpAll&&window.MPG){
         var tl=MPG.alive();for(j=0;j<tl.length;j++){var tp=tl[j];if(tp.id===b.owner||MPG.same(b.owner,tp.id))continue;var t10=rayCircle(sx,sy,ux,uy,tp.x,tp.y,14,tHit);if(t10<tHit){tHit=t10;target=null;rtgt=tp;hitRect=false}}
-        if(state==='raid'&&!R.spec&&b.owner!==MPG.myId()&&!MPG.same(b.owner,null)){var t11=rayCircle(sx,sy,ux,uy,P.x,P.y,P.r,tHit);if(t11<tHit){tHit=t11;target=P;rtgt=null;hitRect=false}}
+        if(state==='raid'&&!R.spec&&b.owner!==MPG.myId()&&!MPG.same(b.owner,null)){var t11=rayCircle(sx,sy,ux,uy,P.x,P.y,cnDriving()?TRC_R:P.r,tHit);if(t11<tHit){tHit=t11;target=P;rtgt=null;hitRect=false}}
       }
     }else{
-      var t3=state==='raid'&&!R.spec?rayCircle(sx,sy,ux,uy,P.x,P.y,P.r,tHit):Infinity;if(t3<tHit){tHit=t3;target=P;hitRect=false}
+      var t3=state==='raid'&&!R.spec?rayCircle(sx,sy,ux,uy,P.x,P.y,cnDriving()?TRC_R:P.r,tHit):Infinity;if(t3<tHit){tHit=t3;target=P;hitRect=false}
       if(R.mpAll&&window.MPG){var zl=MPG.alive();for(j=0;j<zl.length;j++){if(zl[j].id===R.spec)continue;var t9=rayCircle(sx,sy,ux,uy,zl[j].x,zl[j].y,14,tHit);if(t9<tHit){tHit=t9;target=null;hitRect=false;rtgt=zl[j]}}}
       for(j=0;j<cdrones.length;j++){var cd2=cdrones[j];if(cd2.hp<=0)continue;var t6=rayCircle(sx,sy,ux,uy,cd2.x,cd2.y,cd2.r,tHit);if(t6<tHit){tHit=t6;target=cd2;hitRect=false}}
       if(R.allies)for(j=0;j<R.allies.length;j++){var al2=R.allies[j];if(al2.dead||al2.down)continue;var t4=rayCircle(sx,sy,ux,uy,al2.x,al2.y,al2.r,tHit);if(t4<tHit){tHit=t4;target=al2;hitRect=false}}
@@ -735,7 +736,7 @@ function updBullets(dt){
       else hitScav(target,dmg,b.cls,hz,b.src==='a'?'ally':b.src==='r'?'remote':'bullet',hx,hy,angDiff(Math.atan2(b.vy,b.vx),target.ang)<Math.PI/2,b.fx,b.suppressed,b.src==='r'?b.owner:null);
       incImpact(b,hx,hy);bullets.splice(i,1);continue;
     }
-    if(hitRect){incImpact(b,sx+ux*(tHit-6),sy+uy*(tHit-6));spark(sx+ux*tHit,sy+uy*tHit,'#d9c27a',4);if(slotT&&b.src==='p')slotHit(slotT,b.dmg);if(hr&&hr.kind==='barr')barrHit(hr,b.dmg,b.src);if(hr&&hr.kind==='drum')drumHit(hr,b);if(hr&&hr.kind==='tank'&&(b.src==='p'||b.src==='r'||b.src==='a'))tankHit(hr,b);if(hr&&hr.rock&&R.sh&&R.sh.f&&(b.src==='p'||b.src==='r'||b.src==='a'))shaftChip(sx+ux*(tHit+4),sy+uy*(tHit+4),b.dmg,18);bullets.splice(i,1);continue}
+    if(hitRect){incImpact(b,sx+ux*(tHit-6),sy+uy*(tHit-6));spark(sx+ux*tHit,sy+uy*tHit,'#d9c27a',4);if(slotT&&b.src==='p')slotHit(slotT,b.dmg);if(hr&&hr.kind==='barr')barrHit(hr,b.dmg,b.src);if(hr&&hr.kind==='drum')drumHit(hr,b);if(hr&&hr.kind==='tractor')trcShot(hr.ti,b);if(hr&&hr.kind==='tank'&&(b.src==='p'||b.src==='r'||b.src==='a'))tankHit(hr,b);if(hr&&hr.rock&&R.sh&&R.sh.f&&(b.src==='p'||b.src==='r'||b.src==='a'))shaftChip(sx+ux*(tHit+4),sy+uy*(tHit+4),b.dmg,18);bullets.splice(i,1);continue}
     b.x=nx;b.y=ny;b.dist+=len;
     if(b.dist>b.maxD){if(dart)dartDrop(b.x,b.y,b.cls,b.vx,b.vy,b.ar);incImpact(b,b.x,b.y);bullets.splice(i,1)}
   }

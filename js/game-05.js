@@ -969,8 +969,8 @@ function drawBow(w){
 }
 var MEL_STAND=33,MEL_R=36; /* v146: 타격 사거리는 예전 그대로 36, 근접 스캐브는 그 사거리 끝(33)에서 멈춰 때린다 — 몸을 밀어붙이지 않음 */
 function hurtPlayer(dmg,cls,fromAng,melee,hx,hy,fx,zf){
-  if(cnDriving())dmg*=.5; /* 트랙터 차체가 절반을 막아 준다 */
   if(P.downed&&R&&R.mpAll)return; /* v205: 멀티에서 쓰러진 사람은 피해를 받지 않고 시간만 흐른다 */
+  if(cnDriving()){P.hitDir=fromAng;shake=Math.min(shake+2,7);sfxTick(420,.07,.1,'square');spark(P.x-Math.cos(fromAng||0)*26,P.y-Math.sin(fromAng||0)*26,'#d9c27a',5);trcDamage(R.corn.trc[R.corn.drive],dmg,'차체');return} /* v476: 타고 있으면 차체가 맞는다 */
   var zone=zf||hitZone(P,hx,hy);
   var r=resolveHit(dmg,cls,zone,P.eq.helmet,P.eq.armor,fx,zone==='head'?(P.upHT>0?P.upH:0):(P.upAT>0?P.upA:0));
   var finalD=Math.max(0,r.d-(P.guard>0?P.guardRed:0));P.hp-=finalD;P.hurt=.7;P.hitT=.9;P.hitDir=fromAng;shake=Math.min(shake+3,7);
@@ -1274,6 +1274,7 @@ function updScav(s,dt){
   var toP=Math.atan2(dy,dx),clear=los(s.x,s.y,T.x,T.y)&&!((thrZ.length||R.corn)&&smokeBlock(s.x,s.y,T.x,T.y));
   /* 시야: 정면 부채꼴만. 뒤쪽은 볼 수 없고 소리로만 감지(살금걸음 C 로 회피) */
   var vr=s.vis*(T.sneak?.65:T.sprint?1.15:1)*R.bk*(R.map.lab&&!labLit(T.x,T.y)?.75:1)*(R.map.port&&!portLit(T.x,T.y)?.8:1);
+  var rig=R.corn&&cnRig(T.x,T.y);if(rig)vr*=TRC_SEEN; /* v476: 트랙터는 크고 시끄러워 더 멀리서, 더 빨리 알아챈다 */
   var grace=(R.prison&&R.clock<PR_GRACE&&(T===P||!!T.rid))||(R.casino&&!R.casino.hot&&T===P),seen=!grace&&d<vr&&clear&&angDiff(toP,s.ang)<s.fov/2;
   var behind=angDiff(toP,s.ang)>Math.PI/2;
   var heard=!grace&&!behind&&d<T.noise&&(d<T.noise*.55||clear);
@@ -1281,6 +1282,7 @@ function updScav(s,dt){
   /* 플레이어 화면에 보이는 상태에서만 사격 허용 */
   s.tgv=T;s.exposed=R.range?clear&&d<wd.range*.9:T.rid?(clear&&d<Math.min(VIS_BASE,560)):T.faction?(clear&&d<wd.range*.9):(clear&&d<VIS_R&&onScreen(s.x,s.y,40)&&((!R.map.lab&&!R.map.port&&!hospBO())||canSee(s.x,s.y)));
   var hk=T.hideT>0?T.hideM||.35:T.hid?.35:1; /* v380: 딜러 조끼 — 알아채는 속도 감소 */
+  if(rig)hk*=TRC_SPOT;
   if(seen){s.react+=dt*hk;s.lastKnown={x:T.x,y:T.y};if(s.react>=s.reactT&&s.state!=='combat'){s.state='combat';s.lostT=0}}
   else if(heard){s.react+=dt*.8*hk;s.lastKnown={x:T.x+rnd(-60,60),y:T.y+rnd(-60,60)};if(s.state==='patrol'&&s.react>=s.reactT*.7){s.state='search';s.target=s.lastKnown;s.searchT=0}}
   else s.react=Math.max(0,s.react-dt*.5);
@@ -1311,7 +1313,7 @@ function updScav(s,dt){
       else if(d<MEL_STAND-6)scavMove(s,s.x-(T.x-s.x),s.y-(T.y-s.y),(s.msp||170)*.45,dt);
       else s.spd=0;
       if(s.meleeT>0)s.meleeT-=dt;
-      if(d<MEL_R&&s.meleeT<=0&&los(s.x,s.y,T.x,T.y)){s.meleeT=.8; /* v77: 적 근접도 벽 너머 불가 */var md2=s.mdmg||24;if(T===P)P.scavHitT=R.clock;if(T===P)hurtPlayer(md2,2,toP+Math.PI,true);else if(T.rid)MPG.zMelee(T.rid,md2,toP+Math.PI);else if(T.drone)hitCombat(T,md2,s.x,s.y);else if(T.faction)hitScavFromScav(T,md2,2,'body',null,s);else hitAlly(T,md2,2,'body',null,null,Math.atan2(s.y-T.y,s.x-T.x))}
+      if(d<MEL_R+(T===P&&cnDriving()?TRC_R:0)&&s.meleeT<=0&&los(s.x,s.y,T.x,T.y)){s.meleeT=.8; /* v77: 적 근접도 벽 너머 불가 */var md2=s.mdmg||24;if(T===P)P.scavHitT=R.clock;if(T===P)hurtPlayer(md2,2,toP+Math.PI,true);else if(T.rid)MPG.zMelee(T.rid,md2,toP+Math.PI);else if(T.drone)hitCombat(T,md2,s.x,s.y);else if(T.faction)hitScavFromScav(T,md2,2,'body',null,s);else hitAlly(T,md2,2,'body',null,null,Math.atan2(s.y-T.y,s.x-T.x))}
     }else{
       var pref=PREF[s.w.id]||380;
       var mv=0,sp=125;
