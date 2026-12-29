@@ -206,7 +206,7 @@ function cnTrample(){
   if(R.mpAll&&window.MPG){var L=MPG.alive();for(i=0;i<L.length;i++)if(!L[i].sn)mark(L[i].x,L[i].y)}
 }
 /* ===== 트랙터: 세워 둔 것을 E 로 타고 직접 몬다. 몰고 있는 동안에는 solids 에서 빠지고 R.corn.drive 에 번호가 들어간다 ===== */
-var TRC_V=600,TRC_BACK=180,TRC_R=28,TRC_W=92,TRC_H=54,TRC_HOLD=.6,TRC_FIX=400,TRC_FIXD=100,TRC_COAST=220,TRC_HIT=80,TRC_SEEN=1.35,TRC_SPOT=2.5,TRC_EAR=750;
+var TRC_V=600,TRC_BACK=180,TRC_R=28,TRC_W=92,TRC_H=54,TRC_HOLD=.6,TRC_FIX=400,TRC_FIXD=70,TRC_COAST=220,TRC_HIT=80,TRC_SEEN=1.35,TRC_SPOT=2.5,TRC_EAR=750;
 var TRC_HP=3000,TRC_CRASH=.6,TRC_RAM=60,TRC_HARV=120,TRC_BR=150,TRC_BD=150,TRC_PD=60;
 function trcInit(){
   var C=R.corn;C.trc=[];C.drive=null;C.arm=false;C.sendT=0;C.noiseT=0;
@@ -347,7 +347,7 @@ function trcBlast(x,y,r,dmg){
 function trcFixable(){
   if(!R||!R.corn||cnDriving()||P.downed||R.spec)return null;
   var L=R.corn.trc,best=null,bd=TRC_FIXD,i;
-  for(i=0;i<L.length;i++){var t=L[i];if(t.dead||t.roll||t.rem>0||t.hp>=TRC_HP)continue;var d=dist(P.x,P.y,t.x,t.y);if(d<bd){bd=d;best=t}}
+  for(i=0;i<L.length;i++){var t=L[i];if(t.dead||t.roll||t.rem>0||t.hp>=TRC_HP)continue;var d=trcEdge(t).d;if(d<bd){bd=d;best=t}}
   return best;
 }
 function trcRepair(dt){
@@ -359,11 +359,23 @@ function trcRepair(dt){
   if(C.fixT<=0){C.fixT=.5;sfxTick(700,.05,.07,'square');spark(t.x+rnd(-30,30),t.y+rnd(-14,14),'#ffe9a0',5);trcSend(t,false,true)}
   if(t.hp>=TRC_HP){toast('트랙터 수리 완료','#9ad77a');trcSend(t,false,true);C.fix=null}
 }
+/* v485: 타는 지점을 차체 둘레에서 나와 가장 가까운 곳으로 옮긴다 → 앞뒤좌우 어디서든 E */
+function trcEdge(t){
+  var r=t.rect,x=clamp(P.x,r.x,r.x+r.w),y=clamp(P.y,r.y,r.y+r.h),d=dist(P.x,P.y,x,y);
+  return {x:x,y:y,d:d};
+}
+function trcSides(){
+  if(cnDriving())return;
+  var L=R.corn.trc,i;
+  for(i=0;i<L.length;i++){var t=L[i];if(t.dead||t.rem>0)continue;var e=trcEdge(t);
+    if(e.d>0&&e.d<120){t.use.x=e.x+(P.x-e.x)/e.d*2;t.use.y=e.y+(P.y-e.y)/e.d*2}}
+}
 /* 남이 몰던 트랙터의 소식이 끊기면 그 자리에 세운다 */
 function trcUpdate(dt){
   var C=R.corn;
   if(!keys.KeyE)C.arm=true;
   trcRepair(dt);
+  trcSides();
   if(C.drive!=null&&(P.downed||R.spec))trcExit(true);
   C.trc.forEach(function(t){if(t.flash>0)t.flash-=dt;if(t.rem>0){t.rem-=dt;if(t.rem<=0){t.rem=0;trcPark(t)}}else if(t.roll&&!t.dead)trcRoll(t,dt);});
 }
