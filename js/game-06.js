@@ -75,7 +75,7 @@ function renderLoot(){
 var lootHover=-1;
 function autoLoot(){
   if(!lootC){
-    if(R.near){var nc=R.near;if(nc.sw){toggleBelts(nc);return}if(nc.gen){toast(nc.cnk!=null?cnPrompt(nc):nc.msw!=null?mtPrompt(nc):nc.pkp||nc.pkf?pkPrompt(nc):nc.mc!=null||nc.mpanel?musPrompt(nc):nc.cpl?cplPrompt(nc):nc.fv?fvPrompt(nc):nc.hg?hgPrompt(nc):nc.rxc?'반응로 · 압력이 오르면 냉각 밸브(E 길게)로 식혀야 합니다':nc.rv?(nc.on?nc.name+' 냉각 중 · '+Math.ceil(nc.cdT)+'초 후 재사용':nc.name+'는 E를 '+RV_HOLD+'초간 누르고 있어야 합니다'):nc.crn?(nc.on?nc.name+' 가동 중':'크레인 제어실은 E를 '+CRANE_HOLD+'초간 누르고 있어야 가동됩니다'):nc.vlt?'금고는 E를 12초간 누르고 있어야 열립니다':nc.ctl?'제어실은 E를 '+CTL_HOLD+'초간 누르고 있어야 해킹됩니다':nc.brk?'배전함은 E를 '+BRK_HOLD+'초간 누르고 있어야 해킹됩니다':'발전기는 E를 8초간 누르고 있어야 가동됩니다','#e8a33a');return}if(nc.lock){tryUnlock(nc);return}if(nc.items.length||!nc.opened)openLoot(nc);else{toast('비어 있습니다');nc.opened=true;return}}
+    if(R.near){var nc=R.near;if(nc.sw){toggleBelts(nc);return}if(nc.gen){toast(nc.hvb?hvPrompt(nc):nc.cnk!=null?cnPrompt(nc):nc.msw!=null?mtPrompt(nc):nc.pkp||nc.pkf?pkPrompt(nc):nc.mc!=null||nc.mpanel?musPrompt(nc):nc.cpl?cplPrompt(nc):nc.fv?fvPrompt(nc):nc.hg?hgPrompt(nc):nc.rxc?'반응로 · 압력이 오르면 냉각 밸브(E 길게)로 식혀야 합니다':nc.rv?(nc.on?nc.name+' 냉각 중 · '+Math.ceil(nc.cdT)+'초 후 재사용':nc.name+'는 E를 '+RV_HOLD+'초간 누르고 있어야 합니다'):nc.crn?(nc.on?nc.name+' 가동 중':'크레인 제어실은 E를 '+CRANE_HOLD+'초간 누르고 있어야 가동됩니다'):nc.vlt?'금고는 E를 12초간 누르고 있어야 열립니다':nc.ctl?'제어실은 E를 '+CTL_HOLD+'초간 누르고 있어야 해킹됩니다':nc.brk?'배전함은 E를 '+BRK_HOLD+'초간 누르고 있어야 해킹됩니다':'발전기는 E를 8초간 누르고 있어야 가동됩니다','#e8a33a');return}if(nc.lock){tryUnlock(nc);return}if(nc.items.length||!nc.opened)openLoot(nc);else{toast('비어 있습니다');nc.opened=true;return}}
     else return;
   }
   var c=lootC;
@@ -344,6 +344,7 @@ function startRaid0(){
   }
   if(mp.corn){
     toast('옥수수 농장 · 작물 속에서는 서로 안 보입니다. 흔들리는 잎이 누군가의 위치입니다 · C 살금걸음은 잎이 흔들리지 않습니다','#c9d65a');
+    toast('거대한 수확기가 밭을 돌며 작물을 밀어 버립니다 (미니맵 빨강) · 옆의 브레이크·조향 레버(E)로 세우거나 방향을 돌릴 수 있습니다','#e8c14a');
     toast('등유통(E)·폭발물·소이탄으로 밭에 불을 지를 수 있습니다 · 시야가 트이지만 불길은 그 밭 전체로 번집니다','#ff8a3a');
   }
   if(mp.park){
@@ -454,7 +455,7 @@ function endRaid(kind){if(R&&R.range&&state==='raid'){if(kind==='quit'||kind==='
       '<div class="btns"><button class="btn primary" id="again" type="button">보관함으로</button></div>';
   }else{
     SAVE.dead++;
-    var why=kind==='mia'?'제한 시간 안에 탈출하지 못해 실종(MIA) 처리되었습니다.':kind==='quit'?'작전을 포기했습니다.':kind==='metro'?'지나가는 열차에 치였습니다.':kind==='gas'?'독가스에 중독되어 쓰러졌습니다.':kind==='mine'?'지뢰가 터져 쓰러졌습니다.':kind==='rad'?'방사선에 피폭되어 쓰러졌습니다.':kind==='steam'?'증기 분출에 휘말려 쓰러졌습니다.':kind==='cold'?'체온이 바닥나 얼어붙었습니다.':kind==='aval'?'눈사태에 휩쓸렸습니다.':kind==='fire'?'불길에 휩싸여 쓰러졌습니다.':kind==='drown'?'물에 잠긴 화물칸에서 빠져나오지 못했습니다.':kind==='cargo'?'굴러온 컨테이너에 깔렸습니다.':kind==='tunnel'?'터널 입구에 부딪혔습니다.':kind==='drum'?'폭발 드럼통에 휘말려 쓰러졌습니다.':kind==='reactor'?'반응로 폭발에 휘말려 쓰러졌습니다.':kind==='crane'?'떨어지는 크레인 화물에 깔렸습니다.':R.mpKillBy?R.mpKillBy+'에게 쓰러졌습니다.':'스캐브에게 쓰러졌습니다.';
+    var why=kind==='mia'?'제한 시간 안에 탈출하지 못해 실종(MIA) 처리되었습니다.':kind==='quit'?'작전을 포기했습니다.':kind==='harv'?'수확기에 치였습니다.':kind==='metro'?'지나가는 열차에 치였습니다.':kind==='gas'?'독가스에 중독되어 쓰러졌습니다.':kind==='mine'?'지뢰가 터져 쓰러졌습니다.':kind==='rad'?'방사선에 피폭되어 쓰러졌습니다.':kind==='steam'?'증기 분출에 휘말려 쓰러졌습니다.':kind==='cold'?'체온이 바닥나 얼어붙었습니다.':kind==='aval'?'눈사태에 휩쓸렸습니다.':kind==='fire'?'불길에 휩싸여 쓰러졌습니다.':kind==='drown'?'물에 잠긴 화물칸에서 빠져나오지 못했습니다.':kind==='cargo'?'굴러온 컨테이너에 깔렸습니다.':kind==='tunnel'?'터널 입구에 부딪혔습니다.':kind==='drum'?'폭발 드럼통에 휘말려 쓰러졌습니다.':kind==='reactor'?'반응로 폭발에 휘말려 쓰러졌습니다.':kind==='crane'?'떨어지는 크레인 화물에 깔렸습니다.':R.mpKillBy?R.mpKillBy+'에게 쓰러졌습니다.':'스캐브에게 쓰러졌습니다.';
     h='<h2 class="bad">'+(kind==='mia'?'실종':kind==='quit'?'작전 포기':'사망')+'</h2><p class="why">'+why+' 가지고 있던 모든 무장과 아이템을 잃었습니다.</p>'+
       '<div class="sum"><span>맵</span><b>'+R.map.name+'</b><span>작전 모드</span><b style="color:'+m.col+'">'+m.name+'</b><span>생존 시간</span><b>'+tm+'</b><span>스캐브 처치</span><b>'+P.kills+'</b><span>잃은 장비 총가치</span><b style="color:#e0533f">−₩'+fmt(val)+'</b></div>'+
       '<div class="btns"><button class="btn primary" id="again" type="button">보관함으로</button></div>';
@@ -1033,6 +1034,7 @@ function render(){
     if(r.kind==='silo2')continue;
     if(r.kind==='silo'){var sr=r.sr,scx=r.cx,scy=r.cy;ctx.fillStyle='#4a5048';ctx.beginPath();ctx.arc(scx,scy,sr,0,TAU);ctx.fill();ctx.strokeStyle='#2a2e28';ctx.lineWidth=4;ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.08)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(scx,scy,sr*.62,0,TAU);ctx.stroke();ctx.fillStyle='#3a3f38';ctx.beginPath();ctx.arc(scx,scy,sr*.22,0,TAU);ctx.fill();continue}
     if(r.kind==='case')continue;
+    if(r.kind==='harv'||r.kind==='hay'||r.kind==='scare'||r.kind==='tractor'){cnDrawSolid(r,now);continue}
     if(r.kind==='metro'){drawMetroTrain(r,now);continue}
     if(r.kind==='mwall'){ctx.fillStyle='#565a63';ctx.fillRect(r.x,r.y,r.w,r.h);ctx.strokeStyle='#22242a';ctx.lineWidth=2;ctx.strokeRect(r.x+1,r.y+1,r.w-2,r.h-2);continue}
     if(r.kind==='hwall'||r.kind==='mirror'||r.kind==='pkpole'||r.kind==='horse'||r.kind==='bcar'){drawParkSolid(r,now);continue}
