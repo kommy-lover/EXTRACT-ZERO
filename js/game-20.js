@@ -206,8 +206,8 @@ function cnTrample(){
   if(R.mpAll&&window.MPG){var L=MPG.alive();for(i=0;i<L.length;i++)if(!L[i].sn)mark(L[i].x,L[i].y)}
 }
 /* ===== 트랙터: 세워 둔 것을 E 로 타고 직접 몬다. 몰고 있는 동안에는 solids 에서 빠지고 R.corn.drive 에 번호가 들어간다 ===== */
-var TRC_V=270,TRC_BACK=110,TRC_R=28,TRC_W=92,TRC_H=54,TRC_HOLD=.6,TRC_HIT=80,TRC_SEEN=1.35,TRC_SPOT=2.5,TRC_EAR=750;
-var TRC_HP=1200,TRC_CRASH=.15,TRC_RAM=8,TRC_HARV=120,TRC_BR=150,TRC_BD=150,TRC_PD=60;
+var TRC_V=430,TRC_BACK=180,TRC_R=28,TRC_W=92,TRC_H=54,TRC_HOLD=.6,TRC_HIT=80,TRC_SEEN=1.35,TRC_SPOT=2.5,TRC_EAR=750;
+var TRC_HP=3000,TRC_CRASH=.15,TRC_RAM=8,TRC_HARV=120,TRC_BR=150,TRC_BD=150,TRC_PD=60;
 function trcInit(){
   var C=R.corn;C.trc=[];C.drive=null;C.arm=false;C.sendT=0;C.noiseT=0;
   function tryAt(cx,cy){
@@ -267,7 +267,7 @@ function trcDrive(mx,my,dt){
     if(df>2.5&&t.v<40){want=-TRC_BACK}
     else{t.a=angToward(t.a,d,dt*(1.6+1.6*clamp(Math.abs(t.v)/TRC_V,0,1)));want=df>1.9?60:TRC_V}
   }
-  t.v+=clamp(want-t.v,-420*dt,(want<0?300:190)*dt);
+  t.v+=clamp(want-t.v,-420*dt,(want<0?480:380)*dt);
   var e={x:t.x,y:t.y,r:TRC_R};moveEnt(e,Math.cos(t.a)*t.v*dt,Math.sin(t.a)*t.v*dt);
   var moved=dist(e.x,e.y,t.x,t.y),hitV=0;if(moved<Math.abs(t.v)*dt*.4){hitV=Math.abs(t.v);t.v*=.6} /* 벽에 박으면 멈춘다 */
   t.x=e.x;t.y=e.y;P.x=t.x;P.y=t.y;P.spd=Math.abs(t.v);
