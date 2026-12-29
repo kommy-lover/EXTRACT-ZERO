@@ -93,9 +93,75 @@ function flWaypoint(s){
   s.wpT=0;s.state='patrol';s.waiting=0;
 }
 function flKeepDry(){
-  for(var i=0;i<scavs.length;i++){var s=scavs[i];if(s.dead||s.dummy||(R.mpAll&&window.MPG&&MPG.zFollow(s)))continue;
+  for(var i=0;i<scavs.length;i++){var s=scavs[i];if(s.dead||s.dummy||s.boat!=null||(R.mpAll&&window.MPG&&MPG.zFollow(s)))continue;
     if(flOnRoof(s.x,s.y)){if(!s.dry)s.dry={};s.dry.x=s.x;s.dry.y=s.y}
     else if(s.dry){s.x=s.dry.x;s.y=s.dry.y;s.path=null}
+  }
+}
+/* ---- v488 보트 타는 스캐브: 위치의 기준은 스캐브(멀티 동기화 그대로), 배는 따라 그린다 ---- */
+var BT_SCAVS=3,BT_SCAV_V=220,BT_SCAV_CRUISE=140;
+function flWaterFree(x,y){
+  var all=R.flood.roofs.concat(R.flood.br),m=BT_R+30,i;
+  if(x<80||y<80||x>W-80||y>H-80)return false;
+  for(i=0;i<all.length;i++)if(flIn({x:all[i].x-m,y:all[i].y-m,w:all[i].w+m*2,h:all[i].h+m*2},x,y,0))return false;
+  return true;
+}
+function flWaterPoint(x,y,rad){
+  for(var i=0;i<60;i++){var px=x==null?rnd(100,W-100):x+rnd(-rad,rad),py=y==null?rnd(100,H-100):y+rnd(-rad,rad);if(flWaterFree(px,py))return {x:px,y:py}}
+  return null;
+}
+function spawnBoatScavs(m){
+  var F=R.flood,n=Math.round(BT_SCAVS*(R.map.mk||1)),k=0,tr=0;
+  while(k<n&&tr++<300){
+    var p=flWaterPoint();
+    if(!p||(R.mpAll?spawns:[spawns[R.spIdx]]).some(function(q){return dist(q.x,q.y,p.x,p.y)<1300})||F.boats.some(function(b){return dist(b.x,b.y,p.x,p.y)<400}))continue;
+    var s=spawnScav(p.x,p.y,wpick(m.tm[1]));
+    var t={i:F.boats.length,x:p.x,y:p.y,a:rnd(0,TAU),v:0,water:0,leak:0,eng:true,dead:false,rem:0,flash:0,crashT:-9,sendT:0,use:null,rider:s,hp:s.hp};
+    t.use={gen:true,bt:t.i,name:'보트',x:p.x,y:p.y,w:24,h:24,items:[],tier:0};
+    s.boat=t.i;s.ba=t.a;F.boats.push(t);scavs.push(s);k++;
+  }
+}
+/* updScav 는 보고 쏘는 판단만 쓰고, 이동은 물 위에서 따로 한다 */
+function flScavBoat(s,dt){
+  var x=s.x,y=s.y;
+  updScav(s,dt);
+  s.x=x;s.y=y;
+  var t=R.flood.boats[s.boat];
+  if(s.dead||!t||t.dead||s.stunT>0){s.spd=0;return}
+  var v=BT_SCAV_CRUISE,goal=null,ang;
+  if(s.state==='combat'&&s.lastKnown){
+    var g=s.lastKnown,d=dist(x,y,g.x,g.y),to=Math.atan2(g.y-y,g.x-x);
+    v=BT_SCAV_V;ang=d>340?to:d<220?to+Math.PI:to+Math.PI/2*s.strafe;
+  }else{
+    if(s.state==='search'&&s.target)goal=s.target;
+    else{if(!s.bwp||dist(x,y,s.bwp.x,s.bwp.y)<80)s.bwp=flWaterPoint(x,y,800);goal=s.bwp}
+    if(!goal||dist(x,y,goal.x,goal.y)<70){s.spd=0;return}
+    ang=Math.atan2(goal.y-y,goal.x-x);
+  }
+  if(s.bdetT>0){s.bdetT-=dt;ang=s.bdet}
+  v*=1-.45*t.water/100;
+  s.ba=angToward(s.ba,ang,dt*2.6);
+  var e={x:x+Math.cos(s.ba)*v*dt,y:y+Math.sin(s.ba)*v*dt};btPush(e);
+  var moved=dist(x,y,e.x,e.y);
+  if(moved<v*dt*.5){s.bstuck=(s.bstuck||0)+dt;if(s.bstuck>.3){s.bstuck=0;s.bdet=s.ba+(Math.random()<.5?1:-1)*rnd(1.3,2.4);s.bdetT=rnd(.6,1.2);s.bwp=null;s.strafe=-s.strafe}}else s.bstuck=0;
+  s.x=e.x;s.y=e.y;s.spd=moved/dt;
+  if(s.state!=='combat')s.ang=s.ba; /* 순찰·수색 중에는 뱃머리 쪽을 본다 */
+  s.bsnd=(s.bsnd||0)-dt;if(s.bsnd<=0){s.bsnd=.8;var far=dist(x,y,P.x,P.y);if(far<900)sfxTick(62,.3,.07*(1-far/900),'sawtooth')}
+}
+/* 모든 기기에서: 배를 스캐브에 맞추고, 맞으면 새고, 죽으면 빈 배가 된다 */
+function flRiders(dt){
+  var F=R.flood,i;
+  for(i=0;i<F.boats.length;i++){var t=F.boats[i],s=t.rider;if(!s)continue;
+    var follow=R.mpAll&&window.MPG&&MPG.zFollow(s);
+    if(t.dead){t.rider=null;if(!s.dead&&!follow){s.boat=null;spark(s.x,s.y,'#cfeeff',14);killScav(s,'env')}continue}
+    if(dist(t.x,t.y,s.x,s.y)>2)t.a=Math.atan2(s.y-t.y,s.x-t.x);
+    t.x=s.x;t.y=s.y;
+    if(s.hp<t.hp)btDamage(t,t.hp-s.hp);
+    t.hp=s.hp;
+    if(s.dead){t.rider=null;t.eng=false;
+      /* 시체는 배 옆에 띄워 배 타기와 겹치지 않게 */
+      for(var k=conts.length-1;k>=0;k--){var c=conts[k];if(c.corpse&&dist(c.x,c.y,s.x,s.y)<4){c.x+=-Math.sin(t.a)*(BT_R+22);c.y+=Math.cos(t.a)*(BT_R+22);break}}
+      btPark(t)}
   }
 }
 /* ---- 상태 ---- */
@@ -219,7 +285,7 @@ function btSink(t,remote){
 function btFixable(){
   if(!R||!R.flood||btDriving()||P.downed||R.spec||flSwimming())return null;
   var L=R.flood.boats,best=null,bd=BT_FIXD,i;
-  for(i=0;i<L.length;i++){var t=L[i];if(t.dead||t.rem>0||!(t.water>0||t.leak>0))continue;var d=dist(P.x,P.y,t.x,t.y)-BT_R;if(d<bd){bd=d;best=t}}
+  for(i=0;i<L.length;i++){var t=L[i];if(t.dead||t.rider||t.rem>0||!(t.water>0||t.leak>0))continue;var d=dist(P.x,P.y,t.x,t.y)-BT_R;if(d<bd){bd=d;best=t}}
   return best;
 }
 function btRepair(dt){
@@ -235,6 +301,7 @@ function updFlood(dt){
   var F=R.flood,i;
   if(!keys.KeyE)F.arm=true;
   flKeepDry();
+  flRiders(dt);
   btRepair(dt);
   if(F.drive!=null&&(P.downed||R.spec))btExit(true);
   for(i=0;i<F.boats.length;i++){var t=F.boats[i];if(t.dead)continue;
@@ -252,11 +319,11 @@ function updFlood(dt){
 }
 /* ---- 그리기 ---- */
 function flDrawBoat(t,now){
-  var mine=R.flood.drive===t.i,moving=(mine||t.rem>0)&&t.eng;
+  var mine=R.flood.drive===t.i,moving=(mine||t.rem>0||(t.rider&&t.rider.spd>20))&&t.eng;
   ctx.save();ctx.translate(t.x,t.y);ctx.rotate(t.a);
   if(moving){ctx.strokeStyle='rgba(220,245,255,.45)';ctx.lineWidth=3;ctx.beginPath();
     for(var i=1;i<4;i++){var u=(now*3+i/3)%1;ctx.moveTo(-34-u*60,-10-u*22);ctx.lineTo(-44-u*66,-14-u*28);ctx.moveTo(-34-u*60,10+u*22);ctx.lineTo(-44-u*66,14+u*28)}ctx.stroke()}
-  ctx.fillStyle=t.flash>0?'#fff':'#d8d2c2';ctx.beginPath();ctx.moveTo(44,0);ctx.quadraticCurveTo(22,-24,-6,-23);ctx.lineTo(-36,-20);ctx.lineTo(-36,20);ctx.lineTo(-6,23);ctx.quadraticCurveTo(22,24,44,0);ctx.fill();
+  ctx.fillStyle=t.flash>0?'#fff':t.rider?'#a8453a':'#d8d2c2';ctx.beginPath();ctx.moveTo(44,0);ctx.quadraticCurveTo(22,-24,-6,-23);ctx.lineTo(-36,-20);ctx.lineTo(-36,20);ctx.lineTo(-6,23);ctx.quadraticCurveTo(22,24,44,0);ctx.fill();
   ctx.fillStyle='#8a5a3a';ctx.beginPath();ctx.moveTo(32,0);ctx.quadraticCurveTo(16,-16,-4,-16);ctx.lineTo(-30,-14);ctx.lineTo(-30,14);ctx.lineTo(-4,16);ctx.quadraticCurveTo(16,16,32,0);ctx.fill();
   if(t.water>0){ctx.fillStyle='rgba(60,160,210,'+(.25+.55*t.water/100)+')';ctx.fillRect(-28,-12,44,24)}
   ctx.fillStyle='#2a2c2e';ctx.fillRect(-48,-9,13,18);
@@ -290,7 +357,7 @@ function drawFloodGround(now,vx,vy,vw,vh){
     ctx.strokeStyle='rgba(0,0,0,.4)';ctx.lineWidth=2;ctx.strokeRect(r.x+9,r.y+9,r.w-18,r.h-18);
     if(r.kind==='mall'){ctx.fillStyle='rgba(255,255,255,.18)';ctx.font='900 40px "Big Shoulders Display","Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.fillText('백화점 옥상',r.x+r.w/2,r.y+r.h/2+14)}}
   for(i=0;i<F.boats.length;i++){var t=F.boats[i];if(t.dead||t.x<vx-90||t.x>vx+vw+90||t.y<vy-90||t.y>vy+vh+90)continue;
-    if(t.rem>0&&!canSee(t.x,t.y))continue;
+    if((t.rem>0||t.rider)&&!canSee(t.x,t.y))continue;
     flDrawBoat(t,now)}
   ctx.restore();
 }
@@ -310,5 +377,5 @@ function flMiniStatic(c,k){
   F.roofs.forEach(function(r){c.fillStyle=r.kind==='mall'?'#a8946e':'#6a6c66';c.fillRect(r.x*k,r.y*k,r.w*k,r.h*k)});
 }
 function flMini(k){
-  R.flood.boats.forEach(function(t){if(t.dead)return;mctx.fillStyle='#7af0ff';mctx.fillRect(t.x*k-3,t.y*k-2,6,4)});
+  R.flood.boats.forEach(function(t){if(t.dead||t.rider)return;mctx.fillStyle='#7af0ff';mctx.fillRect(t.x*k-3,t.y*k-2,6,4)});
 }

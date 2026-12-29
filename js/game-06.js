@@ -292,6 +292,7 @@ function startRaid0(){
   if(mp.casino&&R.casino)spawnCasinoGuards(m);
   if(mp.mus&&R.mus)spawnMusGuards(m);
   if(mp.park&&R.park)spawnParkCast(m);
+  if(mp.flood&&R.flood)spawnBoatScavs(m);
   if(mp.prison&&R.prison)spawnPrisonCast(m);
   if(mp.lab){
     buildTanks();
@@ -351,6 +352,7 @@ function startRaid0(){
   if(mp.flood){
     toast('수몰 도시 · 옥상에서 파밍하고 물은 보트(미니맵 하늘색)로 건너세요 · 헤엄치면 느리고 총을 못 씁니다','#4fc3d9');
     toast('보트는 빠르지만 시끄럽습니다 · C 로 시동을 끄면 조용히 떠내려가며 사격할 수 있습니다','#e8c14a');
+    toast('붉은 보트를 탄 스캐브가 물길을 순찰합니다 · 처치하면 그 배를 빼앗을 수 있습니다','#e0533f');
     toast('총에 맞으면 물이 새서 가라앉습니다 · 옥상에 올라 보트 곁에서 K 를 눌러 수리하세요','#ff8a3a');
   }
   if(mp.park){
@@ -671,7 +673,7 @@ function update(dt){
   if(lootC&&(dist(P.x,P.y,lootC.x,lootC.y)>120)){closeLoot();$('inv').hidden=true}
   /* scavs */
   if(R.prison)updPrison(dt);
-  for(i=0;i<scavs.length;i++){var zs=scavs[i];if(R.mpAll&&window.MPG&&MPG.zFollow(zs))MPG.zStep(zs,dt);else{zs.wasF=false;updScav(zs,dt)}}
+  for(i=0;i<scavs.length;i++){var zs=scavs[i];if(R.mpAll&&window.MPG&&MPG.zFollow(zs))MPG.zStep(zs,dt);else{zs.wasF=false;if(zs.boat!=null)flScavBoat(zs,dt);else updScav(zs,dt)}}
   if(R.allies)updAllies(dt);
   /* bullets */
   updBullets(dt);
