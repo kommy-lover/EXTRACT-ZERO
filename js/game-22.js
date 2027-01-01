@@ -9,6 +9,7 @@ var BM={
   rhammer:{dmg:75,v:520,r:18,curve:0,stun:1.5,desc:'갈 때·올 때 관통 · 맞으면 1.5초 기절'},
   harpoon:{dmg:30,v:1000,r:10,curve:0,pull:1,desc:'처음 맞은 적을 끌어옴'}
 };
+var BM_DMG=BM.boomerang.dmg; /* v492: 캐시에 남은 옛 game-01.js(v490)가 참조해도 오류가 나지 않게 */
 function bmThrow(d){
   if(P.bm)return;
   var k=d.boomer,o=BM[k],reach=d.range;
