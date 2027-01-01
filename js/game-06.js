@@ -1123,7 +1123,7 @@ function render(){
     else {var ksw=P.knifeAnim>0?1-P.knifeAnim/(P.kdur||KNIFE_T):-1;drawHuman(P.x,P.y,P.ang,'#cfd3c0',phc,wl,P.flash>0?1:0,true,'me',ksw);if(ksw>=0){var mst=meleeStats();knifeFx2D(P.x,P.y,P.ang,ksw,mst.range-2,mst.arc,mst.col,mst.lw+.6)}}}
   if(P.cur===3&&!R.spec&&!P.downed&&!(P.knifeAnim>0)){ctx.save();ctx.translate(P.x,P.y);ctx.rotate(P.ang);var mh=meleeStats();ctx.strokeStyle=mh.col;ctx.lineWidth=mh.lw;ctx.beginPath();ctx.moveTo(10,6);ctx.lineTo(24+(mh.range-64)*.5,6);ctx.stroke();ctx.restore()}
   if(!R.spec&&!P.downed&&P.cur<3&&wcur&&WEAP[wcur.id].bow&&!(P.knifeAnim>0))drawBow(wcur);
-  if(!R.spec&&!P.downed&&P.cur<3&&wcur&&WEAP[wcur.id].boomer&&!(P.knifeAnim>0))bmDrawHeld();
+  if(!R.spec&&!P.downed&&P.cur<3&&wcur&&WEAP[wcur.id].boomer&&!(P.knifeAnim>0))bmDrawHeld(WEAP[wcur.id].boomer);
   if(!R.spec)bmDrawFly();
   if(!R.spec)drawShield()
   if(P.hitT>0&&!R.spec){ctx.strokeStyle='rgba(224,83,63,'+clamp(P.hitT,0,1)+')';ctx.lineWidth=5;ctx.beginPath();ctx.arc(P.x,P.y,34,P.hitDir-.5,P.hitDir+.5);ctx.stroke()}
