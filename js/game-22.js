@@ -3,13 +3,7 @@
    총알(bullets)을 쓰지 않고 P.bm 하나로 계산한다. 스캐브 피해는 hitScav 를 거쳐 멀티에서도 총알과 같게 처리
    v491: 차크람(벽 튕김) · 귀환 망치(기절) · 사슬 작살(끌어오기). WEAP 의 boomer 값(=id)으로 BM 에서 성능을 고른다 */
 var BM_BACK=820,BM_CLS=4,BM_LIFE=6,BM_ARRIVE=58;
-var BM={
-  boomerang:{dmg:55,v:720,r:14,curve:.16,desc:'갈 때·올 때 관통'},
-  chakram:{dmg:40,v:900,r:14,curve:0,bounce:4,desc:'벽에 4번 튕김 · 튕길 때마다 다시 맞힘'},
-  rhammer:{dmg:75,v:520,r:18,curve:0,stun:1.5,desc:'갈 때·올 때 관통 · 맞으면 1.5초 기절'},
-  harpoon:{dmg:30,v:1000,r:10,curve:0,pull:1,desc:'처음 맞은 적을 끌어옴'}
-};
-var BM_DMG=BM.boomerang.dmg; /* v492: 캐시에 남은 옛 game-01.js(v490)가 참조해도 오류가 나지 않게 */
+/* BM(돌아오는 무기 수치)은 game-01.js 에 있습니다 — 첫 화면을 그릴 때 이미 필요합니다 */
 function bmThrow(d){
   if(P.bm)return;
   var k=d.boomer,o=BM[k],reach=d.range;
