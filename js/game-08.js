@@ -88,7 +88,7 @@ window.addEventListener('keydown',function(e){
   if(state!=='raid'){return}
   if(['Tab','Space','ArrowUp','ArrowDown'].indexOf(e.code)>=0)e.preventDefault();
   if(e.repeat){return}
-  keys[e.code]=true;onKey(e.code);
+  kbDown(e.code);
 });
 /* v429: Ctrl+W(맥 ⌘W) 실수로 탭이 닫히는 것 막기. 브라우저는 창 모드에선 이 단축키를 페이지에 양보하지 않으므로
    ① 전체화면(크롬·엣지)에선 keyboard.lock 으로 W 조합을 게임이 가져오고 ② 그 밖에는 레이드 중 닫기 전에 확인창을 띄운다 */
@@ -107,20 +107,22 @@ if(navigator.keyboard&&navigator.keyboard.lock&&document.documentElement.request
     if(p&&p.catch)p.catch(function(){toast('전체화면을 켤 수 없습니다')});
   });
 }
-window.addEventListener('keyup',function(e){keys[e.code]=false;if(e.code==='KeyQ'&&throwCharging&&TI.on){throwCharging=false;throwThr()}});
-window.addEventListener('blur',function(){for(var k in keys)keys[k]=false;mouse.down=false;mouse.r=false;throwCharging=false});
+window.addEventListener('keyup',function(e){kbUp(e.code)});
+window.addEventListener('blur',function(){kbHeld={};for(var k in keys)keys[k]=false;mouse.down=false;mouse.r=false;throwCharging=false});
 cv.addEventListener('mousedown',function(e){if(TI.on)return;
   $('stage').focus();
   if(throwCharging&&state==='raid'){e.preventDefault();if(e.button===0){if(thrCdT>0)return;throwCharging=false;throwThr()}else if(e.button===2){throwCharging=false;toast('투척 조준 취소')}return}
   if(e.button===0){mouse.down=true;mouse.press=true;actx()}
-  else if(e.button===1&&state==='raid'&&!paused&&!P.downed&&R.map.ally){e.preventDefault();var cr=cv.getBoundingClientRect();var qq=[e.clientX-cr.left,e.clientY-cr.top];commandAllyScout(cam.x+(qq[0]-CW/2)/SC,cam.y+(qq[1]-CH/2)/SC)}
-  else if(e.button===2&&state==='raid'&&!paused&&!P.downed){mouse.r=true;if(P.fireT<=0&&!P.heal)knifeAttack()}
+  else if(KB_BTN[e.button]&&state==='raid'){e.preventDefault();var cr=cv.getBoundingClientRect();mouse.x=e.clientX-cr.left;mouse.y=e.clientY-cr.top;kbDown(KB_BTN[e.button])}
 });
-window.addEventListener('mouseup',function(e){if(e.button===0&&!TI.on)mouse.down=false;else if(e.button===2)mouse.r=false});
+window.addEventListener('mouseup',function(e){if(e.button===0){if(!TI.on)mouse.down=false}else if(KB_BTN[e.button])kbUp(KB_BTN[e.button])});
 cv.addEventListener('contextmenu',function(e){e.preventDefault()});
 cv.addEventListener('auxclick',function(e){if(e.button===1)e.preventDefault()});
 window.addEventListener('mousemove',function(e){if(TI.on)return;var r=cv.getBoundingClientRect();mouse.x=e.clientX-r.left;mouse.y=e.clientY-r.top});
-cv.addEventListener('wheel',function(e){if(state==='raid'&&!paused){e.preventDefault();ZM=clamp(ZM*(e.deltaY>0?.9:1.1),.25,1.8);SC=BASE*ZM;toast('시야 배율 '+Math.round(ZM*100)+'%')}},{passive:false});
+var wheelT=0;
+cv.addEventListener('wheel',function(e){if(state!=='raid'||paused)return;e.preventDefault();var dy=e.deltaY||e.deltaX;if(!dy)return;
+  if(SET.wheel===1&&!e.shiftKey){var t=performance.now();if(t-wheelT<120)return;wheelT=t;if(P&&!P.downed&&!btPowered()&&!cnDriving())cycleWeapon(dy>0?1:-1);return}
+  ZM=clamp(ZM*(dy>0?.9:1.1),.25,1.8);SC=BASE*ZM;toast('시야 배율 '+Math.round(ZM*100)+'%')},{passive:false});
 
 $('inv').addEventListener('click',function(e){if(e.target.closest('[data-x]')){closeLoot();$('inv').hidden=true;return}
   var pmc=e.target.closest('[data-pm]');if(pmc){startHeal(pmc.dataset.pm);renderInv();return}

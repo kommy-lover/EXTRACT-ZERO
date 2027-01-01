@@ -1523,6 +1523,105 @@ function qsFloat(t,col){
 /* ============ 설정 화면 ============ */
 function setRow(g,k,name,desc){var on=SET[g][k];return '<div class="setrow"><span class="sn">'+name+(desc?'<small>'+desc+'</small>':'')+'</span><button type="button" class="btn sm'+(on?' primary':'')+'" data-sg="'+g+'" data-sk="'+k+'">'+(on?'켜짐':'꺼짐')+'</button></div>'}
 function volRow(k,vk,name,desc){var on=SET.snd[k];return '<div class="setrow"><span class="sn">'+name+(desc?'<small>'+desc+'</small>':'')+'</span><input type="range" min="0" max="100" step="5" value="'+SET.snd[vk]+'" data-sv="'+vk+'" aria-label="'+name+' 음량"><span class="sv" id="sv_'+vk+'">'+SET.snd[vk]+'%</span><button type="button" class="btn sm'+(on?' primary':'')+'" data-sg="snd" data-sk="'+k+'">'+(on?'켜짐':'꺼짐')+'</button></div>'}
+/* ============ v495: 키 설정 · 바로 쏘기 ============ */
+/* [id, 이름, 기본 키]. id 가 'Key…' 처럼 키 코드면 게임은 그 키가 눌린 것으로 처리한다. 저장은 SET.key[id] = 바꾼 키 ('' = 없음) */
+var KB_LIST=[
+  ['이동'],['KeyW','위로','KeyW'],['KeyS','아래로','KeyS'],['KeyA','왼쪽','KeyA'],['KeyD','오른쪽','KeyD'],['ShiftLeft','달리기','ShiftLeft'],['KeyC','살금걸음 · 보트 시동','KeyC'],
+  ['바로 쏘기 (들고 있는 무기는 그대로)'],['QuickSec','보조무기 바로 쏘기',''],['QuickP1','주무기 1 바로 쏘기',''],['QuickP2','주무기 2 바로 쏘기',''],['MeleeHold','칼 바로 휘두르기','MouseR'],['KeyV','칼 바로 휘두르기 (보조 키)','KeyV'],['KeyQ','투척','KeyQ'],['KeyG','지뢰 설치','KeyG'],['KeyH','치료','KeyH'],
+  ['무기'],['Digit1','주무기 1 들기','Digit1'],['Digit2','주무기 2 들기','Digit2'],['Digit3','보조무기 들기','Digit3'],['Digit4','칼 들기','Digit4'],['Next','다음 무기',''],['Prev','이전 무기',''],['KeyR','재장전','KeyR'],['KeyT','탄종 전환','KeyT'],['KeyI','연발/단발','KeyI'],['KeyJ','화살 종류','KeyJ'],['KeyZ','투척 종류','KeyZ'],['KeyX','지뢰 위력','KeyX'],
+  ['그 밖에'],['KeyE','수색 · 사용','KeyE'],['KeyF','자동 획득','KeyF'],['Tab','가방','Tab'],['KeyK','수리','KeyK'],['KeyY','팀원 치료','KeyY'],['KeyU','줄 치료템 선택','KeyU'],['KeyB','지뢰 투하 (드론)','KeyB'],['KeyN','드론 소음','KeyN'],['Scout','동료 수색 지시','MouseM'],['KeyM','소리 끄기','KeyM']
+];
+var KB_NAMES={MouseR:'우클릭',MouseM:'휠 클릭',Mouse4:'마우스 뒤로',Mouse5:'마우스 앞으로',ShiftLeft:'왼쪽 Shift',ShiftRight:'오른쪽 Shift',Space:'스페이스',Tab:'Tab',CapsLock:'CapsLock',AltLeft:'왼쪽 Alt',AltRight:'오른쪽 Alt',Enter:'Enter',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→'};
+var kbHeld={},kbWait=null,kbMsg='';
+function kbName(c){return !c?'없음':KB_NAMES[c]||c.replace(/^Key|^Digit/,'').replace(/^Numpad/,'숫자패드 ')}
+function kbGet(id){var v=SET.key[id];if(v!=null)return v;for(var i=0;i<KB_LIST.length;i++)if(KB_LIST[i][0]===id)return KB_LIST[i][2];return ''}
+/* 눌린 키 → 동작 id. 어느 동작에도 없으면: 원래 그 키를 쓰던 동작이 다른 키로 옮겨 갔을 때는 무시, 아니면 그대로 통과 */
+function kbAct(code){
+  var i,e;for(i=0;i<KB_LIST.length;i++){e=KB_LIST[i];if(e.length>1&&kbGet(e[0])===code)return e[0]}
+  if(code==='ShiftRight'&&kbGet('ShiftLeft')==='ShiftLeft')return 'ShiftLeft';
+  for(i=0;i<KB_LIST.length;i++){e=KB_LIST[i];if(e.length>1&&(e[0]===code||e[2]===code))return null}
+  return /^Mouse/.test(code)?null:code;
+}
+function kbCan(){return state==='raid'&&!paused&&P&&!P.downed&&!(R&&R.spec)}
+function kbDown(code){
+  var a=kbAct(code);if(!a)return;kbHeld[code]=a;
+  if(a==='MeleeHold'){if(kbCan()){mouse.r=true;if(P.fireT<=0&&!P.heal)knifeAttack()}}
+  else if(a==='QuickSec')quickFire(2);
+  else if(a==='QuickP1')quickFire(0);
+  else if(a==='QuickP2')quickFire(1);
+  else if(a==='Next'||a==='Prev'){if(kbCan()&&!btPowered()&&!cnDriving())cycleWeapon(a==='Next'?1:-1)}
+  else if(a==='Scout'){if(kbCan()&&R.map.ally)commandAllyScout(cam.x+(mouse.x-CW/2)/SC,cam.y+(mouse.y-CH/2)/SC)}
+  else{keys[a]=true;onKey(a)}
+}
+function kbUp(code){
+  var a=kbHeld[code]||kbAct(code);delete kbHeld[code];if(!a)return;
+  if(a==='MeleeHold')mouse.r=false;
+  else{keys[a]=false;if(a==='KeyQ'&&throwCharging&&TI.on){throwCharging=false;throwThr()}}
+}
+/* 다른 무기를 든 채로 slot(0·1 주무기, 2 보조무기)의 무기를 한 발 쏜다. 발사 간격·재장전은 그 무기 따로 센다 */
+function quickFire(slot){
+  if(!kbCan()||P.heal||lootC||hatchBlock())return;
+  var w=P.w[slot];if(!w){toast((slot===2?'보조무기':'주무기 '+(slot+1))+'가 없습니다','#e8a33a');return}
+  var d=WEAP[w.id],held=P.cur===slot;
+  P.qcd=P.qcd||[0,0,0];if(P.qcd[slot]>0||(held&&P.fireT>0))return;
+  if(!d.free&&w.mag.n<=0){if(held)startReload();else quickReload(slot);return}
+  var ft=P.fireT;actx();fire(w);P.qcd[slot]=d.delay;
+  if(!held)P.fireT=Math.max(ft,.08);
+  if(P.rel&&P.rel.w===w&&P.rel.shell)P.rel=null;
+  if(!d.free&&w.mag.n<=0&&!held)quickReload(slot);
+}
+function quickReload(slot){
+  var w=P.w[slot],d=WEAP[w.id];P.qr=P.qr||[null,null,null];if(P.qr[slot])return;
+  var c=w.sel;if(ammoCount(d.cal,c)<=0){c=0;for(var k=6;k>=1;k--)if(ammoCount(d.cal,k)>0){c=k;break}}
+  if(!c){toast(d.name+' · 탄약이 없습니다','#e0533f');return}
+  var need=d.mag-w.mag.n;
+  P.qr[slot]={w:w,c:c,t:0,dur:d.shell?d.reload*Math.ceil(need/(d.ins||1)):d.reload};
+  toast(d.name+' 재장전 중…','#d9d6c3');
+}
+function updQuick(dt){
+  var i;if(P.qcd)for(i=0;i<3;i++)if(P.qcd[i]>0)P.qcd[i]-=dt;
+  if(!P.qr)return;
+  for(i=0;i<3;i++){var q=P.qr[i];if(!q)continue;
+    if(P.w[i]!==q.w||P.cur===i||P.downed){P.qr[i]=null;continue} /* 그 무기를 들면 평소 재장전(R)으로 */
+    q.t+=dt;if(q.t<q.dur)continue;
+    var d=WEAP[q.w.id];
+    if(q.w.mag.n>0&&q.w.mag.cls!==q.c){var back={k:'ammo',cal:d.cal,c:q.w.mag.cls,n:q.w.mag.n};q.w.mag.n=0;if(!addToInv(back))dropItem(back)}
+    var got=removeAmmo(d.cal,q.c,d.mag-q.w.mag.n);q.w.mag.n+=got;q.w.mag.cls=q.c;q.w.sel=q.c;P.qr[i]=null;sfxTick(420,.07,.08);
+    if(!$('inv').hidden)renderInv();
+  }
+}
+function kbRows(){
+  var h='<div class="setsec">마우스 휠</div><div class="btns">'+[[0,'시야 확대·축소'],[1,'무기 바꾸기']].map(function(x){return '<button type="button" class="btn'+(SET.wheel===x[0]?' primary':'')+'" data-wh="'+x[0]+'" aria-pressed="'+(SET.wheel===x[0])+'">'+x[1]+'</button>'}).join('')+'</div>';
+  if(SET.wheel===1)h+='<div class="hint" style="margin:0 0 6px">Shift + 휠을 돌리면 시야가 바뀝니다.</div>';
+  h+='<div class="setsec">키 설정 (누르고 새 키나 마우스 버튼 입력 · Esc 취소 · Delete 비우기)</div><div class="hint" style="margin:0 0 6px">'+(kbMsg||'좌클릭(사격)과 Esc(정지)는 고정입니다. 예: 보조무기 바로 쏘기 → 우클릭')+'</div>';
+  KB_LIST.forEach(function(e){
+    if(e.length<2){h+='<div class="setsec">'+e[0]+'</div>';return}
+    h+='<div class="setrow"><span class="sn">'+e[1]+'</span><button type="button" class="btn sm'+(kbWait===e[0]?' primary':'')+'" data-kb="'+e[0]+'">'+(kbWait===e[0]?'키를 누르세요…':kbName(kbGet(e[0])))+'</button></div>';
+  });
+  return h+'<div class="btns"><button type="button" class="btn" data-kbreset="1">키 설정 초기화</button></div>';
+}
+function kbRedraw(){var box=$('setBox').parentNode,s=$('settings'),a=s.scrollTop,b=box.scrollTop;renderSettings();s.scrollTop=a;box.scrollTop=b}
+function kbAssign(code){
+  var id=kbWait,old=kbGet(id),lost='';kbWait=null;
+  if(code)KB_LIST.forEach(function(e){if(e.length>1&&e[0]!==id&&kbGet(e[0])===code){SET.key[e[0]]=old;lost=e[1]}});
+  SET.key[id]=code;
+  kbMsg=lost?'‘'+lost+'’ 에 있던 키라서 서로 바꿨습니다 ('+lost+' → '+kbName(old)+')':'';
+  saveSet();kbRedraw();
+}
+var KB_BTN={1:'MouseM',2:'MouseR',3:'Mouse4',4:'Mouse5'};
+window.addEventListener('keydown',function(e){
+  if(!kbWait)return;e.preventDefault();e.stopImmediatePropagation();
+  if($('settings').hidden){kbWait=null;return}
+  if(e.code==='Escape'){kbWait=null;kbRedraw();return}
+  if(e.code==='Delete'||e.code==='Backspace'){kbAssign('');return}
+  if(/^(Control|Meta|OS|F\d)/.test(e.code)){kbMsg='Ctrl · 윈도우(⌘) 키 · F1~F12 는 지정할 수 없습니다';kbRedraw();return}
+  kbAssign(e.code);
+},true);
+window.addEventListener('mousedown',function(e){
+  if(!kbWait||$('settings').hidden||!KB_BTN[e.button])return;e.preventDefault();e.stopImmediatePropagation();kbAssign(KB_BTN[e.button]);
+},true);
+window.addEventListener('mouseup',function(e){if(e.button>2&&(state==='raid'||!$('settings').hidden))e.preventDefault()},true);
+$('settings').addEventListener('contextmenu',function(e){e.preventDefault()});
 function renderSettings(){
   var h='<h2>설정</h2><p class="why">변경 즉시 저장됩니다 · Esc 로 닫습니다.</p>';
   h+='<div class="setsec">소리</div>';
@@ -1546,15 +1645,19 @@ function renderSettings(){
   h+='<div class="setsec">쉐이더'+(SFX.ok?' (고급은 그래픽 성능을 더 씁니다 · F8 켜고 끄기)':' · 사용 불가 (WebGL 차단)')+'</div><div class="btns">'+[[0,'끄기'],[1,'기본'],[2,'✨ 고급']].map(function(x){var cur=!SFX.on?0:SFX.hq&&SFX.hqOk?2:1,dis=!SFX.ok||(x[0]===2&&!SFX.hqOk);return '<button type="button" class="btn'+(SFX.ok&&cur===x[0]?' primary':'')+'" data-sh="'+x[0]+'" aria-pressed="'+(cur===x[0])+'"'+(dis?' disabled':'')+'>'+x[1]+'</button>'}).join('')+'</div>';
   h+='<div class="setsec">화면</div><div class="btns"><button class="btn" id="setAuto" type="button">'+(GFX.auto?'자동 화질(60fps 유지) 켜짐 · 누르면 끄기':'자동 화질 꺼짐 · 누르면 켜기')+'</button>'+(GFX.auto?'':'<button class="btn" id="setQ" type="button">화질 고정 '+GFX.q+'/'+GFX.max+' · 누르면 변경</button>')+'<button class="btn" id="setGtex" type="button">'+(GTEX&&!GFX.flat?'바닥 질감 켜짐 · 누르면 끄기':GFX.flat?'바닥 질감 꺼짐 (입체 효과 꺼짐과 연동)':'바닥 질감 꺼짐 · 누르면 켜기')+'</button><button class="btn" id="setFlat" type="button">'+(GFX.flat?'입체 효과 꺼짐 · 누르면 켜기':'입체 효과 켜짐 · 누르면 끄기')+'</button></div>';
   h+=packRows();
+  h+=kbRows();
   h+='<div class="setsec">도움말</div><div class="btns"><button class="btn" id="setTut" type="button">튜토리얼 다시 보기</button><button class="btn" id="setTutMap" type="button">🎯 연습 맵 열기</button></div>';
   h+='<div class="btns" style="margin-top:14px"><button class="btn primary" id="setClose" type="button">닫기</button></div>';
   $('setBox').innerHTML=h;
 }
 function openSettings(){renderSettings();$('settings').hidden=false}
-function closeSettings(){$('settings').hidden=true}
+function closeSettings(){kbWait=null;kbMsg='';$('settings').hidden=true}
 $('settings').addEventListener('click',function(e){
   var t=e.target.closest('button');if(!t)return;
   if(t.id==='setClose'){closeSettings();return}
+  if(t.dataset.kb){kbWait=t.dataset.kb;kbMsg='';kbRedraw();return}
+  if(t.dataset.kbreset){SET.key={};kbWait=null;kbMsg='기본 키로 되돌렸습니다';saveSet();kbRedraw();return}
+  if(t.dataset.wh){SET.wheel=+t.dataset.wh;saveSet();kbRedraw();return}
   if(t.dataset.pk){try{packClick(t)}catch(e){window.__xzErr('리소스팩 버튼',e)}return}
   if(t.id==='setAuto'){gfxAutoToggle();renderSettings();return}
   if(t.id==='setQ'){gfxManual();renderSettings();return}

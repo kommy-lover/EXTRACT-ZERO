@@ -572,6 +572,7 @@ function update(dt){
   if(mouse.r&&!P.heal&&!P.downed&&P.fireT<=0)knifeAttack();
   mouse.press=false;if(TI.on&&(TI.aimId==null||!TI.fire))mouse.down=false;
   if(!mouse.down)P.trig=false;
+  updQuick(dt);
   if(P.rel){
     var rl=P.rel;rl.t+=dt;
     if(rl.t>=rl.dur){
