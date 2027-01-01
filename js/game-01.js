@@ -91,10 +91,10 @@ var AMMO_PRICE_MULT=19.25; /* 모든 탄약 가격 배율 (탄 1발 가치 = 등
 var ROUND_VAL=[0,14,21,32,48,72,108].map(function(v){return v*AMMO_PRICE_MULT}); /* 등급 간 약 1.5배 (3급 기준 고정) */
 /* v493: 돌아오는 무기 수치. game-08.js 가 로드 중에 보관함을 그리므로(itemInfo) game-22.js 보다 앞에 있어야 합니다 */
 var BM={
-  boomerang:{dmg:55,v:720,r:14,curve:.16,desc:'갈 때·올 때 관통'},
-  chakram:{dmg:40,v:900,r:14,curve:0,bounce:4,desc:'벽에 4번 튕김 · 튕길 때마다 다시 맞힘'},
-  rhammer:{dmg:75,v:520,r:18,curve:0,stun:1.5,desc:'갈 때·올 때 관통 · 맞으면 1.5초 기절'},
-  harpoon:{dmg:30,v:1000,r:10,curve:0,pull:1,desc:'처음 맞은 적을 끌어옴'}
+  boomerang:{dmg:30,v:720,r:14,curve:.16,desc:'갈 때·올 때 관통'},
+  chakram:{dmg:24,v:900,r:14,curve:0,bounce:4,desc:'벽에 4번 튕김 · 튕길 때마다 다시 맞힘'},
+  rhammer:{dmg:40,v:520,r:18,curve:0,stun:1.5,desc:'갈 때·올 때 관통 · 맞으면 1.5초 기절'},
+  harpoon:{dmg:22,v:1000,r:10,curve:0,pull:1,desc:'처음 맞은 적을 끌어옴'}
 };
 var WEAP={
   slingshot:{name:'새총',short:'새총',cal:'c22',mag:1,delay:.3,auto:false,spread:.008,rec:.006,reload:.5,speed:760,mul:.48,rar:1,range:360,noise:100,val:300,len:17,sec:true,free:true,ignoreArmor:true,snd:[3000,.035]},
