@@ -353,6 +353,7 @@ function startRaid0(){
     toast('수몰 도시 · 옥상에서 파밍하고 물은 보트(미니맵 하늘색)로 건너세요 · 헤엄치면 총은 쏠 수 있지만 퍼짐·반동이 커집니다','#4fc3d9');
     toast('보트는 빠르지만 시끄럽습니다 · 시동 중 사격은 많이 퍼지고, C 로 끄면 조용하고 정확합니다','#e8c14a');
     toast('붉은 보트를 탄 스캐브가 물길을 순찰합니다 · 처치하면 그 배를 빼앗을 수 있습니다','#e0533f');
+    toast('물 위의 노란 변압기(미니맵 노랑)를 쏘면 주변 물이 감전됩니다 · 헤엄 중이면 피해, 보트는 시동이 꺼집니다','#ffe95a');
     toast('총에 맞으면 물이 새서 가라앉습니다 · 옥상에 올라 보트 곁에서 K 를 눌러 수리하세요','#ff8a3a');
   }
   if(mp.park){
@@ -697,6 +698,7 @@ function updBullets(dt){
     if(R.corn&&b.src==='p'&&b.fx==='inc'&&!b.gl)cnBullet(b,sx,sy,ux,uy,tHit);
     if(R.ref&&(b.src==='p'||b.src==='r'||b.src==='a'))refBullet(sx,sy,ux,uy,tHit);
     if(R.mines.length&&b.src==='p'&&!b.gl){var bm=bulletMine(sx,sy,ux,uy,tHit);if(bm){bullets.splice(i,1);explodeMine(bm,'b');continue}}
+    var ezh=R.flood?ezRay(sx,sy,ux,uy,Math.min(tHit,len)):null;
     var target=null,rtgt=null,slotT=null;
     if(b.src==='p'||b.src==='a'||b.src==='r'||b.src==='t'){
       for(j=0;j<scavs.length;j++){var s=scavs[j];if(s.dead||(s.subj&&s.cage))continue;
@@ -718,6 +720,9 @@ function updBullets(dt){
     }
     if(R.casino&&(b.src==='p'||b.src==='r')){var cm=R.casino.mach;for(j=0;j<cm.length;j++){if(!slotBreakable(cm[j]))continue;
       var ts=rayCircle(sx,sy,ux,uy,cm[j].x,cm[j].y,slotR(cm[j]),tHit);if(ts<tHit){tHit=ts;slotT=cm[j];target=null;rtgt=null;hitRect=true;hr=null}}}
+    /* v498: 변압기 전봇대 — 앞에서 먼저 맞은 대상이 없을 때만 */
+    if(ezh&&ezh.t<=tHit){ezFire(ezh.i);target=null;rtgt=null;slotT=null;hr=null;
+      if(b.gl){tHit=ezh.t;hitRect=true}else{bullets.splice(i,1);continue}}
     if(b.src==='p'&&b.fx==='inc'&&R.lake)incTrail(b,sx,sy,ux,uy,Math.min(tHit,len));
     if(b.gl){
       var ex=null;
