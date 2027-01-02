@@ -830,10 +830,12 @@ function pkrTry(w,h,margins){
 function genMap(){
   solids=[];floors=[];blds=[];conts=[];wps=[];patches=[];tufts=[];decals=[];reserved=[];alarms=[];gasZ=[];
   var MP=R.map;var corners=MP.rescueMap?[[300,H-300],[W-260,260],[W-260,H-260],[W-260,H/2]]:MP.prison?[[170,H/2],[W-170,H/2],[W/2,170],[W/2,H-170]]:[[260,260],[W-260,260],[260,H-260],[W-260,H-260]];
+  var R0=MP.flood?FL_RING:0; /* v501: 수몰 도시는 외곽 바다만큼 안쪽에 시작·탈출 지점 */
+  if(R0)corners=[[R0+260,R0+260],[W-R0-260,R0+260],[R0+260,H-R0-260],[W-R0-260,H-R0-260]];
   spawns=corners.map(function(c){return {x:c[0],y:c[1]}});
   var si=MP.rescueMap?0:ri(0,3);R.spIdx=si;
   var spot=spawns[si];
-  var cand=MP.rescueMap?[[W-150,350],[W-150,H/2],[W-150,H-350]]:[[W/2,170],[W/2,H-170],[170,H/2],[W-170,H/2]];
+  var cand=MP.rescueMap?[[W-150,350],[W-150,H/2],[W-150,H-350]]:[[W/2,R0+170],[W/2,H-R0-170],[R0+170,H/2],[W-R0-170,H/2]];
   corners.forEach(function(c,i){if(i!==si)cand.push(c)});
   cand=cand.filter(function(c){return dist(c[0],c[1],spot.x,spot.y)>1700*MF}).xzShuf();
   extracts=[];

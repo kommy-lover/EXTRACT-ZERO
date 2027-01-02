@@ -3,7 +3,7 @@
    물은 solids 가 아니다. 옥상(R.flood.roofs)과 널빤지 다리(R.flood.br) 위가 아니면 물.
    몰고 있는 보트는 운전자 기기에서만, 세워 둔 보트는 각 기기가 계산하고 'bt' 이벤트로 맞춘다 */
 var BT_R=28,BT_V=430,BT_BACK=150,BT_HOLD=.6,BT_FIXD=75,BT_BAIL=30,BT_LEAK=.012,BT_LEAKMAX=12,BT_SPLASH=.03,BT_DRAG=55,BT_CUR=24,
-    FL_EDGE=170,FL_LINE=24,BT_EAR=800,BT_IDLE=320,SWIM_SPD=68,SWIM_SNEAK=42,
+    FL_RING=400,FL_LINE=24,BT_EAR=800,BT_IDLE=320,SWIM_SPD=68,SWIM_SNEAK=42,
     SWIM_SPREAD_MUL=1.6,SWIM_SPREAD_ADD=.05,SWIM_REC=1.8,SWIM_SCAV=.65;
 function flIn(r,x,y,m){return x>=r.x+m&&x<=r.x+r.w-m&&y>=r.y+m&&y<=r.y+r.h-m}
 function flOnRoof(x,y,m){
@@ -15,22 +15,21 @@ function flOnRoof(x,y,m){
 /* ---- 맵 생성 ---- */
 function buildFlood(){
   var F=R.flood={roofs:[],br:[],boats:[],poles:[],drive:null,arm:false,sendT:0,noiseT:0,cur:rnd(0,TAU),deco:[],fix:null,swimMsg:false},i,j;
-  /* v500: 맵 둘레는 항상 보트가 다닐 수 있는 물 — 시작·탈출 지점과 옥상을 안쪽으로 */
-  spawns.concat(extracts).forEach(function(p){p.x=clamp(p.x,FL_EDGE+170,W-FL_EDGE-170);p.y=clamp(p.y,FL_EDGE+130,H-FL_EDGE-130)});
+  /* v501: 시가지는 예전 크기 그대로 안쪽에, 그 둘레 FL_RING 은 외곽 바다 */
+  var R0=FL_RING,IW=W-R0*2,IH=H-R0*2;
   function roof(x,y,w,h,kind){
     var r={x:Math.round(x),y:Math.round(y),w:Math.round(w),h:Math.round(h),kind:kind||'',c:F.roofs.length,col:pick(['#6b6660','#5f6468','#74605a','#66685a','#5c5f6b'])};
     F.roofs.push(r);return r;
   }
   /* 스폰·탈출 지점은 선착장 옥상 */
   spawns.concat(extracts).forEach(function(p){
-    var w=340,h=260,x=clamp(p.x-w/2,FL_EDGE,W-FL_EDGE-w),y=clamp(p.y-h/2,FL_EDGE,H-FL_EDGE-h);
+    var w=340,h=260,x=clamp(p.x-w/2,R0+40,W-R0-40-w),y=clamp(p.y-h/2,R0+40,H-R0-40-h);
     if(!F.roofs.some(function(r){return flIn(r,p.x,p.y,60)}))roof(x,y,w,h,'dock');
   });
   var mall=roof(W/2-380,H/2-260,760,520,'mall');
-  var cols=Math.max(3,Math.round(W/720)),rows=Math.max(3,Math.round(H/640)),cw=W/cols,ch=H/rows;
+  var cols=Math.max(3,Math.round(IW/720)),rows=Math.max(3,Math.round(IH/640)),cw=IW/cols,ch=IH/rows;
   for(j=0;j<rows;j++)for(i=0;i<cols;i++){
-    var w=Math.min(rnd(270,440),cw-200),h=Math.min(rnd(220,360),ch-200),o={x:i*cw+rnd(100,Math.max(100,cw-w-100)),y:j*ch+rnd(100,Math.max(100,ch-h-100)),w:w,h:h};
-    o.x=clamp(o.x,FL_EDGE,W-FL_EDGE-o.w);o.y=clamp(o.y,FL_EDGE,H-FL_EDGE-o.h);
+    var w=Math.min(rnd(270,440),cw-200),h=Math.min(rnd(220,360),ch-200),o={x:R0+i*cw+rnd(100,Math.max(100,cw-w-100)),y:R0+j*ch+rnd(100,Math.max(100,ch-h-100)),w:w,h:h};
     if(F.roofs.some(function(r){return rectsOverlap(o,r,170)}))continue;
     roof(o.x,o.y,o.w,o.h);
   }
