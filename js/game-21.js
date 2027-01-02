@@ -3,7 +3,7 @@
    물은 solids 가 아니다. 옥상(R.flood.roofs)과 널빤지 다리(R.flood.br) 위가 아니면 물.
    몰고 있는 보트는 운전자 기기에서만, 세워 둔 보트는 각 기기가 계산하고 'bt' 이벤트로 맞춘다 */
 var BT_R=28,BT_V=430,BT_BACK=150,BT_HOLD=.6,BT_FIXD=75,BT_BAIL=30,BT_LEAK=.012,BT_LEAKMAX=12,BT_SPLASH=.03,BT_DRAG=55,BT_CUR=24,
-    BT_EAR=800,BT_IDLE=320,SWIM_SPD=120,SWIM_SNEAK=70,
+    BT_EAR=800,BT_IDLE=320,SWIM_SPD=68,SWIM_SNEAK=42,
     SWIM_SPREAD_MUL=1.6,SWIM_SPREAD_ADD=.05,SWIM_REC=1.8,SWIM_SCAV=.65;
 function flIn(r,x,y,m){return x>=r.x+m&&x<=r.x+r.w-m&&y>=r.y+m&&y<=r.y+r.h-m}
 function flOnRoof(x,y,m){
