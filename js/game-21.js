@@ -3,7 +3,7 @@
    물은 solids 가 아니다. 옥상(R.flood.roofs)과 널빤지 다리(R.flood.br) 위가 아니면 물.
    몰고 있는 보트는 운전자 기기에서만, 세워 둔 보트는 각 기기가 계산하고 'bt' 이벤트로 맞춘다 */
 var BT_R=28,BT_V=430,BT_BACK=150,BT_HOLD=.6,BT_FIXD=75,BT_BAIL=30,BT_LEAK=.012,BT_LEAKMAX=12,BT_SPLASH=.03,BT_DRAG=55,BT_CUR=24,
-    BT_EAR=800,BT_IDLE=320,SWIM_SPD=68,SWIM_SNEAK=42,
+    FL_EDGE=170,FL_LINE=24,BT_EAR=800,BT_IDLE=320,SWIM_SPD=68,SWIM_SNEAK=42,
     SWIM_SPREAD_MUL=1.6,SWIM_SPREAD_ADD=.05,SWIM_REC=1.8,SWIM_SCAV=.65;
 function flIn(r,x,y,m){return x>=r.x+m&&x<=r.x+r.w-m&&y>=r.y+m&&y<=r.y+r.h-m}
 function flOnRoof(x,y,m){
@@ -15,19 +15,22 @@ function flOnRoof(x,y,m){
 /* ---- 맵 생성 ---- */
 function buildFlood(){
   var F=R.flood={roofs:[],br:[],boats:[],poles:[],drive:null,arm:false,sendT:0,noiseT:0,cur:rnd(0,TAU),deco:[],fix:null,swimMsg:false},i,j;
+  /* v500: 맵 둘레는 항상 보트가 다닐 수 있는 물 — 시작·탈출 지점과 옥상을 안쪽으로 */
+  spawns.concat(extracts).forEach(function(p){p.x=clamp(p.x,FL_EDGE+170,W-FL_EDGE-170);p.y=clamp(p.y,FL_EDGE+130,H-FL_EDGE-130)});
   function roof(x,y,w,h,kind){
     var r={x:Math.round(x),y:Math.round(y),w:Math.round(w),h:Math.round(h),kind:kind||'',c:F.roofs.length,col:pick(['#6b6660','#5f6468','#74605a','#66685a','#5c5f6b'])};
     F.roofs.push(r);return r;
   }
   /* 스폰·탈출 지점은 선착장 옥상 */
   spawns.concat(extracts).forEach(function(p){
-    var w=340,h=260,x=clamp(p.x-w/2,40,W-40-w),y=clamp(p.y-h/2,40,H-40-h);
+    var w=340,h=260,x=clamp(p.x-w/2,FL_EDGE,W-FL_EDGE-w),y=clamp(p.y-h/2,FL_EDGE,H-FL_EDGE-h);
     if(!F.roofs.some(function(r){return flIn(r,p.x,p.y,60)}))roof(x,y,w,h,'dock');
   });
   var mall=roof(W/2-380,H/2-260,760,520,'mall');
   var cols=Math.max(3,Math.round(W/720)),rows=Math.max(3,Math.round(H/640)),cw=W/cols,ch=H/rows;
   for(j=0;j<rows;j++)for(i=0;i<cols;i++){
     var w=Math.min(rnd(270,440),cw-200),h=Math.min(rnd(220,360),ch-200),o={x:i*cw+rnd(100,Math.max(100,cw-w-100)),y:j*ch+rnd(100,Math.max(100,ch-h-100)),w:w,h:h};
+    o.x=clamp(o.x,FL_EDGE,W-FL_EDGE-o.w);o.y=clamp(o.y,FL_EDGE,H-FL_EDGE-o.h);
     if(F.roofs.some(function(r){return rectsOverlap(o,r,170)}))continue;
     roof(o.x,o.y,o.w,o.h);
   }
@@ -347,8 +350,8 @@ function btPush(t){
     else{var l=t.x-r.x,rr=r.x+r.w-t.x,u=t.y-r.y,b=r.y+r.h-t.y,m=Math.min(l,rr,u,b);
       if(m===l)t.x=r.x-BT_R;else if(m===rr)t.x=r.x+r.w+BT_R;else if(m===u)t.y=r.y-BT_R;else t.y=r.y+r.h+BT_R}
   }
-  var ox=t.x,oy=t.y;t.x=clamp(t.x,BT_R+4,W-BT_R-4);t.y=clamp(t.y,BT_R+4,H-BT_R-4);
-  return hit||ox!==t.x||oy!==t.y;
+  var m=BT_R+FL_LINE;t.x=clamp(t.x,m,W-m);t.y=clamp(t.y,m,H-m); /* v500: 경계선에 닿아도 충돌 피해는 없다 */
+  return hit;
 }
 /* 이동 루프에서 부른다. 시동 ON: 조종, OFF: 관성 + 물살 */
 function btDrive(mx,my,dt){
@@ -432,6 +435,22 @@ function updFlood(dt){
   }
 }
 /* ---- 그리기 ---- */
+/* v500: 맵 경계 — 빨강·흰색 부표 줄과 바깥 어둠 */
+function drawFloodEdge(now,vx,vy,vw,vh){
+  var t=FL_LINE,s=46,x,y,k;
+  ctx.fillStyle='#05080a';
+  if(vx<0)ctx.fillRect(vx,vy,-vx,vh);if(vy<0)ctx.fillRect(vx,vy,vw,-vy);
+  if(vx+vw>W)ctx.fillRect(W,vy,vx+vw-W,vh);if(vy+vh>H)ctx.fillRect(vx,H,vw,vy+vh-H);
+  ctx.fillStyle='rgba(224,83,63,.28)';
+  ctx.fillRect(0,0,W,t);ctx.fillRect(0,H-t,W,t);ctx.fillRect(0,t,t,H-t*2);ctx.fillRect(W-t,t,t,H-t*2);
+  ctx.strokeStyle='#ff5a45';ctx.lineWidth=4;ctx.strokeRect(t,t,W-t*2,H-t*2);
+  function buoy(bx,by,i){if(bx<vx-20||bx>vx+vw+20||by<vy-20||by>vy+vh+20)return;
+    var r=10+Math.sin(now*2+i)*1.2;ctx.fillStyle=i%2?'#f4f1e6':'#e0533f';ctx.beginPath();ctx.arc(bx,by,r,0,TAU);ctx.fill();ctx.strokeStyle='#22140f';ctx.lineWidth=2;ctx.stroke()}
+  for(x=t,k=0;x<=W-t;x+=s,k++){buoy(x,t,k);buoy(x,H-t,k)}
+  for(y=t+s,k=1;y<H-t;y+=s,k++){buoy(t,y,k);buoy(W-t,y,k)}
+  var b=btBoat(),near=b&&Math.min(b.x,b.y,W-b.x,H-b.y)<170;
+  if(near){ctx.font='900 14px "Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.fillStyle='#ff8a75';ctx.fillText('⚠ 맵 경계',b.x,b.y-54)}
+}
 function flDrawBoat(t,now){
   var mine=R.flood.drive===t.i,moving=(mine||t.rem>0||(t.rider&&t.rider.spd>20))&&t.eng;
   ctx.save();ctx.translate(t.x,t.y);ctx.rotate(t.a);
@@ -460,6 +479,7 @@ function drawFloodGround(now,vx,vy,vw,vh){
   for(y=Math.floor(vy/80)*80;y<vy+vh+80;y+=80)for(x=Math.floor(vx/120)*120;x<vx+vw+120;x+=120){
     var ox=x+((y/80|0)%3)*38+Math.sin(now*.9+y*.03)*12,oy=y+Math.sin(now*1.4+x*.02)*5;ctx.moveTo(ox,oy);ctx.quadraticCurveTo(ox+20,oy-6,ox+40,oy)}
   ctx.stroke();
+  drawFloodEdge(now,vx,vy,vw,vh);
   drawZones(now);
   for(i=0;i<F.br.length;i++){r=F.br[i];if(!vis(r,10))continue;
     ctx.fillStyle='#7a5c3a';ctx.fillRect(r.x,r.y,r.w,r.h);ctx.strokeStyle='#453220';ctx.lineWidth=2;ctx.beginPath();
@@ -491,6 +511,7 @@ function flMiniStatic(c,k){
   var F=R.flood;c.fillStyle='#163a4c';c.fillRect(0,0,mmc.width,mmc.height);
   c.fillStyle='#8a6a42';F.br.forEach(function(r){c.fillRect(r.x*k,r.y*k,Math.max(1.5,r.w*k),Math.max(1.5,r.h*k))});
   F.roofs.forEach(function(r){c.fillStyle=r.kind==='mall'?'#a8946e':'#6a6c66';c.fillRect(r.x*k,r.y*k,r.w*k,r.h*k)});
+  c.strokeStyle='#ff5a45';c.lineWidth=2;c.strokeRect(1,1,W*k-2,H*k-2);
 }
 function flMini(k){
   R.flood.poles.forEach(function(z){var p=ezPhase(z);mctx.fillStyle=p===3?'#777':'#ffe95a';mctx.fillRect(z.x*k-2,z.y*k-2,4,4);
