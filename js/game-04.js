@@ -103,7 +103,6 @@ function navBuild(){
     var s=solids[i],x0=Math.max(0,Math.floor((s.x-15)/cs)),x1=Math.min(nx-1,Math.floor((s.x+s.w+15)/cs)),y0=Math.max(0,Math.floor((s.y-15)/cs)),y1=Math.min(ny-1,Math.floor((s.y+s.h+15)/cs));
     for(y=y0;y<=y1;y++)for(x=x0;x<=x1;x++)blk[y*nx+x]=1;
   }
-  if(R&&R.flood)for(y=0;y<ny;y++)for(x=0;x<nx;x++)if(!flOnRoof((x+.5)*cs,(y+.5)*cs))blk[y*nx+x]=1; /* v486: 스캐브는 물에 들어가지 않는다 */
   NAV={cs:cs,nx:nx,ny:ny,blk:blk,n:solids.length,at:R?R.clock:0};
 }
 function navFree(c){
@@ -1058,7 +1057,7 @@ function shotPrint(s,x,y){
   addScavPrint(s,x,y,s.ang,0,true);
 }
 function stampScavPrints(dt){
-  for(var i=0;i<scavs.length;i++){var s=scavs[i];if(s.dead)continue;
+  for(var i=0;i<scavs.length;i++){var s=scavs[i];if(s.dead||(R.flood&&flWet(s)))continue; /* 물 위에는 발자국이 없다 */
     if(s.lpx===undefined){s.lpx=s.x;s.lpy=s.y;continue}
     var d=dist(s.x,s.y,s.lpx,s.lpy);
     if(d>=40){

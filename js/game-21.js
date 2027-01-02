@@ -3,7 +3,8 @@
    물은 solids 가 아니다. 옥상(R.flood.roofs)과 널빤지 다리(R.flood.br) 위가 아니면 물.
    몰고 있는 보트는 운전자 기기에서만, 세워 둔 보트는 각 기기가 계산하고 'bt' 이벤트로 맞춘다 */
 var BT_R=28,BT_V=430,BT_BACK=150,BT_HOLD=.6,BT_FIXD=75,BT_BAIL=30,BT_LEAK=.012,BT_LEAKMAX=12,BT_SPLASH=.03,BT_DRAG=55,BT_CUR=24,
-    BT_EAR=800,BT_IDLE=320,SWIM_SPD=68,SWIM_SNEAK=42;
+    BT_EAR=800,BT_IDLE=320,SWIM_SPD=120,SWIM_SNEAK=70,
+    SWIM_SPREAD_MUL=1.6,SWIM_SPREAD_ADD=.05,SWIM_REC=1.8,SWIM_SCAV=.65;
 function flIn(r,x,y,m){return x>=r.x+m&&x<=r.x+r.w-m&&y>=r.y+m&&y<=r.y+r.h-m}
 function flOnRoof(x,y,m){
   var F=R&&R.flood;if(!F)return true;m=m||0;var i;
@@ -87,16 +88,27 @@ function flClu(x,y){var L=R.flood.roofs,i,b=null,bd=1e9;
 }
 function flWaypoint(s){
   var c=flClu(s.x,s.y),L=R.flood.roofs.filter(function(r){return r.c===c}),i;
+  if(Math.random()<.25){var near=R.flood.roofs.filter(function(r){return r.c!==c&&dist(s.x,s.y,r.x+r.w/2,r.y+r.h/2)<700});if(near.length)L=near}
+  s.target=null;
   for(i=0;i<30;i++){var r=pick(L),x=rnd(r.x+30,r.x+r.w-30),y=rnd(r.y+30,r.y+r.h-30);
     if(pointFree(x,y,16)&&dist(x,y,s.x,s.y)>80){s.target={x:x,y:y};break}}
   if(!s.target)s.target={x:s.x,y:s.y};
   s.wpT=0;s.state='patrol';s.waiting=0;
 }
-function flKeepDry(){
-  for(var i=0;i<scavs.length;i++){var s=scavs[i];if(s.dead||s.dummy||s.boat!=null||(R.mpAll&&window.MPG&&MPG.zFollow(s)))continue;
-    if(flOnRoof(s.x,s.y)){if(!s.dry)s.dry={};s.dry.x=s.x;s.dry.y=s.y}
-    else if(s.dry){s.x=s.dry.x;s.y=s.dry.y;s.path=null}
-  }
+/* v496: 스캐브도 헤엄친다. 느려지고 탄이 더 퍼진다 */
+function flWet(s){return !!(R&&R.flood&&s.boat==null&&!flOnRoof(s.x,s.y))}
+function flScavStep(s,dt){
+  var x=s.x,y=s.y,wet=flWet(s);
+  updScav(s,dt);
+  if(wet&&!s.dead){s.x=x+(s.x-x)*SWIM_SCAV;s.y=y+(s.y-y)*SWIM_SCAV;s.spd*=SWIM_SCAV}
+}
+function flDrawScavSwim(s,now){
+  if(!flWet(s))return;
+  ctx.save();
+  ctx.fillStyle='rgba(30,100,135,.5)';ctx.beginPath();ctx.arc(s.x,s.y,19,0,TAU);ctx.fill();
+  var u=(now*(s.spd>1?1.8:.7))%1;ctx.strokeStyle='rgba(210,240,255,.6)';ctx.lineWidth=2;ctx.globalAlpha=1-u;
+  ctx.beginPath();ctx.arc(s.x,s.y,17+u*14,0,TAU);ctx.stroke();
+  ctx.restore();
 }
 /* ---- v488 보트 타는 스캐브: 위치의 기준은 스캐브(멀티 동기화 그대로), 배는 따라 그린다 ---- */
 var BT_SCAVS=3,BT_SCAV_V=220,BT_SCAV_CRUISE=140;
@@ -152,8 +164,7 @@ function flScavBoat(s,dt){
 function flRiders(dt){
   var F=R.flood,i;
   for(i=0;i<F.boats.length;i++){var t=F.boats[i],s=t.rider;if(!s)continue;
-    var follow=R.mpAll&&window.MPG&&MPG.zFollow(s);
-    if(t.dead){t.rider=null;if(!s.dead&&!follow){s.boat=null;spark(s.x,s.y,'#cfeeff',14);killScav(s,'env')}continue}
+    if(t.dead){t.rider=null;if(!s.dead){s.boat=null;s.path=null;spark(s.x,s.y,'#cfeeff',14)}continue}
     if(dist(t.x,t.y,s.x,s.y)>2)t.a=Math.atan2(s.y-t.y,s.x-t.x);
     t.x=s.x;t.y=s.y;
     if(s.hp<t.hp)btDamage(t,t.hp-s.hp);
@@ -169,14 +180,15 @@ function btDriving(){return !!(R&&R.flood&&R.flood.drive!=null)}
 function btBoat(){return btDriving()?R.flood.boats[R.flood.drive]:null}
 function btPowered(){var t=btBoat();return !!(t&&t.eng)}
 function flSwimming(){return !!(R&&R.flood&&P&&!btDriving()&&!flOnRoof(P.x,P.y))}
-/* v489: 총은 헤엄 중에만 못 쏜다. 시동 켠 보트에서는 쏠 수 있는 대신 크게 퍼진다 (칼·투척은 계속 불가) */
+/* v496: 헤엄 중에도 총은 쏜다(퍼짐·반동 증가). 칼·투척은 계속 불가 */
 function flBusy(){return flSwimming()}
 var BT_SPREAD_MUL=1.8,BT_SPREAD_ADD=.06;
-function btSpread(sp){return btPowered()?sp*BT_SPREAD_MUL+BT_SPREAD_ADD:sp}
+function btSpread(sp){return btPowered()?sp*BT_SPREAD_MUL+BT_SPREAD_ADD:flSwimming()?sp*SWIM_SPREAD_MUL+SWIM_SPREAD_ADD:sp}
+function flRec(){return flSwimming()?SWIM_REC:1}
 function flSpeed(speed){
   P.swim=flSwimming();
   if(!P.swim)return speed;
-  if(!R.flood.swimMsg){R.flood.swimMsg=true;toast('헤엄치는 중 · 느리고 총·칼을 쓸 수 없습니다 · 옥상이나 보트로 올라가세요','#4fc3d9')}
+  if(!R.flood.swimMsg){R.flood.swimMsg=true;toast('헤엄치는 중 · 총은 쏠 수 있지만 퍼짐·반동이 커집니다 · 칼·투척은 못 씁니다','#4fc3d9')}
   P.sprint=false;throwCharging=false;
   return P.downed?Math.min(speed,SWIM_SNEAK):P.sneak?SWIM_SNEAK:SWIM_SPD;
 }
@@ -302,7 +314,6 @@ function btRepair(dt){
 function updFlood(dt){
   var F=R.flood,i;
   if(!keys.KeyE)F.arm=true;
-  flKeepDry();
   flRiders(dt);
   btRepair(dt);
   if(F.drive!=null&&(P.downed||R.spec))btExit(true);

@@ -350,7 +350,7 @@ function startRaid0(){
     toast('등유통(E)·폭발물·소이탄으로 밭에 불을 지를 수 있습니다 · 시야가 트이지만 불길은 그 밭 전체로 번집니다','#ff8a3a');
   }
   if(mp.flood){
-    toast('수몰 도시 · 옥상에서 파밍하고 물은 보트(미니맵 하늘색)로 건너세요 · 헤엄치면 느리고 총을 못 씁니다','#4fc3d9');
+    toast('수몰 도시 · 옥상에서 파밍하고 물은 보트(미니맵 하늘색)로 건너세요 · 헤엄치면 총은 쏠 수 있지만 퍼짐·반동이 커집니다','#4fc3d9');
     toast('보트는 빠르지만 시끄럽습니다 · 시동 중 사격은 많이 퍼지고, C 로 끄면 조용하고 정확합니다','#e8c14a');
     toast('붉은 보트를 탄 스캐브가 물길을 순찰합니다 · 처치하면 그 배를 빼앗을 수 있습니다','#e0533f');
     toast('총에 맞으면 물이 새서 가라앉습니다 · 옥상에 올라 보트 곁에서 K 를 눌러 수리하세요','#ff8a3a');
@@ -674,7 +674,7 @@ function update(dt){
   if(lootC&&(dist(P.x,P.y,lootC.x,lootC.y)>120)){closeLoot();$('inv').hidden=true}
   /* scavs */
   if(R.prison)updPrison(dt);
-  for(i=0;i<scavs.length;i++){var zs=scavs[i];if(R.mpAll&&window.MPG&&MPG.zFollow(zs))MPG.zStep(zs,dt);else{zs.wasF=false;if(zs.boat!=null)flScavBoat(zs,dt);else updScav(zs,dt)}}
+  for(i=0;i<scavs.length;i++){var zs=scavs[i];if(R.mpAll&&window.MPG&&MPG.zFollow(zs))MPG.zStep(zs,dt);else{zs.wasF=false;if(zs.boat!=null)flScavBoat(zs,dt);else if(R.flood)flScavStep(zs,dt);else updScav(zs,dt)}}
   if(R.allies)updAllies(dt);
   /* bullets */
   updBullets(dt);
@@ -1103,6 +1103,7 @@ function render(){
   for(i=0;i<scavs.length;i++){var s=scavs[i];if(s.dead)continue;if(s.x<vx-40||s.x>vx+vw+40||s.y<vy-40||s.y>vy+vh+40)continue;if(!canSee(s.x,s.y))continue;
     var bodyCol=s.pirate?'#2f2b3a':s.dummy?'#a8873a':s.pris?'#c9772e':R.map.prison?(s.role==='riot'?'#26385f':(s.armor?'#4a6585':'#3f5873')):(s.armor?'#a5503f':'#8a4a3c');
     if(s.subj)drawSubject(s,now);else if(s.guardian)drawGuardian(s,now);else drawHuman(s.x,s.y,s.ang,s.armor?mixCol(bodyCol,RC[s.armor.c]):bodyCol,s.helmet?RC[s.helmet.c]:'#c79a7a',s.melee?11:WEAP[s.w.id].len,s.flash,false,(s.dummy?'dummy':s.pris?'pris':R.map.prison?(s.role==='riot'?'riot':'guard'):s.melee?'melee':'scav')+(s.armor?'+':''),s.melee&&s.meleeT>.5?(.8-s.meleeT)/.3:-1);
+    if(R.flood)flDrawScavSwim(s,now);
     if(s.pirate){ /* 해적: 빨간 두건 · 대장은 금색 테두리와 이름표 */
       ctx.strokeStyle='#d8362a';ctx.lineWidth=4;ctx.beginPath();ctx.arc(s.x,s.y,7,s.ang+Math.PI*.5,s.ang+Math.PI*1.5);ctx.stroke();
       if(s.pcap){ctx.strokeStyle='#ffd050';ctx.lineWidth=2;ctx.beginPath();ctx.arc(s.x,s.y,s.r+6,0,TAU);ctx.stroke();ctx.font='900 11px "Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.fillStyle='#ffd050';ctx.fillText('해적 대장',s.x,s.y-30)}}

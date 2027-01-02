@@ -729,7 +729,7 @@ var SNEAK_SPREAD=.5,SNEAK_RECOIL=.6; /* v122: 살금걸음(앉기) 시 기본 �
 /* v76: 교도소 정비 통로(개구멍) 안에서는 총·칼 사용 불가 */
 function hatchBlock(){
   if(P&&(P.wet||P.bury>0))return true;
-  if(cnDriving()||(P&&flBusy()))return true; /* v486: 트랙터·시동 켠 보트·헤엄 중에는 터치 조준으로도 못 쏜다 */
+  if(cnDriving())return true; /* v496: 헤엄 중에는 쏠 수 있다 */
   if(!P||!P.inHatch)return false;
   var t=performance.now();if(!P.hatchMsg||t-P.hatchMsg>1500){P.hatchMsg=t;toast('정비 통로 안에서는 총과 칼을 쓸 수 없습니다','#e0533f')}
   return true;
@@ -748,7 +748,7 @@ function fire0(w){
     var ga=P.ang+(Math.random()+Math.random()-1)*sp,gsx=P.x+Math.cos(P.ang)*(14+d.len*.5),gsy=P.y+Math.sin(P.ang)*(14+d.len*.5);
     var aimD=clamp(dist(P.x,P.y,mouse.wx,mouse.wy)-(14+d.len*.5),40,d.range);
     bullets.push({x:gsx,y:gsy,vx:Math.cos(ga)*d.speed,vy:Math.sin(ga)*d.speed,dmg:dmg,cls:w.mag.cls,dist:0,maxD:aimD,rng:d.range,src:'p',gl:true,fall:0});
-    P.recoil=Math.min(P.recoil+d.rec*(P.sneak?SNEAK_RECOIL:1),.1);P.flash=.05;shake=Math.min(shake+3,6);
+    P.recoil=Math.min(P.recoil+d.rec*(P.sneak?SNEAK_RECOIL:1)*flRec(),.1*flRec());P.flash=.05;shake=Math.min(shake+3,6);
     casHot('총성',false);alertScavs(P.x,P.y,d.noise*.5);sfxWeapon(w.id,.3);if(R.aval)avalNoise(P.x,P.y,8);return;
   }
   var pn=use>1&&cons>0?cons:pelOf(d);
@@ -758,7 +758,7 @@ function fire0(w){
     bullets.push({x:sx,y:sy,vx:Math.cos(a)*d.speed*P_SPEED,vy:Math.sin(a)*d.speed*P_SPEED,dmg:dmg,cls:w.mag.cls,dist:0,maxD:pn>1||cal.arrow||cal.fx==='tranq'?d.range:Math.max(d.range,VIS_R+250),rng:d.range,src:'p',fx:d.ignoreArmor?'ignore':cal.fx,suppressed:!!d.suppressed,fall:pn>1?.55:.18,
       av:cal.arrow?d.cal:undefined,gl:!!cal.boom,ar:cal.fx==='tranq'?'cdart':cal.arrow&&!cal.boom?d.cal:undefined});
   }
-  P.recoil=Math.min(P.recoil+d.rec*(P.sneak?SNEAK_RECOIL:1),.1);P.flash=.05;shake=Math.min(shake+d.rec*60+1,6);
+  P.recoil=Math.min(P.recoil+d.rec*(P.sneak?SNEAK_RECOIL:1)*flRec(),.1*flRec());P.flash=.05;shake=Math.min(shake+d.rec*60+1,6);
   if(cal.fx!=='gps'){casHot('총성',false);alertScavs(P.x,P.y,d.noise*(cal.q||1))} /* v427: GPS 화살은 쏘는 것도 맞는 것도 스캐브가 모른다 */
   sfxWeapon(w.id,.28*(cal.q||1));
   if(d.bow){P.flash=0;if(w.mag.n<=0&&ammoCount(d.cal,w.sel)>0)startReload()}
@@ -1185,6 +1185,7 @@ function scavShoot(s,d,dist2){
   if(s.burst<=0)s.pauseT=d.auto?rnd(.55,1.2):rnd(.15,.5);
   var tv=(s.tgv&&s.tgv.rid)?s.tgv:P,mv=tv.spd>20?(tv.sprint?1.5:1.2):1;
   var err=(d.spread*2.2+dist2*.0003)*(1.6-.15*s.tier)*R.mode.err*mv;
+  if(R.flood&&flWet(s))err=err*SWIM_SPREAD_MUL+SWIM_SPREAD_ADD;
   var dmg=calDmg(d.cal,s.w.mag.cls)*d.mul,cal=CAL[d.cal];
   var aim=s.ang,n0=bullets.length;
   for(var i=0;i<cal.pel;i++){
